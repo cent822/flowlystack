@@ -68,7 +68,7 @@ def studio_list(q: str = "", tag: list[str] = Query([]), status: str = "", starr
             # what each status / tag would give if picked on top of the other filters; 0 means it would empty the list
             "statuses": promptstore.status_counts(by_tags),
             "tags": promptstore.tag_counts(items, shown),
-            "items": [{**promptstore.studio_row(o), **({"hl": hl[o["id"]]} if o["id"] in hl else {})} for o in rows]}
+            "items": [{**promptstore.studio_row(o), "text": o["text"], **({"hl": hl[o["id"]]} if o["id"] in hl else {})} for o in rows]}
 
 
 @router.post("")

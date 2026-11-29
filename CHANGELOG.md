@@ -2,6 +2,15 @@
 
 What changed in each release, newest first. The app shows this page under **What's new**.
 
+## [0.1.10] - 2026-11-29
+Copy a Studio prompt from the list. Update with the steps in [Updating and backup](docs/updating-and-backup.md).
+
+### New
+- **Copy from the Prompt Studio list.** Each row now has a copy button beside the trash button. One click copies the prompt's saved text exactly as written, without opening it.
+
+### Improved
+- Updated library: FastAPI 0.163.2.
+
 ## [0.1.9] - 2026-11-25
 Easier prompt capture. Update with the steps in [Updating and backup](docs/updating-and-backup.md).
 

@@ -107,8 +107,9 @@ assert [i["meta"]["status"] for i in r["items"]] and [i["title"].lower() for i i
 r = call("GET", "/api/studio?page_size=2&page=2")
 assert r["pages"] == 2 and len(r["items"]) == 1 and r["matched"] == 3
 row = next(i for i in call("GET", "/api/studio")["items"] if i["id"] == a["id"])
-assert row["variables"] == 1 and "text" not in row and row["meta"]["purpose"] == "sell it"
-step("list: search with highlights, tag AND with counts, status, starred, sort, paging, slim rows")
+assert row["variables"] == 1 and row["meta"]["purpose"] == "sell it"
+assert row["text"] == call("GET", f"/api/studio/{a['id']}")["text"] == "Landing page for {{product}}"   # the row's Copy button pastes exactly the saved text
+step("list: search with highlights, tag AND with counts, status, starred, sort, paging, row text equals the saved text")
 
 # --- the Library never sees Studio prompts ---
 lr = call("GET", "/api/prompts")

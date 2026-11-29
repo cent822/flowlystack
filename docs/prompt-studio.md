@@ -6,6 +6,8 @@ The [Prompt Library](prompt-library.md) is your history of everything you sent. 
 
 ![The Prompt Studio list](images/studio-list.png)
 
+To use a prompt you already have, press the **copy** button on its row, beside the trash button. It copies the saved text exactly as written, and you stay on the list.
+
 ## Write a prompt
 
 1. Press **New prompt** (or ⌘K and type "New prompt"; ⌘⌥N on a Mac, Ctrl+Alt+N elsewhere).

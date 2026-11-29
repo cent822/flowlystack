@@ -127,6 +127,7 @@ function renderRows() {
         <span class="pr-prev">${o.hl?.snippet ? hl(o.hl.snippet) : o.hl?.purpose ? hl(o.hl.purpose) : esc(m.purpose || o.preview)}</span>
         ${o.hl?.note ? `<span class="pr-note"><b>Note</b>${hl(o.hl.note)}</span>` : ""}
       </a>
+      <button type="button" class="icon-btn pr-copy" data-copy="${esc(o.id)}" aria-label="Copy prompt" title="Copy">${COPY_ICONS}</button>
       <button type="button" class="icon-btn pr-del" data-del="${esc(o.id)}" aria-label="Move to trash" title="Move to trash">${TRASH}</button>
     </li>`;
   }).join("")
@@ -183,6 +184,8 @@ function wireList() {
   $("#st-new").addEventListener("click", () => { view.fromList = true; syncUrl(); });
   $("#st-list").addEventListener("click", async (e) => {
     if (e.target.closest("[data-open]")) { view.fromList = true; syncUrl(); return; }
+    const cp = e.target.closest("[data-copy]");
+    if (cp) { copy(cp, L.data.items.find((o) => o.id === cp.dataset.copy).text); return; }   // the text came with the list, so the copy happens inside the click (plain http too)
     const del = e.target.closest("[data-del]"); if (!del) return;
     if (!await confirmDialog({ title: "Move to trash", message: "Move this prompt to the trash? You can restore it from Trash.", confirmLabel: "Move to trash", danger: true })) return;
     const id = del.dataset.del;

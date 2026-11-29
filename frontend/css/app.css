@@ -318,6 +318,8 @@ td .sub { color: var(--text-muted); font: 400 var(--fs-meta) var(--font-code); }
 .pr-note b { font: 400 var(--fs-label) var(--font-code); letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-muted); margin-right: 6px; }
 .pr-del { margin: var(--spacing-sm) var(--spacing-sm) 0 0; flex: none; }
 .pr-del:hover { color: var(--crit); }
+.pr-copy { margin: var(--spacing-sm) calc(var(--spacing-xs) - var(--spacing-md)) 0 0; flex: none; }   /* sits close to the trash button, not a full row gap away */
+.pr-copy .ic { width: 18px; height: 18px; }   /* the same size as the trash icon */
 .pr-empty { padding: var(--spacing-xl) var(--spacing-md); }
 .pr-pager { display: flex; justify-content: center; margin: var(--spacing-xl) 0 var(--spacing-lg); }
 .pr-pager-box { display: inline-flex; align-items: center; gap: 2px; padding: 4px; border: 1px solid var(--edge-soft); border-radius: var(--radius-lg); }
