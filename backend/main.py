@@ -128,11 +128,12 @@ def via(source: str, name: str, *a):
 def source_list(): return sources.listing()
 @app.get("/api/overview")
 def overview(source: str = sources.DEFAULT): return q(queries.overview) if source == sources.DEFAULT else via(source, "overview")
-@app.get("/api/limits")
-def limits(source: str = sources.DEFAULT): return q(queries.limits) if source == sources.DEFAULT else via(source, "limits")
 @app.get("/api/sessions")
 def sessions(limit: int = Query(40, le=200), source: str = sources.DEFAULT):
     return q(queries.sessions, limit) if source == sources.DEFAULT else via(source, "sessions", limit)
+@app.get("/api/context")
+def context(session: str = Query(..., max_length=200), source: str = sources.DEFAULT):
+    return q(queries.context, session) if source == sources.DEFAULT else via(source, "context", session)
 @app.get("/api/daily")
 def daily(days: int = Query(120, le=730), source: str = sources.DEFAULT):
     return q(queries.daily, days) if source == sources.DEFAULT else via(source, "daily", days)

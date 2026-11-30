@@ -6,6 +6,8 @@ includes reasoning. Cost does not exist in Codex files, so it is null.
 import time
 from datetime import datetime
 
+from ...queries import thin
+
 LOCAL = "'unixepoch','localtime'"
 BILLABLE = "(input - cached + output)"
 LIVE_SECONDS = 60   # Codex keeps no process files; "live" means an event in the last minute
@@ -30,26 +32,10 @@ def overview(con):
     }
 
 
-def limits(con):
-    """What Codex itself reported last. `five_hour` is the primary window, whatever its length (300 min on Plus, 30 days
-    on the free plan: see window_minutes); `weekly` is the secondary window and is null when the plan has none.
-    A window already past its reset reads as inactive."""
-    r = con.execute("SELECT * FROM limits").fetchone()
-    now = time.time()
-
-    def window(used, resets, minutes):
-        on = bool(resets) and now < resets
-        return {"used": used if on else 0, "cap": 100, "cap_source": "reported by Codex",
-                "started_at": resets - minutes * 60 if on else None, "resets_at": resets if on else None,
-                "window_minutes": minutes}
-
-    if not r:
-        w = {"used": 0, "cap": 100, "cap_source": "reported by Codex", "started_at": None, "resets_at": None, "window_minutes": 300}
-        return {"five_hour": {**w, "calls": 0, "peak": 100, "windows_total": 0}, "weekly": None, "plan": None, "estimated": False}
-    five = window(r["p_used"], r["p_resets"], r["p_minutes"] or 300)
-    calls = con.execute("SELECT COUNT(*) FROM turns WHERE ts>=?", (five["started_at"],)).fetchone()[0] if five["started_at"] else 0
-    return {"five_hour": {**five, "calls": calls, "peak": 100, "windows_total": 0},
-            "weekly": window(r["s_used"], r["s_resets"], r["s_minutes"]) if r["s_minutes"] else None, "plan": r["plan"], "estimated": False}
+def context(con, sid):
+    """The Context windows card's detail for one session. Codex records no /context report and no compaction marker we read."""
+    t = con.execute("SELECT ts, input + output ctx FROM turns WHERE session_id=? ORDER BY total", (sid,)).fetchall()
+    return {"series": [[i + 1, t[i]["ts"], t[i]["ctx"]] for i in thin(len(t))], "compactions": [], "report": None, "breakdown": False}
 
 
 def sessions(con, limit=40):
@@ -72,6 +58,7 @@ def sessions(con, limit=40):
             "prompts": s["prompts"], "calls": s["calls"], "tokens": s["tokens"],
             "ctx": ctx_now, "ctx_window": window, "ctx_pct": ctx_now / window if window else 0,
             "ctx_series": [x["ctx"] for x in t[::step]], "live": now - (s["last_ts"] or 0) < LIVE_SECONDS,
+            "ctx_window_source": "recorded", "replies": len(t), "compacted_since": False,
         })
     return out
 

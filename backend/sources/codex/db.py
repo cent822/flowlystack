@@ -20,11 +20,6 @@ CREATE TABLE IF NOT EXISTS turns (
 CREATE INDEX IF NOT EXISTS idx_turns_ts ON turns(ts);
 CREATE TABLE IF NOT EXISTS prompts (id TEXT PRIMARY KEY, session_id TEXT, ts REAL);
 CREATE TABLE IF NOT EXISTS tool_calls (id TEXT PRIMARY KEY, session_id TEXT, ts REAL, name TEXT);
--- the newest rate_limits Codex reported (one row)
-CREATE TABLE IF NOT EXISTS limits (
-  id INTEGER PRIMARY KEY CHECK (id = 1), ts REAL, plan TEXT,
-  p_used REAL, p_resets REAL, p_minutes INTEGER, s_used REAL, s_resets REAL, s_minutes INTEGER
-);
 """
 
 

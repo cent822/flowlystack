@@ -44,7 +44,7 @@
     <nav class="nav" id="nav">
       <div class="nav-group" data-group="Overview">
         <span class="nav-group-label">Overview</span>
-        <a class="nav-item" href="#/dashboard" data-route="dashboard" data-keywords="overview home usage tokens limits cost" title="Dashboard">
+        <a class="nav-item" href="#/dashboard" data-route="dashboard" data-keywords="overview home usage tokens context cost" title="Dashboard">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
           <span class="nav-label">Dashboard</span>
         </a>
@@ -144,16 +144,9 @@
 
     <section class="kpis" id="kpis" aria-label="Key numbers"></section>
 
-    <section class="grid two">
-      <article class="card limits-card">
-        <header class="card-head"><h2>Usage limits</h2><span class="tag" id="limits-tag" title="Anthropic does not store plan limits on disk, so these are measured against your own peak.">estimated</span></header>
-        <div class="gauges" id="gauges"></div>
-        <p class="note" id="gauge-note"></p>
-      </article>
-      <article class="card">
-        <header class="card-head"><h2>Context windows</h2><span class="tag" id="context-tag" title="Window sizes are guessed from the model name (1M for Sonnet 5, Opus 5 and Fable, otherwise 200k).">estimated</span></header>
-        <div id="context"></div>
-      </article>
+    <section class="card" id="context-card">
+      <header class="card-head"><h2>Context windows</h2><span class="muted small" id="context-sub">Recent sessions, read from your transcripts</span></header>
+      <div id="context"></div>
     </section>
 
     <section class="card">

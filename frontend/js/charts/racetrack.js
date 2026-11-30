@@ -1,4 +1,4 @@
-import { css, fmt, glow, svgIn, tooltip } from "../util.js";
+import { css, esc, fmt, glow, svgIn, tooltip } from "../util.js";
 
 // Concentric "race track" rings: each ring is one tool, arc length = call count. Reads like a tally of habits.
 const clean = (n) => n.replace(/^mcp__/, "").replace(/__/g, " · ");
@@ -17,7 +17,7 @@ export function racetrack(el, tools, unit = "calls") {
       .transition().duration(800).delay(i * 60).ease(d3.easeCubicOut)
       .attrTween("d", () => { const t = d3.interpolate(0.001, sweep * (d.n / max)); return (k) => arc({ startAngle: a0, endAngle: a0 + t(k) }); });
     row.append("rect").attr("x", -r0).attr("y", -outer).attr("width", r0).attr("height", th).attr("fill", "transparent");
-    row.on("mousemove", (e) => tooltip.show(`<b>${clean(d.name)}</b><br>${fmt.n(d.n)} ${unit}`, e)).on("mouseleave", tooltip.hide);
+    row.on("mousemove", (e) => tooltip.show(`<b>${esc(clean(d.name))}</b><br>${fmt.n(d.n)} ${unit}`, e)).on("mouseleave", tooltip.hide);
     // labels sit in the empty quadrant, right-aligned against the ring start
     svg.append("text").attr("x", cx - 8).attr("y", cy - outer + th / 2).attr("dy", "0.32em").attr("text-anchor", "end").style("fill", css("--text-secondary")).style("font-size", "12px")
       .text((clean(d.name).length > 22 ? clean(d.name).slice(0, 21) + "…" : clean(d.name)) + "  " + fmt.n(d.n));

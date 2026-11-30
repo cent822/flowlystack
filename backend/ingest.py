@@ -46,6 +46,34 @@ def _touch_session(con, sid, ts, o):
     )
 
 
+def _count(v) -> int:
+    return v if isinstance(v, int) and not isinstance(v, bool) and v > 0 else 0
+
+
+def _ingest_context(con, o: dict, sid: str, ts: float):
+    """A `/context` report or a compaction marker (both `type: system`). The format is Claude Code's and may change, so anything
+    unexpected is skipped. From a report only the model, the totals and the per-category numbers are kept: its other fields and
+    its text name memory files, skills and tools, and are never read. These lines do not move a session's first or last time."""
+    uid = o.get("uuid")
+    if not uid or o.get("isSidechain"):
+        return
+    if o.get("subtype") == "compact_boundary":
+        m = o.get("compactMetadata")
+        if isinstance(m, dict) and _count(m.get("preTokens")):
+            con.execute("INSERT OR IGNORE INTO compactions VALUES(?,?,?,?,?)",
+                        (uid, sid, ts, str(m.get("trigger") or "")[:20], m["preTokens"]))
+        return
+    u = o.get("contextUsage")
+    if not isinstance(u, dict) or not isinstance(u.get("categories"), list):
+        return
+    cats = [[c["name"][:60], _count(c.get("tokens"))] for c in u["categories"]
+            if isinstance(c, dict) and c.get("kind") == "used" and isinstance(c.get("name"), str) and _count(c.get("tokens"))]
+    total, window = _count(u.get("total_tokens")), _count(u.get("raw_max_tokens"))
+    if cats and total and window:
+        con.execute("INSERT OR IGNORE INTO context_reports VALUES(?,?,?,?,?,?,?)",
+                    (uid, sid, ts, str(u.get("model") or "")[:80], total, window, json.dumps(cats)))
+
+
 def _ingest_line(con, o: dict, fallback_sid: str):
     sid = o.get("sessionId") or fallback_sid
     t = o.get("type")
@@ -60,6 +88,9 @@ def _ingest_line(con, o: dict, fallback_sid: str):
     if t == "cost-state":
         con.execute("INSERT OR IGNORE INTO sessions(id) VALUES(?)", (sid,))
         con.execute("UPDATE sessions SET cost_usd=? WHERE id=?", (o.get("totalCostUSD") or 0, sid))
+        return
+    if ts is not None and t == "system":
+        _ingest_context(con, o, sid, ts)
         return
     if ts is None or t not in ("assistant", "user"):
         return

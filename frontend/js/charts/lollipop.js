@@ -1,4 +1,4 @@
-import { css, fmt, glow, tooltip } from "../util.js";
+import { css, esc, fmt, glow, tooltip } from "../util.js";
 
 // Horizontal lollipop: stem + dot per project. Lighter than bars when many categories share one measure.
 export function lollipop(el, projects) {
@@ -15,6 +15,6 @@ export function lollipop(el, projects) {
     .transition().duration(700).delay((_, i) => i * 50).attr("cx", (d) => x(d.tokens));
   g.append("text").attr("x", (d) => x(d.tokens) + 16).attr("dy", "0.32em").style("fill", css("--text-primary")).style("font-size", "13px").text((d) => fmt.compact(d.tokens));
   g.append("rect").attr("x", 0).attr("y", -rowH / 2).attr("width", W).attr("height", rowH).attr("fill", "transparent")
-    .on("mousemove", (e, d) => tooltip.show(`<b>${d.project}</b><br>${fmt.compact(d.tokens)} tokens<br>${d.sessions} session${d.sessions === 1 ? "" : "s"} · ${fmt.usd(d.cost)}`, e))
+    .on("mousemove", (e, d) => tooltip.show(`<b>${esc(d.project)}</b><br>${fmt.compact(d.tokens)} tokens<br>${d.sessions} session${d.sessions === 1 ? "" : "s"} · ${fmt.usd(d.cost)}`, e))
     .on("mouseleave", tooltip.hide);
 }

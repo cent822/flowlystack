@@ -30,7 +30,6 @@ services:
       FLOWLYSTACK_MEILI_URL: http://meilisearch:7700
       FLOWLYSTACK_SEARCH_KEY_FILE: /search/key
       FLOWLYSTACK_CONTAINER: ${FLOWLYSTACK_CONTAINER:-flowlystack-app}   # the app prints the right hook command
-      FLOWLYSTACK_SESSION_TOKENS: ${FLOWLYSTACK_SESSION_TOKENS:-}   # optional: your own 5-hour cap for the usage gauge (a number, see docs/usage-limits.md)
       FLOWLYSTACK_WEBUI_DIR: /webui                           # where the Open WebUI folder above is mounted
       FLOWLYSTACK_TRUST_PROXY: ${FLOWLYSTACK_TRUST_PROXY:-}   # set to 1 in .env only when a reverse proxy is the only way in (docs/remote-access.md)
     volumes:

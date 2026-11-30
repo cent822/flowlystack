@@ -2,6 +2,7 @@
 import json
 import os
 import time
+from bisect import bisect_right
 from datetime import datetime
 
 from .config import CONFIG, PROJECTS_DIR, SESSIONS_DIR
@@ -19,6 +20,18 @@ def _window_for(model: str | None, observed_max: int) -> int:
     if observed_max > cw["default"]:
         return cw["1m"]
     return cw["default"]
+
+
+def _same_model(a: str | None, b: str | None) -> bool:
+    return bool(a and b) and a.split("[")[0] == b.split("[")[0]
+
+
+def _window(con, sid: str, model: str | None, observed_max: int) -> tuple[int, str]:
+    """The window Claude Code itself reported for this session's current model; without a report, a guess from the model name."""
+    for r in con.execute("SELECT model, window FROM context_reports WHERE session_id=? ORDER BY ts DESC", (sid,)):
+        if _same_model(r["model"], model) and r["window"] >= observed_max:
+            return r["window"], "recorded"
+    return _window_for(model, observed_max), "estimated"
 
 
 def overview(con):
@@ -46,38 +59,6 @@ def overview(con):
     }
 
 
-def limits(con):
-    """Current 5-hour window, estimated from billable tokens against your own peak window."""
-    rows = con.execute(f"SELECT ts, {BILLABLE} t FROM messages ORDER BY ts").fetchall()
-    span = CONFIG["session_window_hours"] * 3600
-    now = time.time()
-
-    windows, cur = [], None            # a window opens at the first message after the last one closed
-    for r in rows:
-        if cur is None or r["ts"] >= cur["start"] + span:
-            cur = {"start": r["ts"], "tokens": 0, "calls": 0}
-            windows.append(cur)
-        cur["tokens"] += r["t"]
-        cur["calls"] += 1
-
-    active = windows[-1] if windows and now < windows[-1]["start"] + span else None
-    peak5 = max((w["tokens"] for w in windows), default=0)
-
-    cap5 = CONFIG["limits"]["session_tokens"] or peak5 or 1
-    return {
-        "five_hour": {
-            "used": active["tokens"] if active else 0, "cap": cap5,
-            "cap_source": "config" if CONFIG["limits"]["session_tokens"] else "your peak window",
-            "started_at": active["start"] if active else None,
-            "resets_at": active["start"] + span if active else None,
-            "calls": active["calls"] if active else 0,
-            "peak": peak5,
-            "windows_total": len(windows),
-        },
-        "estimated": True,
-    }
-
-
 def sessions(con, limit=40):
     out = []
     srows = con.execute(
@@ -93,7 +74,8 @@ def sessions(con, limit=40):
         ctx_now = main[-1]["ctx"] if main else 0
         model = main[-1]["model"] if main else None
         peak = max((m["ctx"] for m in main), default=0)
-        window = _window_for(model, peak)
+        window, window_source = _window(con, s["id"], model, peak)
+        compacted = con.execute("SELECT MAX(ts) FROM compactions WHERE session_id=?", (s["id"],)).fetchone()[0]
         step = max(1, len(main) // 60)
         out.append({
             "id": s["id"], "title": s["title"] or s["project"] or s["id"][:8], "project": s["project"],
@@ -102,8 +84,39 @@ def sessions(con, limit=40):
             "prompts": s["prompts"], "calls": s["calls"], "tokens": s["tokens"],
             "ctx": ctx_now, "ctx_window": window, "ctx_pct": ctx_now / window if window else 0,
             "ctx_series": [m["ctx"] for m in main[::step]], "live": s["id"] in live,
+            "ctx_window_source": window_source, "replies": len(main),
+            "compacted_since": bool(main and compacted and compacted > main[-1]["ts"]),   # `ctx` is from before the compaction
         })
     return out
+
+
+SERIES_POINTS = 150
+
+
+def thin(n: int, keep=()) -> list[int]:
+    """Which of n points to send: an even sample, always with the first, the last and every index in `keep`."""
+    if not n:
+        return []
+    step = max(1, n // SERIES_POINTS)
+    return sorted({*range(0, n, step), n - 1, *(i for i in keep if 0 <= i < n)})
+
+
+def context(con, sid: str):
+    """One session for the Context windows card: how its context grew (main chain only), where it was compacted, and its latest
+    `/context` report. A point is [reply number from 1, time, tokens]."""
+    main = con.execute("SELECT ts, input + cache_read + cache_create ctx FROM messages WHERE session_id=? AND sidechain=0 ORDER BY ts",
+                       (sid,)).fetchall()
+    times = [m["ts"] for m in main]
+    comps = [{"ts": c["ts"], "pre": c["pre_tokens"], "trigger": c["trigger"], "after": bisect_right(times, c["ts"])}   # replies before it
+             for c in con.execute("SELECT * FROM compactions WHERE session_id=? ORDER BY ts", (sid,))]
+    idx = thin(len(main), [i for c in comps for i in (c["after"] - 1, c["after"])])
+    r = con.execute("SELECT * FROM context_reports WHERE session_id=? ORDER BY ts DESC LIMIT 1", (sid,)).fetchone()
+    report = None
+    if r:
+        report = {"ts": r["ts"], "model": r["model"], "total": r["total"], "window": r["window"],
+                  "categories": [{"name": n, "tokens": t} for n, t in json.loads(r["categories"])],
+                  "at_start": not times or r["ts"] < times[0]}
+    return {"series": [[i + 1, times[i], main[i]["ctx"]] for i in idx], "compactions": comps, "report": report, "breakdown": True}
 
 
 def daily(con, days=120):

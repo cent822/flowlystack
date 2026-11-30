@@ -15,13 +15,13 @@ You've asked AI hundreds of questions, and the good ones are buried in old chats
 
 Works with Claude Code, Codex and Open WebUI (Ollama).
 
-![The FlowlyStack Dashboard: today's sessions, prompts and tokens, the usage gauge and the context windows](docs/images/dashboard-overview.png)
+![The FlowlyStack Dashboard: today's sessions, prompts and tokens, and the Context windows card](docs/images/dashboard-overview.png)
 
 Made for students, researchers, people who use AI every day without being programmers, and developers who live in the terminal.
 
 ## What you can do with it
 
-- **See your AI usage.** The **Dashboard** shows your Claude Code, OpenAI Codex and Ollama activity: tokens, cost where the tool records it, busiest days and models. Limits are estimates and are labelled that way.
+- **See your AI usage.** The **Dashboard** shows your Claude Code, OpenAI Codex and Ollama activity: tokens, cost where the tool records it, busiest days and models, and how full each session's context is. Anything estimated is labelled that way.
 - **Keep every prompt you send.** The **Prompt Library** saves prompts from Claude Code, Codex and Open WebUI as files, with tags, notes, versions, search and a Trash with Undo.
 - **Write prompts worth keeping.** **Prompt Studio** is a small shelf for the prompts you rely on: write, refine, compare versions, export. An optional **Assistant** chats with a model about the prompt on screen, only when you press Send.
 - **Plan before you build.** **Linkshell** turns an idea into linked blocks (prompts, specs, references, phases). Follow the plan one prompt at a time and copy each prompt with its context.
@@ -80,7 +80,7 @@ Every way ends at **http://127.0.0.1:8372**. The step-by-step version, with Dock
 - [Troubleshooting](docs/troubleshooting.md)
 
 **Using FlowlyStack**
-- [Dashboard](docs/dashboard.md) and [the usage-limits gauge](docs/usage-limits.md)
+- [Dashboard](docs/dashboard.md) and [the Context windows card](docs/context-windows.md)
 - [Prompt Library](docs/prompt-library.md)
 - [Prompt Studio and the Assistant](docs/prompt-studio.md)
 - [Linkshell](docs/linkshell.md)

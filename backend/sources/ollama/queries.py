@@ -37,11 +37,6 @@ def overview(con):
     }
 
 
-def limits(con):
-    from .. import na
-    return na("Ollama has no usage limits.")
-
-
 def sessions(con, limit=40):
     rows = con.execute(
         "SELECT c.chat_id id, ch.title title, MIN(c.ts) first_ts, MAX(c.ts) last_ts, COUNT(*) calls,"

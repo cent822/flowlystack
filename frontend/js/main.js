@@ -1,4 +1,4 @@
-import { fmt, pinModelOrder, shortModel } from "./util.js";
+import { esc, fmt, pinModelOrder, shortModel } from "./util.js";
 import { startRouter, current } from "./router.js";
 import { showSettings } from "./settings.js";
 import { showWhatsNew } from "./whatsnew.js";
@@ -15,8 +15,7 @@ import { showCollections } from "./collections/home.js";
 import { showGallery } from "./gallery/home.js";
 import { showLattice } from "./lattice/home.js";
 import { ICONS, registerCommands } from "./palette.js";
-import { gauge } from "./charts/gauge.js";
-import { contextBars } from "./charts/contextbars.js";
+import { contextCard, resetContextCard } from "./charts/contextcard.js";
 import { areaChart, areaTable } from "./charts/area.js";
 import { calendar } from "./charts/calendar.js";
 import { hourmap } from "./charts/hourmap.js";
@@ -29,7 +28,7 @@ const state = { days: 30, sort: { key: "last_ts", dir: -1 }, data: {}, table: fa
 const get = (p) => fetch("/api/" + p + (p.includes("?") ? "&" : "?") + "source=" + state.source).then((r) => r.json());
 const isNa = (x) => !!x && x.na === true;   // a route the chosen agent cannot feed answers {na: true, reason}
 const naBody = (el, reason) => { d3.select(el).selectAll("*").remove(); d3.select(el).append("p").attr("class", "na").text("N/A · " + reason); };
-const codex = () => state.source !== "claude";   // a source with real reported limits and its own wording; Ollama differs below
+const codex = () => state.source !== "claude";   // an agent other than Claude, with its own wording; Ollama differs below
 const ollama = () => state.source === "ollama";
 
 // ---------- agent source ----------
@@ -38,16 +37,13 @@ const TEXT = {
   codex: {
     "intro-title": { html: "Your Codex, at a glance" },
     "intro-sub": { html: "Read locally from <code>~/.codex</code>. Nothing leaves this machine." },
-    "limits-tag": { html: "reported by Codex", title: "These percentages come from Codex itself, recorded in its session files." },
-    "context-tag": { html: "reported by Codex", title: "Window sizes are the model_context_window Codex records for each turn." },
+    "context-sub": { html: "Recent sessions, read from Codex's session files" },
     "daily-sub": { html: "Fresh input + output (reasoning included), by model. Cached input excluded." },
     "tools-title": { html: "Tools Codex reaches for" },
   },
   ollama: {
     "intro-title": { html: "Your Ollama models, at a glance" },
     "intro-sub": { html: "Read locally from Open WebUI's chat database. Nothing leaves this machine." },
-    "limits-tag": { html: "no limits", title: "Ollama runs on your own machine and has no usage limits." },
-    "context-tag": { html: "not reported", title: "Ollama does not report a context size per chat." },
     "daily-sub": { html: "Prompt + generated tokens, by model." },
     "projects-title": { html: "Models" },
     "tools-title": { html: "Speed by model" },
@@ -86,7 +82,7 @@ function switchSource(id) {
   if (id === state.source) return;
   state.source = id; state.gen++; state.data = {};
   try { localStorage.setItem("flowlystack-source", id); } catch (e) {}
-  $("#gauges").innerHTML = ""; delete $("#gauges").dataset.built;   // gauges rebuild instead of sweeping between two agents
+  resetContextCard($("#context"));   // another agent's sessions: nothing of the selection carries over
   applyText(); renderSourceMenu(); loadAll();
 }
 $("#src-list").addEventListener("click", (e) => {
@@ -131,7 +127,7 @@ function renderKpis() {
   const { overview: o, daily } = state.data;
   if (isNa(o)) {
     const k = d3.select("#kpis").selectAll(".kpi").data(d3.range(6)).join("div").attr("class", (i) => `kpi is-na k${i + 1}`);
-    k.html(() => `<span class="kpi-label">N/A</span><span class="kpi-value">N/A</span><span class="kpi-sub">${o.reason}</span>`);
+    k.html(() => `<span class="kpi-label">N/A</span><span class="kpi-value">N/A</span><span class="kpi-sub">${esc(o.reason)}</span>`);
     return;
   }
   const perDay = isNa(daily) ? [] : d3.rollups(daily.rows, (v) => d3.sum(v, (r) => r.t), (r) => r.d).sort((a, b) => a[0].localeCompare(b[0])).slice(-14).map((d) => d[1]);
@@ -152,34 +148,15 @@ function renderKpis() {
   k.filter((d) => d.spark).append("span").attr("class", "spark").each(function (d) { sparkline(this, d.spark, { fluid: true }); });
 }
 
-const windowName = (min) => (min === 300 ? "5-hour" : min === 10080 ? "Weekly" : min % 1440 === 0 ? `${min / 1440}-day` : `${Math.round(min / 60)}-hour`);
-function renderGauges() {
-  const { limits: l } = state.data;
-  const el = $("#gauges");
-  if (isNa(l)) { naBody(el, l.reason); delete el.dataset.built; $("#gauge-note").textContent = ""; return; }
-  const items = [["g5", l.five_hour]].concat(l.weekly ? [["g7", l.weekly]] : []);
-  const built = items.map((i) => i[0]).join();
-  if (el.dataset.built !== built) {   // build the frame once; gauges then update in place instead of restarting
-    el.dataset.built = built; el.classList.toggle("two", items.length > 1);
-    el.innerHTML = items.map(([id]) => `<div class="gauge"><div id="${id}"></div><div class="gauge-title" id="${id}t"></div><div class="gauge-sub" id="${id}s"></div></div>`).join("");
-  }
-  for (const [id, f] of items) {
-    gauge($("#" + id), { value: f.used / f.cap, limit: codex() });
-    $("#" + id + "t").textContent = codex() ? `${windowName(f.window_minutes)} limit` : "5-hour activity";
-    $("#" + id + "s").textContent = !f.resets_at ? "No active window"
-      : codex() ? `${Math.round(f.used)}% used · resets in ${fmt.until(f.resets_at)}`
-      : `${fmt.compact(f.used)} of ${fmt.compact(f.cap)} · resets in ${fmt.until(f.resets_at)}`;
-  }
-  $("#gauge-note").textContent = codex()
-    ? `Reported by Codex${l.plan ? ` (${l.plan} plan)` : ""}, as of the newest session that recorded it. 100% is your plan's limit.`
-    : `100% = ${l.five_hour.cap_source}. Real plan limits aren't stored on disk; set a cap with FLOWLYSTACK_SESSION_TOKENS (or limits.session_tokens in flowlystack.config.json).`;
-}
-
 function renderContext() {
-  const x = state.data.sessions;
-  if (isNa(x)) naBody($("#context"), x.reason);
-  else if (x.length && x.every((s) => !s.ctx_window)) naBody($("#context"), "this source does not report context size");
-  else contextBars($("#context"), x);
+  const x = state.data.sessions, el = $("#context");
+  $("#context-card").hidden = ollama();   // Ollama records no context size, so there is nothing to show
+  if (ollama()) return;
+  const na = (reason) => { resetContextCard(el); naBody(el, reason); };
+  if (isNa(x)) na(x.reason);
+  else if (!x.length) na("no sessions yet");
+  else if (x.every((s) => !s.ctx_window)) na("this source does not report context size");
+  else contextCard(el, x, (id) => get("context?session=" + encodeURIComponent(id)));
 }
 
 function renderLive() {
@@ -222,7 +199,7 @@ function renderSessions() {
     .on("click", (_, c) => { state.sort = { key: c.key, dir: c.key === key ? -dir : -1 }; renderSessions(); })
     .on("keydown", (e, c) => { if (e.key === "Enter") { state.sort = { key: c.key, dir: c.key === key ? -dir : -1 }; renderSessions(); } });
   const tr = t.append("tbody").selectAll("tr").data(rows).join("tr");
-  tr.append("td").html((d) => `<div class="title"><i class="${d.live ? "live-dot" : "idle-dot"}"></i><div><div>${d.title}</div><div class="sub">${d.project || ""}</div></div></div>`);
+  tr.append("td").html((d) => `<div class="title"><i class="${d.live ? "live-dot" : "idle-dot"}"></i><div><div>${esc(d.title)}</div><div class="sub">${esc(d.project)}</div></div></div>`);
   tr.append("td").text((d) => shortModel(d.model));
   tr.append("td").attr("class", "num").attr("title", (d) => new Date(d.first_ts * 1000).toLocaleString()).text((d) => fmt.ago(d.first_ts));
   tr.append("td").attr("class", "num").text((d) => d.prompts);
@@ -248,7 +225,7 @@ function renderRest() {
 
 function renderAll() {
   if (!state.data.overview || $("#page-dashboard").hidden) return;   // charts need a visible container to measure
-  renderKpis(); renderGauges(); renderContext(); renderLive(); renderArea(); renderRest(); renderSessions();
+  renderKpis(); renderContext(); renderLive(); renderArea(); renderRest(); renderSessions();
 }
 
 // ---------- sidebar: auto-hide ----------
@@ -315,22 +292,21 @@ registerCommands(() => {
 // ---------- data ----------
 async function loadAll() {
   const gen = state.gen;
-  const [overview, limits, sessions, daily, heatmap, projects, tools, live] = await Promise.all(
-    ["overview", "limits", "sessions?limit=60", "daily?days=90", "heatmap", "projects", "tools", "live"].map(get));
+  const [overview, sessions, daily, heatmap, projects, tools, live] = await Promise.all(
+    ["overview", "sessions?limit=60", "daily?days=90", "heatmap", "projects", "tools", "live"].map(get));
   if (gen !== state.gen) return;   // the agent was switched while this was loading
-  state.data = { overview, limits, sessions, daily, heatmap, projects, tools, live };
+  state.data = { overview, sessions, daily, heatmap, projects, tools, live };
   renderAll();
 }
 // Cheap refresh for the "live" parts, so hovering a big chart isn't interrupted.
 async function loadLive() {
   const gen = state.gen;
   if (!state.data.overview) return;
-  const [limits, sessions, live] = await Promise.all(["limits", "sessions?limit=60", "live"].map(get));
+  const [sessions, live] = await Promise.all(["sessions?limit=60", "live"].map(get));
   if (gen !== state.gen) return;
   const sig = (o) => JSON.stringify(o);
   const changed = { sessions: sig(sessions) !== sig(state.data.sessions), live: sig(live) !== sig(state.data.live) };
-  Object.assign(state.data, { limits, sessions, live });
-  renderGauges();   // no-op for the arcs unless a value moved; refreshes the "resets in" countdown text
+  Object.assign(state.data, { sessions, live });
   if (changed.sessions) renderContext();
   if (changed.live) renderLive();
 }

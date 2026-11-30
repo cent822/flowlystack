@@ -152,11 +152,11 @@
 .cb-dialog.cb-note-dlg h2 { font-size: var(--fs-meta); }
 .cb-note-dlg .pl-label { font-size: var(--fs-label); }
 
-/* Firm text (Dashboard): small text under the tiles and gauge at weight 500 and one size up, notes 15px, table cells 450. Colours are untouched: tiles and charts keep their own. */
-#page-dashboard .muted, #page-dashboard .kpi-sub, #page-dashboard .gauge-sub, #page-dashboard .note { font-weight: var(--fw-firm); }
+/* Firm text (Dashboard): small text under the tiles and in the Context windows card at weight 500, session names and table cells 450. Colours are untouched: tiles and charts keep their own. */
+#page-dashboard .muted, #page-dashboard .kpi-sub, #page-dashboard .cw-note, #page-dashboard .cw-empty, #page-dashboard .cw-leg li { font-weight: var(--fw-firm); }
 #page-dashboard .kpi-sub { font-size: var(--fs-meta); letter-spacing: var(--track-meta); }
-#page-dashboard .gauge-sub { font-size: var(--fs-control); letter-spacing: var(--track-control); }
-#page-dashboard .note { font-size: var(--fs-control); line-height: 1.5; letter-spacing: var(--track-control); }
+#page-dashboard .cw-note, #page-dashboard .cw-empty { font-size: var(--fs-control); line-height: 1.5; letter-spacing: var(--track-control); }
+#page-dashboard .ctx-name { font-weight: var(--fw-reading); }
 #page-dashboard td { font-weight: var(--fw-reading); }
 
 /* Firm text (Trash): intro and counts at weight 500, list previews 450 */

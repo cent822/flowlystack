@@ -59,15 +59,6 @@ def _line(con, o, sid, pos, ts):
                          last.get("input_tokens") or 0, last.get("cached_input_tokens") or 0,
                          last.get("output_tokens") or 0, last.get("reasoning_output_tokens") or 0,
                          info.get("model_context_window")))
-        rl = pl.get("rate_limits") or {}
-        p, s = rl.get("primary") or {}, rl.get("secondary") or {}
-        if p:
-            con.execute(
-                "INSERT INTO limits VALUES(1,?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET ts=excluded.ts,"
-                " plan=excluded.plan, p_used=excluded.p_used, p_resets=excluded.p_resets, p_minutes=excluded.p_minutes,"
-                " s_used=excluded.s_used, s_resets=excluded.s_resets, s_minutes=excluded.s_minutes WHERE excluded.ts>=limits.ts",
-                (ts, rl.get("plan_type"), p.get("used_percent"), p.get("resets_at"), p.get("window_minutes"),
-                 s.get("used_percent"), s.get("resets_at"), s.get("window_minutes")))
     elif t == "response_item" and sub in ("function_call", "custom_tool_call") and pl.get("call_id"):
         con.execute("INSERT OR IGNORE INTO tool_calls VALUES(?,?,?,?)", (pl["call_id"], sid, ts, pl.get("name")))
 

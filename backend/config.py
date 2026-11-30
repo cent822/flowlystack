@@ -18,10 +18,6 @@ FRONTEND_DIR = ROOT / "frontend"
 DEFAULTS = {
     # Context window per model prefix. A session that ever exceeds 200k is treated as 1M.
     "context_windows": {"default": 200_000, "1m": 1_000_000},
-    # Anthropic does not expose plan limits on disk, so caps are estimates.
-    # null = use your own historical peak window as 100%.
-    "limits": {"session_tokens": None},
-    "session_window_hours": 5,
     "poll_seconds": 2,
     # Where the hook saves your prompts (relative paths resolve against the repo root).
     # The FLOWLYSTACK_PROMPTS_DIR environment variable wins over this (use it in Docker).
@@ -56,10 +52,6 @@ def load() -> dict:
 CONFIG = load()
 CONFIG["search"]["url"] = os.environ.get("FLOWLYSTACK_MEILI_URL") or CONFIG["search"]["url"]
 CONFIG["search"]["key"] = os.environ.get("FLOWLYSTACK_MEILI_KEY") or CONFIG["search"]["key"]
-# The 5-hour cap for the usage gauge. The environment variable wins, so it can be set from .env in Docker, where flowlystack.config.json is not mounted.
-_cap = (os.environ.get("FLOWLYSTACK_SESSION_TOKENS") or "").strip().replace(",", "").replace("_", "")
-if _cap.isdigit() and int(_cap) > 0:
-    CONFIG["limits"]["session_tokens"] = int(_cap)
 
 
 def _prompts_dir() -> Path:

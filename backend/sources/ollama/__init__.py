@@ -42,8 +42,8 @@ def _run(fn, *a):
 
 
 def overview(): return _run(queries.overview)
-def limits(): return _run(queries.limits)
 def sessions(limit=40): return _run(queries.sessions, limit)
+def context(session): return na("Ollama does not report a context size per chat.")
 def daily(days=120): return _run(queries.daily, days)
 def heatmap(): return _run(queries.heatmap)
 def projects(): return _run(queries.projects)

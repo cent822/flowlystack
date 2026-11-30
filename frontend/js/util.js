@@ -23,6 +23,9 @@ export const fmt = {
   },
 };
 
+// Anything read from an agent's files (titles, project, model and tool names) goes through this before it enters an HTML string.
+export const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+
 // Read a CSS custom property at draw time so charts follow the active theme.
 export const css = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 

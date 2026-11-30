@@ -1,4 +1,4 @@
-import { css, fmt, glow, modelColor, shortModel, svgIn, tooltip } from "../util.js";
+import { css, esc, fmt, glow, modelColor, shortModel, svgIn, tooltip } from "../util.js";
 
 // Stacked area of billable tokens per day, split by model. Gaps are filled with zero so the time axis stays honest.
 export function areaChart(el, legendEl, daily, days) {
@@ -57,18 +57,18 @@ export function areaChart(el, legendEl, daily, days) {
         .attr("fill", (s) => modelColor(s.key)).attr("stroke", css("--canvas-soft")).attr("stroke-width", 2);
       const total = d3.sum(models, (mo) => d[mo]);
       tooltip.show(`<b>${d3.timeFormat("%a, %b %-d")(d.date)}</b>` +
-        models.map((mo) => `<div class="row"><span><i style="background:${modelColor(mo)}"></i>${shortModel(mo)}</span><b>${fmt.compact(d[mo])}</b></div>`).join("") +
+        models.map((mo) => `<div class="row"><span><i style="background:${modelColor(mo)}"></i>${esc(shortModel(mo))}</span><b>${fmt.compact(d[mo])}</b></div>`).join("") +
         `<div class="row"><span>Total</span><b>${fmt.compact(total)}</b></div>` +
         (daily.sessions[fmtKey(d.date)] ? `<div class="row"><span>New sessions</span><b>${daily.sessions[fmtKey(d.date)]}</b></div>` : ""), e);
     })
     .on("mouseleave", () => { cross.style("display", "none"); dots.selectAll("*").remove(); tooltip.hide(); });
 
-  d3.select(legendEl).html(models.map((mo) => `<span><i style="background:${modelColor(mo)};--c:${modelColor(mo)}"></i>${shortModel(mo)}</span>`).join(""));
+  d3.select(legendEl).html(models.map((mo) => `<span><i style="background:${modelColor(mo)};--c:${modelColor(mo)}"></i>${esc(shortModel(mo))}</span>`).join(""));
   return { models, data };
 }
 
 export function areaTable(el, { models, data }) {
   const rows = [...data].reverse().filter((d) => models.some((m) => d[m]));
-  d3.select(el).html(`<div class="table-wrap"><table><thead><tr><th>Day</th>${models.map((m) => `<th class="num">${shortModel(m)}</th>`).join("")}</tr></thead><tbody>` +
+  d3.select(el).html(`<div class="table-wrap"><table><thead><tr><th>Day</th>${models.map((m) => `<th class="num">${esc(shortModel(m))}</th>`).join("")}</tr></thead><tbody>` +
     rows.map((d) => `<tr><td>${d3.timeFormat("%a %b %-d")(d.date)}</td>${models.map((m) => `<td class="num">${fmt.n(d[m])}</td>`).join("")}</tr>`).join("") + `</tbody></table></div>`);
 }

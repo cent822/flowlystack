@@ -2,6 +2,24 @@
 
 What changed in each release, newest first. The app shows this page under **What's new**.
 
+## [0.2.0] - 2026-11-30
+A new Context windows card replaces the Usage limits gauge. Update with the steps in [Updating and backup](docs/updating-and-backup.md).
+
+### Heads up
+- **The Usage limits gauge is gone,** for Claude Code and for Codex (including the limits Codex reports). The `FLOWLYSTACK_SESSION_TOKENS` setting and `limits.session_tokens` are no longer used. Nothing breaks if you leave them in place; you can delete them.
+- **Your session history is read once more** after the update, by itself. Your existing totals don't change.
+
+### New
+- **Context windows card.** Pick a recent session to see how full its context is, how it grew and where it was compacted. When the session has a `/context` report, the card also shows what fills the window. Only the totals per category are kept, never the names of your files, skills or tools. See [the Context windows card](docs/context-windows.md).
+
+### Improved
+- **Window sizes** come from Claude Code's own context report where there is one; guessed sizes are marked **Estimated**.
+- Updated library: FastAPI 0.165.0.
+
+### Fixed
+- **Gallery calendar.** The caption now fits both day and night mode: the more a square stands out, the more prompts that day.
+- **Dashboard names.** Session titles and project, model and tool names always show as plain text, even when they contain markup.
+
 ## [0.1.10] - 2026-11-29
 Copy a Studio prompt from the list. Update with the steps in [Updating and backup](docs/updating-and-backup.md).
 

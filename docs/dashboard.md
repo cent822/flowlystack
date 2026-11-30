@@ -2,7 +2,7 @@
 
 The Dashboard shows how you use your AI coding tools: how much, when, on which projects, and how full each conversation is. It reads the history that the tools already keep on your computer, and draws charts from it. **Nothing leaves your machine.**
 
-![The FlowlyStack Dashboard: today's sessions, prompts and tokens, the usage gauge and the context windows](images/dashboard-overview.png)
+![The FlowlyStack Dashboard: today's sessions, prompts and tokens, and the Context windows card](images/dashboard-overview.png)
 
 ## What it shows
 
@@ -33,8 +33,7 @@ To connect your history folders, see [Connect Claude Code and Codex](connect-age
 
 **Below it:**
 
-- **Usage limits**: a gauge for the current 5-hour window. It is an **estimate**, explained in [the usage-limits gauge](usage-limits.md).
-- **Context windows**: for each recent session, how full its conversation is, as a bar and a percentage. A conversation that is close to full starts losing the oldest details, so this tells you when to start a fresh session. The size of the window is a **guess** from the model name, which is why it says "Estimated".
+- **Context windows**: how full each recent session's context is. Pick a session to see how it grew, where it was compacted and, when there is a context report, what fills it. See [the Context windows card](context-windows.md).
 - **Tokens per day**: stacked by model, for 14, 30 or 90 days, with a **Table** switch if you prefer numbers. Cache reads are left out on purpose.
 - **Activity calendar**: API calls per day for the last 26 weeks.
 - **When you work**: calls by weekday and hour, so you can see your own rhythm.
