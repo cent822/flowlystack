@@ -213,4 +213,9 @@ raw = g.gz(cur)
 assert json.loads(gzip.decompress(raw))["snapshot"]["n"] == 15
 step("gzip round trip of the response body")
 
+slides = (Path(__file__).resolve().parent.parent / "frontend/js/gallery/slides.js").read_text(encoding="utf-8")
+cal = next(line for line in slides.splitlines() if 'key: "cal"' in line).lower()
+assert "stands out" in cal and not any(w in cal for w in ("darker", "lighter", "brighter"))   # the --seq ramp is reversed at night
+step("the calendar caption holds in day and night: it names no shade direction")
+
 print("\nall gallery checks passed")

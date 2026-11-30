@@ -1,4 +1,4 @@
-// Pulse 1: calendar heatmap. One square a day (weeks as columns, Monday first); darker is more prompts. Drag across the weeks to pick a time range.
+// Pulse 1: calendar heatmap. One square a day (weeks as columns, Monday first); more prompts stands out more (darker by day, brighter by night: the --seq ramp). Drag across the weeks to pick a time range.
 import { css, box, tip, untip, fmtDay } from "../common.js";
 import { S, data, pass, setRange, apply } from "../state.js";
 

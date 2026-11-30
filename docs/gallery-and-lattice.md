@@ -20,7 +20,7 @@ Below that is a short slideshow. Use the arrow buttons or the **← and → keys
 
 | Slide | What it shows |
 |---|---|
-| **Pulse** | **Days you prompted** (a calendar: each square is a day, darker means more prompts) and **Topics over time** (a streamgraph; each colour is a group of similar prompts). Drag across either to pick a time range. |
+| **Pulse** | **Days you prompted** (a calendar: each square is a day; the more it stands out, the more prompts) and **Topics over time** (a streamgraph; each colour is a group of similar prompts). Drag across either to pick a time range. |
 | **Vocabulary** | **Your words** (bigger means in more prompts), **Words that go together** (a line joins words that often share a prompt) and **Phrases you repeat** (an arc joins two words you keep writing side by side). |
 | **Structure** | **Map of your prompts** (each dot is a prompt; close dots say similar things), **Topics and their words**, and **Which topics are close**. Drag a box on the map to select. |
 | **Repeats** | **The same idea, written again**: each arc joins two similar prompts, and a long arc means you came back to it months later. Each group shows how many times you wrote it. |

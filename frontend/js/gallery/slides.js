@@ -19,7 +19,7 @@ import { versions } from "./charts/versions.js";
 
 export const SLIDES = [
   { id: "pulse", fit: true, title: "Pulse", how: "When and how you work. Drag across the calendar or the streamgraph to pick a time range.", cards: [
-    { key: "cal", title: "Days you prompted", caption: "Each square is a day; darker means more prompts.", span: 12, draw: calendar },
+    { key: "cal", title: "Days you prompted", caption: "Each square is a day; the more it stands out, the more prompts.", span: 12, draw: calendar },
     { key: "stream", title: "Topics over time", caption: "Each colour is a group of similar prompts; thicker means more of them that month. Click a colour to focus.", span: 7, draw: stream },
     { key: "ridge", title: "Time of day, per agent", caption: "Higher means more prompts at that hour. Click a ridge to filter by agent.", span: 5, draw: ridge }] },
   { id: "vocabulary", fit: true, title: "Vocabulary", how: "What you write about. Click a word to see only the prompts that use it.", cards: [
