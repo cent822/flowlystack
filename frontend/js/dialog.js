@@ -4,7 +4,7 @@ const esc = (t) => String(t ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<
 
 /** Tab and Shift+Tab loop inside the dialog: after the last control Tab goes to the first, and Shift+Tab on the first goes to the last,
  *  instead of leaving the page for the browser's own toolbar (the native modal dialog lets focus escape there). */
-function loopTab(dlg) {
+export function loopTab(dlg) {
   dlg.addEventListener("keydown", (e) => {
     if (e.key !== "Tab" || e.altKey || e.ctrlKey || e.metaKey) return;
     const items = [...dlg.querySelectorAll("a[href], button, input:not([type=hidden]), textarea, select, summary, [tabindex]")]
@@ -163,6 +163,68 @@ export function infoDialog({ title, html, closeLabel = "Close", moreLabel = "" }
     dlg.addEventListener("close", () => { dlg.remove(); resolve(result); });
     loopTab(dlg);
     document.body.append(dlg);
+    dlg.showModal();
+  });
+}
+
+/**
+ * One picture at a time, large (Prompt Studio pictures). `items` is [{id, url, cover, note}]; ← → or the buttons move through them.
+ * `onCover(item)` and `onDelete(item)` do the work and return the new items list (onDelete returns null when the user changes their mind);
+ * leave either out to hide its button. Follows the window: the picture shrinks first, the title and buttons never leave the screen.
+ * Resolves with the items as they were when the dialog closed.
+ */
+export function imageDialog({ items, index = 0, onCover, onDelete, closeLabel = "Close" }) {
+  return new Promise((resolve) => {
+    let list = items.slice(), i = Math.min(Math.max(index, 0), list.length - 1), busy = false;
+    const dlg = document.createElement("dialog");
+    dlg.className = "cb-dialog cb-image-dlg";
+    dlg.setAttribute("aria-labelledby", "cb-img-title");
+    dlg.innerHTML = `
+      <div class="cb-dialog-box">
+        <h2 id="cb-img-title"></h2>
+        <div class="cb-image-body"><img alt=""></div>
+        <div class="cb-dialog-actions">
+          <button type="button" class="btn btn-sm btn-glow btn-glow-md" data-act="prev">Previous</button>
+          <button type="button" class="btn btn-sm btn-glow btn-glow-md" data-act="next">Next</button><span class="cb-spacer"></span>
+          ${onCover ? `<button type="button" class="btn btn-sm btn-glow btn-glow-md" data-act="cover">Make cover</button>` : ""}
+          ${onDelete ? `<button type="button" class="btn btn-sm btn-glow btn-glow-md btn-danger" data-act="delete">Delete</button>` : ""}
+          <button type="button" class="btn btn-sm btn-glow btn-glow-md" data-act="close" autofocus>${esc(closeLabel)}</button>
+        </div>
+      </div>`;
+    const $ = (s) => dlg.querySelector(s);
+    const draw = () => {
+      const it = list[i];
+      $("#cb-img-title").textContent = `Picture ${i + 1} of ${list.length}${it.cover ? " · cover" : ""}${it.note ? " · " + it.note : ""}`;
+      $("img").src = it.url;
+      $('[data-act="prev"]').disabled = $('[data-act="next"]').disabled = list.length < 2;
+      const c = $('[data-act="cover"]'); if (c) c.disabled = !!it.cover;
+    };
+    const step = (n) => { if (list.length > 1) { i = (i + n + list.length) % list.length; draw(); } };
+    const act = async (name) => {
+      if (name === "close") { dlg.close(); return; }
+      if (name === "prev") return step(-1);
+      if (name === "next") return step(1);
+      if (busy) return;
+      busy = true;
+      try {
+        if (name === "cover") { const r = await onCover(list[i]); if (r) { list = r; draw(); } }
+        else if (name === "delete") {
+          const r = await onDelete(list[i]);
+          if (r) { list = r; if (!list.length) { dlg.close(); return; } i = Math.min(i, list.length - 1); draw(); }
+        }
+      } finally { busy = false; }
+    };
+    dlg.addEventListener("click", (e) => {
+      const a = e.target.closest("[data-act]")?.dataset.act;
+      if (a) act(a); else if (e.target === dlg) dlg.close();   // a click on the backdrop lands on the <dialog> itself
+    });
+    dlg.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowLeft" || e.key === "ArrowRight") { e.preventDefault(); step(e.key === "ArrowRight" ? 1 : -1); }
+    });
+    dlg.addEventListener("close", () => { dlg.remove(); resolve(list); });
+    loopTab(dlg);
+    document.body.append(dlg);
+    draw();
     dlg.showModal();
   });
 }

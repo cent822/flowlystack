@@ -1,4 +1,4 @@
-// Prompt Studio: the prompts you write on purpose. A paged list (#/studio?q=&status=&tag=&page=…), an unsaved editor for a
+// Prompt Studio: the prompts you write on purpose. A list of cards that load as you scroll (or the old paged list; #/studio?q=&status=&tag=&page=…), an unsaved editor for a
 // new prompt (#/studio/new) and one inner page per prompt (#/studio/<id>), which is the shared editor (editor.js) plus a
 // status control and documentation fields. Plain DOM, no framework. API: /api/studio (backend/studio_api.py).
 import { takeDraft } from "./handoff.js";
@@ -12,6 +12,7 @@ import { esc, send, hl, copy, stamp, parseTags, setCrumb, COPY_ICONS, TRASH, CHE
 import * as assistant from "./assistant.js";
 import { formDialog } from "./dialog.js";
 import { hotkey, matches, isMac, label as keyLabel } from "./hotkeys.js";
+import { mountVisuals, linkNow, addImages, imageFiles, check as checkImage, ACCEPT, MAX_IMAGES } from "./studio-visuals.js";
 
 const $ = (s) => document.querySelector(s);
 const STATUS = { draft: "Draft", refined: "Refined", final: "Final" };
@@ -45,7 +46,8 @@ export function showStudio() {
   showOnly("list");
   window.onbeforeunload = null;
   applyParams(params);
-  loadList().catch(() => {});
+  const back = takeRestore();   // Back from a prompt: the same batches and the same scroll place
+  loadList(back ? { pages: back.pages, top: back.top } : undefined).catch(() => {});
 }
 
 const backToList = () => {   // Back returns to the same search and page: the browser's history when we came from the list
@@ -56,8 +58,12 @@ const backToList = () => {   // Back returns to the same search and page: the br
 
 // ======================================================================= list
 // auto: while searching, results are ordered by relevance until the user picks a sort column.
-const L = { q: "", status: "", filter: "all", tags: [], sort: "updated", dir: "desc", auto: true, page: 1, tagFind: "", seq: 0, data: null };
+const VIEW_KEY = "flowlystack-studio-view", RESTORE_KEY = "flowlystack-studio-restore", BATCH = 12;
+const ls = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* a convenience only */ } } };
+const L = { q: "", status: "", filter: "all", tags: [], sort: "updated", dir: "desc", auto: true, page: 1, tagFind: "", seq: 0, data: null,
+  view: ls.get(VIEW_KEY) === "list" ? "list" : "cards", items: [], pages: 0, more: false, busy: false };   // cards: `pages` batches of BATCH are on screen; list: one page of 30
 const effSort = () => (L.q && L.auto ? "relevance" : L.sort === "relevance" && !L.q ? "updated" : L.sort);
+const panel = () => $("#panel");
 
 function applyParams(p) {
   L.q = p.get("q") || ""; L.status = p.get("status") || ""; L.filter = p.get("show") || "all"; L.tags = [...new Set(p.getAll("tag").filter(Boolean))];
@@ -72,22 +78,58 @@ const listQuery = () => {
   if (L.filter !== "all") p.set("show", L.filter);
   L.tags.forEach((t) => p.append("tag", t));
   if (!L.auto && (L.sort !== "updated" || L.dir !== "desc" || L.q)) { p.set("sort", L.sort); p.set("dir", L.dir); }
-  if (L.page > 1) p.set("page", L.page);
+  if (L.view === "list" && L.page > 1) p.set("page", L.page);   // cards have no pages in the address: they load as you scroll
   return p.toString();
 };
 // replaceState keeps the list state in the address without adding history entries, so Back returns to it.
 const syncUrl = () => history.replaceState(null, "", "#/studio" + (listQuery() ? "?" + listQuery() : ""));
 
-async function loadList() {
-  const seq = ++L.seq;
-  const p = new URLSearchParams({ q: L.q, status: L.status, sort: effSort(), desc: L.dir === "desc", page: L.page, page_size: 30 });
+const listParams = (page, size) => {
+  const p = new URLSearchParams({ q: L.q, status: L.status, sort: effSort(), desc: L.dir === "desc", page, page_size: size });
   L.tags.forEach((t) => p.append("tag", t));
   if (L.filter === "starred") p.set("starred", "true");
-  const d = await api("studio?" + p);
+  return p;
+};
+
+// `pages` (cards): reload that many batches in one request, e.g. after a delete or when Back returns here; `top`: scroll place to return to.
+async function loadList({ pages = 1, top = null } = {}) {
+  const seq = ++L.seq;
+  const cards = L.view === "cards", n = cards ? Math.min(16, Math.max(1, pages)) : 1;
+  const d = await api("studio?" + listParams(cards ? 1 : L.page, cards ? BATCH * n : 30));
   if (seq !== L.seq) return;   // a newer request already answered
-  L.data = d;
-  if (d.page !== L.page) { L.page = d.page; syncUrl(); }
-  renderFilters(); renderRows(); renderPager();
+  L.data = d; L.items = d.items; L.busy = false;
+  L.pages = cards ? n : 0; L.more = cards && n * BATCH < d.matched;
+  if (!cards && d.page !== L.page) { L.page = d.page; syncUrl(); }
+  renderFilters(); renderRows(); renderPager(); renderEnd();
+  if (top != null) panel().scrollTop = top;
+  fillScreen();
+}
+
+// Cards: the next batch of 12 as the end of the list nears the screen (an observer, plus a check after every draw for a tall window).
+async function loadMore() {
+  if (L.view !== "cards" || L.busy || !L.more) return;
+  L.busy = true; renderEnd();
+  const seq = L.seq;
+  try {
+    const d = await api("studio?" + listParams(L.pages + 1, BATCH));
+    if (seq !== L.seq) return;
+    const have = new Set(L.items.map((o) => o.id)), fresh = d.items.filter((o) => !have.has(o.id));   // an edit in between can shift a page: never show a card twice
+    L.items.push(...fresh); L.pages += 1; L.more = L.pages * BATCH < d.matched;
+    L.data.matched = d.matched; L.data.total = d.total;
+    $("#st-matched").textContent = `${d.matched} of ${d.total}`;
+    $("#st-list").insertAdjacentHTML("beforeend", fresh.map(cardHtml).join(""));
+  } catch { /* the next scroll tries again */ }
+  finally { if (seq === L.seq) { L.busy = false; renderEnd(); fillScreen(); } }
+}
+const nearEnd = () => {
+  const end = $("#st-end"), p = panel();
+  return !!end.offsetParent && end.getBoundingClientRect().top < p.getBoundingClientRect().bottom + 600;
+};
+const fillScreen = () => { if (L.view === "cards" && L.more && !L.busy) requestAnimationFrame(() => { if (nearEnd()) loadMore(); }); };
+
+function renderEnd() {
+  const e = $("#st-end"), cards = L.view === "cards";
+  e.textContent = !cards || !L.data ? "" : L.busy ? "Loading more…" : !L.more && L.items.length > BATCH ? `That's all ${L.data.matched} prompts.` : "";
 }
 
 function renderFilters() {
@@ -113,11 +155,11 @@ function renderFilters() {
   });
 }
 
-function renderRows() {
-  const d = L.data;
-  $("#st-list").innerHTML = d.items.length ? d.items.map((o) => {
-    const m = o.meta;
-    return `
+const emptyHtml = (d) => `<li class="muted pr-empty st-empty">${d.total ? "Nothing matches these filters." : "No Studio prompts yet. Press New prompt to write your first one."}</li>`;
+
+function rowHtml(o) {
+  const m = o.meta;
+  return `
     <li class="pr-row">
       <a class="pr-link" href="#/studio/${encodeURIComponent(o.id)}" data-open>
         <span class="pr-top">
@@ -126,19 +168,64 @@ function renderRows() {
         </span>
         <span class="pr-prev">${o.hl?.snippet ? hl(o.hl.snippet) : o.hl?.purpose ? hl(o.hl.purpose) : esc(m.purpose || o.preview)}</span>
         ${o.hl?.note ? `<span class="pr-note"><b>Note</b>${hl(o.hl.note)}</span>` : ""}
+        ${o.hl?.link ? `<span class="pr-note"><b>Link</b>${hl(o.hl.link)}</span>` : ""}
       </a>
       <button type="button" class="icon-btn pr-copy" data-copy="${esc(o.id)}" aria-label="Copy prompt" title="Copy">${COPY_ICONS}</button>
       <button type="button" class="icon-btn pr-del" data-del="${esc(o.id)}" aria-label="Move to trash" title="Move to trash">${TRASH}</button>
     </li>`;
-  }).join("")
-    : `<li class="muted pr-empty">${d.total ? "Nothing matches these filters." : "No Studio prompts yet. Press New prompt to write your first one."}</li>`;
+}
+
+// ---- cards: a cover, a thumbnail strip, title, tags, the PROMPT box with Copy, and a footer ----
+const imgUrl = (id, img) => `/api/studio/${encodeURIComponent(id)}/images/${img}/thumb`;
+const GEN = ["--series-1", "--series-3", "--series-5", "--series-7"];   // a prompt with no picture gets a cover coloured from its first tag
+const hash = (t) => [...t].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
+
+function genCover(o) {
+  const k = hash(o.meta.tags[0] || o.id) % GEN.length;
+  const lines = o.text.split(/(?<=[.!?])\s+|\n+/).map((x) => x.trim()).filter(Boolean).slice(0, 3);
+  return `<span class="st-gen" style="--g1:var(${GEN[k]});--g2:var(${GEN[(k + 1) % GEN.length]})" aria-hidden="true">${lines.map((x) => `<span>${esc(x.slice(0, 90))}</span>`).join("")}</span>`;
+}
+
+function cardHtml(o) {
+  const m = o.meta, id = encodeURIComponent(o.id);
+  const order = o.cover ? [o.cover, ...o.images.filter((x) => x !== o.cover)] : [];
+  const cover = o.cover ? `<img src="${imgUrl(o.id, o.cover)}" alt="" loading="lazy">` : genCover(o);
+  const strip = order.length > 1 ? order.slice(0, 4).map((x, k) => `<button type="button" class="st-cth${k === 0 ? " on" : ""}" data-img="${x}" aria-label="Show picture ${k + 1} of ${order.length}"><img src="${imgUrl(o.id, x)}" alt="" loading="lazy"></button>`).join("")
+    + (order.length > 4 ? `<span class="st-more">+${order.length - 4}</span>` : "") : "";
+  const tags = o.hl?.tags || m.tags;
+  const link = o.link?.url ? `<a class="st-dom" href="${esc(o.link.url)}" target="_blank" rel="noopener noreferrer" title="${esc(o.link.title || o.link.url)}">${esc(o.link.domain)} ↗</a>` : `<span class="st-sp"></span>`;
+  return `
+    <li class="st-card" data-id="${esc(o.id)}">
+      <a class="pr-link st-open" href="#/studio/${id}" data-open aria-label="Open ${esc(o.title)}"></a>
+      <span class="st-cover">${cover}${m.starred ? `<span class="st-star" title="Starred">★</span>` : ""}${order.length ? `<span class="st-badge" title="${order.length} picture${order.length === 1 ? "" : "s"}">▣ ${order.length}</span>` : ""}</span>
+      <div class="st-cstrip">${strip}</div>
+      <div class="st-body">
+        <h3 class="st-title">${o.hl?.title ? hl(o.hl.title) : esc(o.title)}</h3>
+        <div class="st-tags">${tags.slice(0, 3).map((t) => `<i>${hl(t)}</i>`).join("")}${tags.length > 3 ? `<i>+${tags.length - 3}</i>` : ""}</div>
+        ${o.hl?.note ? `<span class="pr-note"><b>Note</b>${hl(o.hl.note)}</span>` : ""}
+        ${o.hl?.link ? `<span class="pr-note"><b>Link</b>${hl(o.hl.link)}</span>` : ""}
+      </div>
+      <div class="st-pbox">
+        <div class="st-phead"><span>PROMPT</span><button type="button" class="btn btn-sm btn-glow" data-copy="${esc(o.id)}" title="Copy the prompt">${COPY_ICONS}<span>Copy</span></button></div>
+        <p class="st-ptext">${o.hl?.snippet ? hl(o.hl.snippet) : o.hl?.purpose ? hl(o.hl.purpose) : esc(m.purpose || o.preview)}</p>
+      </div>
+      <div class="st-foot">${chip(m.status)}${link}<button type="button" class="icon-btn pr-del" data-del="${esc(o.id)}" aria-label="Move to trash" title="Move to trash">${TRASH}</button></div>
+    </li>`;
+}
+
+function renderRows() {
+  const d = L.data, cards = L.view === "cards", ul = $("#st-list");
+  ul.classList.toggle("st-grid", cards);
+  $("#st-quick").hidden = !cards;
+  $("#st-viewseg").querySelectorAll("button").forEach((b) => { const on = b.dataset.v === L.view; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); });
+  ul.innerHTML = d.items.length ? d.items.map(cards ? cardHtml : rowHtml).join("") : emptyHtml(d);
 }
 
 function renderPager() {
   const { page, pages } = L.data;
   const nav = $("#st-pager");
-  nav.hidden = pages <= 1;
-  if (pages <= 1) return;
+  nav.hidden = pages <= 1 || L.view === "cards";   // cards load as you scroll
+  if (nav.hidden) return;
   const nums = [...new Set([1, pages, page - 1, page, page + 1].filter((n) => n >= 1 && n <= pages))].sort((a, b) => a - b);
   let html = `<button type="button" class="pr-pg" data-page="${page - 1}" ${page === 1 ? "disabled" : ""} aria-label="Previous page">${CHEV_L}</button>`;
   nums.forEach((n, i) => {
@@ -152,12 +239,23 @@ function renderPager() {
 function refilter(patch = {}) {
   Object.assign(L, { page: 1 }, patch);
   syncUrl();
+  if (L.view === "cards") panel().scrollTo({ top: 0 });   // a new search or filter starts at the top again
   loadList().catch(() => {});
+}
+
+// Opening a prompt from the list remembers how far the list was scrolled, so Back returns to the same place (for this visit only).
+const stash = () => { try { sessionStorage.setItem(RESTORE_KEY, JSON.stringify({ key: L.view + "|" + listQuery(), pages: L.pages || 1, top: panel().scrollTop, at: Date.now() })); } catch { /* no memory: Back starts at the top */ } };
+function takeRestore() {
+  try {
+    const r = JSON.parse(sessionStorage.getItem(RESTORE_KEY) || "null");
+    sessionStorage.removeItem(RESTORE_KEY);
+    return r && r.key === L.view + "|" + listQuery() && Date.now() - r.at < 30 * 60 * 1000 ? r : null;
+  } catch { return null; }
 }
 
 function wireList() {
   let t;
-  listNav($("#st-q"), $("#st-list"));
+  listNav($("#st-q"), $("#st-list"), { sel: () => (L.view === "cards" ? ".st-card" : null), grid: () => L.view === "cards", more: loadMore });
   $("#st-q").addEventListener("input", (e) => { clearTimeout(t); t = setTimeout(() => refilter({ q: e.target.value }), 150); });
   $("#st-status").addEventListener("change", (e) => refilter({ status: e.target.value }));
   $("#st-filter").addEventListener("change", (e) => refilter({ filter: e.target.value }));
@@ -183,19 +281,93 @@ function wireList() {
   });
   $("#st-new").addEventListener("click", () => { view.fromList = true; syncUrl(); });
   $("#st-list").addEventListener("click", async (e) => {
-    if (e.target.closest("[data-open]")) { view.fromList = true; syncUrl(); return; }
+    if (e.target.closest("[data-open]")) { view.fromList = true; syncUrl(); stash(); return; }
     const cp = e.target.closest("[data-copy]");
-    if (cp) { copy(cp, L.data.items.find((o) => o.id === cp.dataset.copy).text); return; }   // the text came with the list, so the copy happens inside the click (plain http too)
+    if (cp) { copy(cp, L.items.find((o) => o.id === cp.dataset.copy).text); return; }   // the text came with the list, so the copy happens inside the click (plain http too)
+    const th = e.target.closest(".st-cth");   // a thumbnail on a card shows that picture as the card's cover (nothing is saved)
+    if (th) {
+      const card = th.closest(".st-card");
+      card.querySelector(".st-cover img").src = imgUrl(card.dataset.id, th.dataset.img);
+      card.querySelectorAll(".st-cth").forEach((x) => x.classList.toggle("on", x === th));
+      return;
+    }
     const del = e.target.closest("[data-del]"); if (!del) return;
     if (!await confirmDialog({ title: "Move to trash", message: "Move this prompt to the trash? You can restore it from Trash.", confirmLabel: "Move to trash", danger: true })) return;
     const id = del.dataset.del;
+    const keep = () => ({ pages: L.pages || 1, top: panel().scrollTop });   // cards: reload the batches on screen and stay where you are
     await api("studio/" + encodeURIComponent(id), { method: "DELETE" });
-    loadList().catch(() => {}); refreshTrashCount();
+    loadList(keep()).catch(() => {}); refreshTrashCount();
     toast({ message: "Moved to trash.", action: "Undo", onAction: async () => {
       await api(`trash/${encodeURIComponent(id)}/restore`, { method: "POST" }).catch(() => toast({ message: "Could not undo. Restore it from Trash." }));
-      loadList().catch(() => {}); refreshTrashCount();
+      loadList(keep()).catch(() => {}); refreshTrashCount();
     } });
   });
+  $("#st-viewseg").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-v]"); if (!b || b.dataset.v === L.view) return;
+    L.view = b.dataset.v; L.page = 1; ls.set(VIEW_KEY, L.view);
+    syncUrl(); panel().scrollTo({ top: 0 });
+    loadList().catch(() => {});
+  });
+  // Quick add: the first line becomes the title (as New prompt does); tags, notes and the link are added on the prompt's own page.
+  // Pictures dropped, pasted or picked here are kept until Save, then added to the new prompt (the first one is its cover).
+  const Q = { files: [] };
+  const showFiles = () => {
+    const box = $("#st-quickfiles");
+    box.hidden = !Q.files.length;
+    box.innerHTML = Q.files.map((f, k) => `<span class="st-qfile">${esc(f.name || "picture")}<button type="button" data-rm="${k}" aria-label="Remove ${esc(f.name || "picture")}" title="Remove">×</button></span>`).join("");
+  };
+  const attach = async (files) => {
+    const f = imageFiles(files);
+    if (!f.length) { toast({ message: "Those files are not pictures (PNG, JPG or WebP)." }); return; }
+    for (const x of f) {
+      if (Q.files.length >= MAX_IMAGES) { toast({ message: `A prompt can have at most ${MAX_IMAGES} pictures.` }); break; }
+      const why = await checkImage(x);
+      if (why) toast({ message: `Not added: ${x.name || "picture"}: ${why}.` }); else Q.files.push(x);
+    }
+    $("#st-quick").classList.add("show"); showFiles();
+  };
+  const quick = async () => {
+    const box = $("#st-quicktext"), hint = $("#st-quickhint"), text = box.value;
+    $("#st-quick").classList.add("show");
+    if (!text.trim()) { hint.textContent = Q.files.length ? "A prompt always has text: write it first, and the pictures will be added to it." : "Write some text first."; box.focus(); return; }
+    $("#st-quicksave").disabled = true;
+    try {
+      const d = await send("POST", "studio", { text });
+      let note = "";
+      if (Q.files.length) { const r = await addImages(d.id, Q.files, 0); note = r.added.length ? ` ${r.added.length} picture${r.added.length === 1 ? "" : "s"} added.` : ""; }
+      box.value = ""; Q.files = []; showFiles(); hint.textContent = "Prompt created. It is at the top of the list." + note;
+      toast({ message: "Prompt created." });
+      panel().scrollTo({ top: 0 });
+      loadList().catch(() => {});
+    } catch (err) { hint.textContent = `Could not save: ${err.message}`; }
+    finally { $("#st-quicksave").disabled = false; }
+  };
+  $("#st-quickpick").addEventListener("click", () => {
+    const i = document.createElement("input");
+    i.type = "file"; i.accept = ACCEPT; i.multiple = true;
+    i.addEventListener("change", () => attach(i.files));
+    i.click();
+  });
+  $("#st-quickfiles").addEventListener("click", (e) => { const b = e.target.closest("[data-rm]"); if (b) { Q.files.splice(+b.dataset.rm, 1); showFiles(); } });
+  const bar = $("#st-quick");
+  bar.addEventListener("dragover", (e) => { if ([...e.dataTransfer.types].includes("Files")) { e.preventDefault(); bar.classList.add("drop"); } });
+  bar.addEventListener("dragleave", (e) => { if (!bar.contains(e.relatedTarget)) bar.classList.remove("drop"); });
+  bar.addEventListener("drop", (e) => { e.preventDefault(); bar.classList.remove("drop"); attach(e.dataTransfer.files); });
+  document.addEventListener("paste", (e) => {   // a picture pasted while the list is on screen goes to the quick-add bar (text pastes are left alone)
+    if (bar.offsetParent === null || document.querySelector("dialog[open]")) return;
+    const f = imageFiles(e.clipboardData?.files);
+    if (f.length) { e.preventDefault(); attach(f); }
+  });
+  $("#st-quicksave").addEventListener("click", quick);
+  $("#st-quicktext").addEventListener("keydown", (e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); quick(); } });
+  // Cards load the next batch as the end of the list nears the screen, and a Back to top button appears after a long scroll.
+  new IntersectionObserver((en) => { if (en[0].isIntersecting) loadMore(); }, { root: panel(), rootMargin: "0px 0px 600px 0px" }).observe($("#st-end"));
+  let tick = false;
+  panel().addEventListener("scroll", () => {
+    if (tick) return; tick = true;
+    requestAnimationFrame(() => { tick = false; $("#st-top").hidden = !(L.view === "cards" && !$("#st-list-view").hidden && panel().scrollTop > 700); });
+  }, { passive: true });
+  $("#st-top").addEventListener("click", () => panel().scrollTo({ top: 0, behavior: "smooth" }));
 }
 
 // ======================================================================= new prompt
@@ -343,6 +515,8 @@ async function openProps() {
   editor.focus();
 }
 
+const sameLink = (d) => { const l = linkNow(pane()), s = d.meta.link || { url: "", title: "" }; return !l || (l.url === s.url && l.title === s.title); };   // the link boxes are an edit like the status and properties: Save writes them
+
 const OPEN = { details: openProps };
 pane().addEventListener("click", (e) => { const b = e.target.closest("[data-st]"); if (b) OPEN[b.dataset.st](); });
 
@@ -393,10 +567,11 @@ const editor = createEditor({
     cards: (d) => {   // runs once per open: reset what only lives while the prompt is open, and load the fields the Details dialog edits
       fill.text = "";
       props.list = d.meta.properties.map((p) => ({ ...p }));
-      return "";
+      return `<section class="card st-visuals" id="st-visuals" aria-label="Pictures"></section>`;   // filled in wire()
     },
     text: (t, d) => { fill.text = t; updateFoot(); finalHint(t, d); assistant.onText(t); },
     wire(root) {
+      mountVisuals(root.querySelector("#st-visuals"), editor.saved());
       assistant.mount(root, editor.saved(), { apply: (text, message) => editor.setDraft(text, message), savedText: () => editor.saved().text, meta: () => Object.fromEntries(["purpose", "use_when", "target"].map((k) => [k, fieldNow(k)])) });
       root.querySelector("#st-statusseg").addEventListener("click", (e) => {
         const b = e.target.closest("[data-v]"); if (!b) return;
@@ -405,8 +580,8 @@ const editor = createEditor({
       });
       root.querySelector("#st-torefined").addEventListener("click", () => root.querySelector('#st-statusseg [data-v="refined"]').click());
     },
-    changed: (d) => statusNow() !== d.meta.status || !sameProps(props.list, d.meta.properties),
-    patch: (d) => ({ ...(statusNow() !== d.meta.status ? { status: statusNow() } : {}), ...(sameProps(props.list, d.meta.properties) ? {} : { properties: props.list }) }),
+    changed: (d) => statusNow() !== d.meta.status || !sameProps(props.list, d.meta.properties) || !sameLink(d),
+    patch: (d) => ({ ...(statusNow() !== d.meta.status ? { status: statusNow() } : {}), ...(sameProps(props.list, d.meta.properties) ? {} : { properties: props.list }), ...(sameLink(d) ? {} : { link: linkNow(pane()) }) }),
   },
 });
 

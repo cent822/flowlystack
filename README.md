@@ -23,7 +23,7 @@ Made for students, researchers, people who use AI every day without being progra
 
 - **See your AI usage.** The **Dashboard** shows your Claude Code, OpenAI Codex and Ollama activity: tokens, cost where the tool records it, busiest days and models, and how full each session's context is. Anything estimated is labelled that way.
 - **Keep every prompt you send.** The **Prompt Library** saves prompts from Claude Code, Codex and Open WebUI as files, with tags, notes, versions, search and a Trash with Undo.
-- **Write prompts worth keeping.** **Prompt Studio** is a small shelf for the prompts you rely on: write, refine, compare versions, export. An optional **Assistant** chats with a model about the prompt on screen, only when you press Send.
+- **Write prompts worth keeping.** **Prompt Studio** is a gallery of cards for the prompts you rely on: write, refine, compare versions, add pictures and a reference link, export. An optional **Assistant** chats with a model about the prompt on screen, only when you press Send.
 - **Plan before you build.** **Linkshell** turns an idea into linked blocks (prompts, specs, references, phases). Follow the plan one prompt at a time and copy each prompt with its context.
 - **Chat with your own documents.** **Collections** indexes your Markdown, text, PDF and JSON files, searches by meaning and keywords, and answers with numbered sources.
 - **Spot patterns.** **Gallery** finds repeated prompts and groups. **Lattice** is a map of how your prompts, documents and projects connect.
@@ -67,7 +67,7 @@ Every way ends at **http://127.0.0.1:8372**. The step-by-step version, with Dock
 
 ## Privacy in three lines
 
-- Your data lives in plain files in the `prompts` folder and a small database on your computer. No analytics, no telemetry (even the fonts are bundled). The one outside request is the update notice: when you are online, the server asks GitHub for the latest release at most once every 6 hours and sends nothing about you. It is on by default and you can switch it off in Settings (see [Privacy](docs/privacy.md)).
+- Your data lives in plain files in the `prompts` folder and a small database on your computer. No analytics, no telemetry (even the fonts are bundled). There are two outside requests, both plain and both switchable in Settings: the update notice (when you are online, the server asks GitHub for the latest release at most once every 6 hours and sends nothing about you) and **Fetch preview** on a Studio prompt's link, which asks that web page for its title and picture only when you press the button (see [Privacy](docs/privacy.md)).
 - Text goes to a model only when you press **Send** (and, to search your documents by meaning, to the embedding model you chose when they are indexed). It goes only to models you picked, and the app shows what is sent. Local models through Ollama keep everything on your machine. Details: [Privacy](docs/privacy.md).
 - The app only reads the history folders of your AI tools, and nothing else in them. It never reads login or credential files.
 

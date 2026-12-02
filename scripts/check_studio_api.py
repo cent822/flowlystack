@@ -36,6 +36,19 @@ def call(method: str, path: str, body=None, expect: int = 200):
     return json.loads(raw) if raw else None
 
 
+def raw(method: str, path: str, data: bytes = b"", expect: int = 200):
+    """A request whose body is the file itself. Returns (headers, body)."""
+    req = urllib.request.Request(BASE + path, method=method, data=data if method in ("POST", "PUT") else None,
+                                 headers={"Content-Type": "application/octet-stream"})
+    try:
+        with urllib.request.urlopen(req, timeout=30) as r:
+            code, hdr, body = r.status, r.headers, r.read()
+    except urllib.error.HTTPError as e:
+        code, hdr, body = e.code, e.headers, e.read()
+    assert code == expect, f"{method} {path}: expected {expect}, got {code}: {body[:200]!r}"
+    return hdr, body
+
+
 def step(msg: str) -> None:
     print("ok  ", msg)
 
@@ -117,6 +130,77 @@ assert lr["total"] == 1 and [i["id"] for i in lr["items"]] == [lib]
 assert call("GET", f"/api/prompts/{lib}")["text"].startswith("a library prompt")
 call("GET", f"/api/prompts/{a['id']}", expect=404)
 step("Library: still one prompt, Studio ids are not found there")
+
+# --- pictures, cover and link ---
+PNG = b"\x89PNG\r\n\x1a\n" + b"\0" * 24
+WEBP = b"RIFF\0\0\0\0WEBP" + b"\0" * 24
+pc = call("POST", "/api/studio", {"text": "a prompt with pictures", "title": "Pictured", "tags": ["pic"]})["id"]
+m1 = raw("POST", f"/api/studio/{pc}/images?name=one.png", PNG)[1]
+im = json.loads(m1)
+assert im["ext"] == "png" and im["source"] == "file" and im["name"] == "one.png" and im["bytes"] == len(PNG)
+hdr, body = raw("GET", f"/api/studio/{pc}/images/{im['id']}")
+assert body == PNG and hdr["Content-Type"] == "image/png" and hdr["X-Content-Type-Options"] == "nosniff" and "default-src 'none'" in hdr["Content-Security-Policy"]
+hdr, body = raw("GET", f"/api/studio/{pc}/images/{im['id']}/thumb")
+assert body == PNG and hdr["Content-Type"] == "image/png"   # no thumbnail yet: the original stands in
+raw("PUT", f"/api/studio/{pc}/images/{im['id']}/thumb", WEBP)
+hdr, body = raw("GET", f"/api/studio/{pc}/images/{im['id']}/thumb")
+assert body == WEBP and hdr["Content-Type"] == "image/webp"
+raw("PUT", f"/api/studio/{pc}/images/{im['id']}/thumb", b"<svg/>", 415)
+raw("PUT", f"/api/studio/{pc}/images/{'0' * 10}/thumb", WEBP, 404)
+step("pictures: upload as raw bytes, served with nosniff and an empty content policy, thumbnail with fallback")
+
+raw("POST", f"/api/studio/{pc}/images", b"<svg xmlns='http://www.w3.org/2000/svg'><script>1</script></svg>", 415)
+raw("POST", f"/api/studio/{pc}/images", b"", 400)
+try:   # the server answers 413 before reading the body and closes: a client may see the 413 or a broken pipe; either way nothing is stored
+    raw("POST", f"/api/studio/{pc}/images", PNG + b"\0" * (5 * 1024 * 1024), 413)
+except urllib.error.URLError:
+    pass
+assert len(call("GET", f"/api/studio/{pc}")["meta"]["images"]) == 1
+raw("POST", "/api/studio/ps-nope/images", PNG, 404)
+raw("POST", f"/api/studio/{pc}/images?source=other", PNG, 422)
+im2 = json.loads(raw("POST", f"/api/studio/{pc}/images?source=preview", PNG)[1])
+assert im2["source"] == "preview"
+for _ in range(8):
+    raw("POST", f"/api/studio/{pc}/images", PNG)
+raw("POST", f"/api/studio/{pc}/images", PNG, 409)
+step("pictures: SVG 415, empty 400, over 5 MB 413, unknown prompt 404, bad source 422, the eleventh 409")
+
+raw("GET", f"/api/studio/{pc}/images/..%2F..%2Fx", expect=404)
+raw("GET", f"/api/studio/{pc}/images/{'0' * 10}", expect=404)
+raw("GET", f"/api/studio/{lib}/images/{im['id']}", expect=404)
+raw("GET", f"/api/studio/ps-nope/images/{im['id']}", expect=404)
+step("pictures: a path trick, an unknown picture, a Library id and an unknown prompt all give 404")
+
+row = next(i for i in call("GET", "/api/studio?q=Pictured")["items"] if i["id"] == pc)
+assert row["images"][0] == im["id"] and len(row["images"]) == 10 and row["cover"] == im["id"] and row["link"] == {"url": "", "title": "", "domain": ""}
+call("PATCH", f"/api/studio/{pc}", {"cover": im2["id"], "link": {"url": "https://www.example.com/page", "title": " Example   page "}})
+d = call("GET", f"/api/studio/{pc}")
+assert d["meta"]["cover"] == im2["id"] and d["meta"]["link"] == {"url": "https://www.example.com/page", "title": "Example page"} and len(d["meta"]["images"]) == 10
+row = next(i for i in call("GET", "/api/studio?q=Pictured")["items"] if i["id"] == pc)
+assert row["cover"] == im2["id"] and row["link"]["domain"] == "example.com" and "text" in row
+call("PATCH", f"/api/studio/{pc}", {"link": {"url": "javascript:alert(1)", "title": "x"}}, expect=400)
+call("PATCH", f"/api/studio/{pc}", {"link": {"url": "ftp://example.com/x"}}, expect=400)
+call("PATCH", f"/api/studio/{pc}", {"cover": "ffffffffff"})
+assert call("GET", f"/api/studio/{pc}")["meta"]["cover"] == im2["id"]   # a stranger is ignored
+call("PATCH", f"/api/studio/{pc}", {"link": {"url": "", "title": ""}})
+assert call("GET", f"/api/studio/{pc}")["meta"]["link"] == {"url": "", "title": ""}
+step("list rows carry the pictures, cover and link domain; PATCH sets the cover and link, refuses a bad address")
+
+meta = call("DELETE", f"/api/studio/{pc}/images/{im2['id']}")
+assert meta["cover"] == "" and im2["id"] not in [i["id"] for i in meta["images"]]
+raw("GET", f"/api/studio/{pc}/images/{im2['id']}", expect=404)
+call("DELETE", f"/api/studio/{pc}/images/{im2['id']}", expect=404)
+month = next(PROMPTS.glob(f"studio/*/{pc}.images"))
+assert any(month.iterdir())
+call("DELETE", f"/api/studio/{pc}")
+assert not list(PROMPTS.glob(f"studio/*/{pc}.images")) and list(PROMPTS.glob(f"studio/.trash/*/{pc}.images"))
+raw("GET", f"/api/studio/{pc}/images/{im['id']}", expect=404)
+call("POST", f"/api/trash/{pc}/restore")
+raw("GET", f"/api/studio/{pc}/images/{im['id']}")
+call("DELETE", f"/api/studio/{pc}")
+call("DELETE", f"/api/trash/{pc}")
+assert not list(PROMPTS.glob(f"studio/**/{pc}*"))
+step("delete a picture; trash hides the pictures, restore brings them back, deleting for good removes the folder")
 
 # --- one Trash for both stores ---
 call("DELETE", f"/api/studio/{a['id']}")

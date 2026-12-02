@@ -1,12 +1,18 @@
 # Prompt Studio and the Assistant
 
-**Prompt Studio** is a small shelf for the prompts you write on purpose and rely on: the one that reviews your code, the one that summarises a paper, the one that drafts your weekly email. Write it, refine it, keep every version, and copy it when you need it.
+**Prompt Studio** is a gallery of the prompts you write on purpose and rely on: the one that reviews your code, the one that summarises a paper, the one that drafts your weekly email. Write it, refine it, keep every version, give it pictures and a reference link, and copy it when you need it.
 
 The [Prompt Library](prompt-library.md) is your history of everything you sent. Studio is your shelf of the few that matter. They are kept apart, so Studio prompts never show up in the Library list.
 
-![The Prompt Studio list](images/studio-list.png)
+![The Prompt Studio cards](images/studio-list.png)
 
-To use a prompt you already have, press the **copy** button on its row, beside the trash button. It copies the saved text exactly as written, and you stay on the list.
+Each prompt is a **card**: a cover picture, thumbnails of its other pictures, the title, tags, the start of the prompt in its own box with a **Copy** button, and its status. A prompt with no picture gets a coloured cover made from its first lines.
+
+- **To use a prompt,** press **Copy** on its card. It copies the saved text exactly as written, and you stay on the page. Click anywhere else on the card to open it.
+- **Click a thumbnail** on a card to show that picture as the card's cover (nothing is saved). The trash button on the card moves the prompt to the Trash.
+- **Cards load as you scroll,** 12 at a time. Press Back from a prompt and you return to the same place. The arrow keys move across the cards and Enter opens one. With many prompts, the search box and the tags are the quickest way to find one.
+- **Cards / List.** The switch above the cards brings back the older list of rows, with its page numbers. FlowlyStack remembers your choice.
+- **Quick add.** The bar above the cards creates a prompt from the text you type (the first line becomes the title). You can drop or paste pictures on it, or press **Add pictures**, and they go with the new prompt. A prompt always has text, so pictures alone can't make one.
 
 ## Write a prompt
 
@@ -24,6 +30,18 @@ Every save is a **version**. You can compare any version with the current text, 
 - **Tags and star:** tags are free words you choose, and a star keeps your favourites at hand.
 - **Properties** (⌘⇧D): your own notes about the prompt as name and value pairs, such as `purpose`, `use_when`, `target` (which tool or model it is for) and `example`. You can add any name you like. Every property is written into the header of a Markdown export.
 
+## Pictures and a reference link
+
+On a prompt's page, a **Pictures** row sits under the editor.
+
+- **Add pictures** by pressing **Add pictures…**, by dropping files on the row, or by pasting a picture from your clipboard. A prompt can have up to **10** pictures of PNG, JPG or WebP, each up to **5 MB**. Other kinds of file (including SVG) are refused.
+- **Click a picture** to see it large. There you can go to the next or previous one (the ← and → keys), **Make cover** (the cover is the picture shown on the card; until you choose, it's the first one) or **Delete** it.
+- **Where they live.** Pictures are files in your `prompts` folder, next to the prompt, so they go to the Trash and come back with it, and they're included when you back up that folder. They are **not** part of a Studio export, which carries the text, versions, properties and the link.
+- **A reference link.** Under the pictures, the **Link** boxes hold one web address and an optional title for it, for example the article a prompt came from. Press **Save** to keep them. The card shows the link's domain, and searching finds the prompt by the link's title.
+- **Fetch preview.** Press it and FlowlyStack asks that web page, once, for its title and picture. If your title box is empty it is filled in (a title you typed is kept), and the page's picture is added to the prompt's pictures, as the cover if an earlier preview picture was the cover. Pressing it again replaces the earlier preview picture, never your own. If the page doesn't answer or has nothing to use, you see why and nothing changes. **It never happens by itself**, and it never fetches addresses on your own computer or network. You can switch it off in **Settings > Prompt Studio** (see [Privacy](privacy.md)).
+
+Your **note** (the `note` property in **Properties**) is searched too, and shows on a card when it matches.
+
 ## Variables: how `{{name}}` works
 
 You can write `{{name}}` in a prompt to mark something that changes each time, like `Summarise {{topic}} for a {{audience}}`. FlowlyStack **does not fill these in**. A `{{name}}` is plain text, and **Copy** gives you the prompt exactly as written, with the braces. You replace them after you paste. This keeps Studio simple and sends nothing anywhere.
@@ -34,7 +52,7 @@ Found a good prompt in your Library? Open it, choose **⋯** and then **Save as 
 
 ## Export and Trash
 
-- **Export** a prompt as Markdown (the text plus a header with status, tags and your properties) or as JSON. The export is what is on the screen, even if you haven't saved yet.
+- **Export** a prompt as Markdown (the text plus a header with status, tags and your properties) or as JSON. The export is what is on the screen, even if you haven't saved yet. Pictures are not part of an export; keep them by backing up your `prompts` folder.
 - Deleted Studio prompts go to the same **Trash** as the Library, marked `studio`, with the same Undo and the same 30-day rule.
 
 ## The Assistant: chat with a model about your prompt

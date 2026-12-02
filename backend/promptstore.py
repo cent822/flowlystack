@@ -7,6 +7,7 @@ Layout under PROMPTS_DIR:
     2026-10/<id>.versions.json  every saved version: {"versions": [{id, message, ts, text}, ...]}, oldest first
     .trash/2026-10/          deleted prompts are moved here (with all their files) until restored or deleted for good
     studio/2026-10/<id>.chat.json  Studio only: the Assistant conversation (saved pairs)
+    studio/2026-10/<id>.images/    Studio only: the prompt's pictures (<imgid>.<ext> and an optional <imgid>.thumb)
     studio/                  Prompt Studio: the same layout again (see the Studio section at the end of this file)
 """
 from __future__ import annotations
@@ -15,11 +16,13 @@ import hashlib
 import json
 import os
 import re
+import shutil
 import threading
 import time
 import uuid
 from datetime import datetime
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from . import promptdiff
 from .config import PROMPTS_DIR
@@ -129,6 +132,9 @@ def _clean_meta(m: dict | None, studio: bool = False) -> dict:
             out[k] = m.get(k) if isinstance(m.get(k), str) else ""
         out["properties"] = clean_properties(m["properties"]) if isinstance(m.get("properties"), list) \
             else [{"key": k, "value": out[k]} for k in PROPERTY_FIELDS if out[k].strip()]
+        out["images"] = clean_images(m.get("images"))
+        out["cover"] = m["cover"] if isinstance(m.get("cover"), str) and m["cover"] in {i["id"] for i in out["images"]} else ""
+        out["link"] = clean_link(m.get("link"))
     return out
 
 
@@ -211,6 +217,10 @@ def _chat_path(orig: Path) -> Path:
     return orig.with_name(orig.stem + ".chat.json")
 
 
+def _images_path(orig: Path) -> Path:
+    return orig.with_name(orig.stem + ".images")
+
+
 def _auto_title(text: str) -> str:
     for line in text.splitlines():
         line = line.strip().lstrip("#").strip()
@@ -272,6 +282,11 @@ def update_meta(pid: str, patch: dict, root: Path | None = None) -> dict | None:
                 if k == "status" and patch[k] not in STUDIO_STATUSES:
                     continue
                 meta[k] = patch[k]
+        if studio and isinstance(patch.get("cover"), str):   # "" = the first image; an id that is not one of the images is ignored
+            if patch["cover"] == "" or patch["cover"] in {i["id"] for i in meta["images"]}:
+                meta["cover"] = patch["cover"]
+        if studio and isinstance(patch.get("link"), dict):
+            meta["link"] = clean_link(patch["link"])
         if studio and isinstance(patch.get("properties"), list):
             meta["properties"] = clean_properties(patch["properties"])
             _legacy_from_properties(meta)
@@ -415,7 +430,7 @@ def search(items: list[dict], q: str = "", tags: list[str] | None = None, projec
             continue
         if edited and not o["edited"]:
             continue
-        if q and q not in "\n".join([o["text"], o["title"], m["note"], m.get("purpose", ""), " ".join(m["tags"])]).lower():
+        if q and q not in "\n".join([o["text"], o["title"], m["note"], m.get("purpose", ""), (m.get("link") or {}).get("title", ""), " ".join(m["tags"])]).lower():
             continue
         res.append(o)
     return res
@@ -563,9 +578,9 @@ def trash(pid: str, root: Path | None = None) -> bool:
     _write_json(mp, {**(_read_json(mp) or {}), "deleted_at": time.time()})   # a move keeps mtime, so record the day it was deleted
     dest = root / ".trash" / orig.parent.name
     dest.mkdir(parents=True, exist_ok=True)
-    for f in (orig, mp, _md_path(orig), _versions_path(orig), _chat_path(orig)):
+    for f in (orig, mp, _md_path(orig), _versions_path(orig), _chat_path(orig), _images_path(orig)):
         if f.exists():
-            os.replace(f, dest / f.name)
+            os.replace(f, dest / f.name)   # the images folder moves like a file
     return True
 
 
@@ -604,7 +619,7 @@ def trash_row(o: dict, days: int = 0) -> dict:
 
 def _trash_files(o: dict) -> list[Path]:
     p = o["_path"]
-    return [f for f in (p, _meta_path(p), _md_path(p), _versions_path(p), _chat_path(p)) if f.exists()]
+    return [f for f in (p, _meta_path(p), _md_path(p), _versions_path(p), _chat_path(p), _images_path(p)) if f.exists()]
 
 
 def trash_get(pid: str, root: Path | None = None) -> dict | None:
@@ -636,7 +651,7 @@ def purge(pid: str, root: Path | None = None) -> bool:
     if not o:
         return False
     for f in _trash_files(o):
-        f.unlink(missing_ok=True)
+        shutil.rmtree(f, ignore_errors=True) if f.is_dir() else f.unlink(missing_ok=True)
     return True
 
 
@@ -732,9 +747,12 @@ def studio_row(o: dict) -> dict:
         lines = [ln for ln in body.splitlines() if ln.strip()]
         body = "\n".join(lines[1:]) if len(lines) > 1 else body
     m = o["meta"]
+    ids = [i["id"] for i in m["images"]]
     return {"id": o["id"], "title": o["title"], "preview": " ".join(body.split())[:240], "ts": o.get("ts"), "updated": o["updated"],
             "derived_from": o.get("derived_from"), "variables": len(variables(o["text"])),
-            "meta": {k: m[k] for k in ("tags", "note", "starred", "status", "purpose", "target")}}
+            "meta": {k: m[k] for k in ("tags", "note", "starred", "status", "purpose", "target")},
+            # the pictures as ids (the page builds /api/studio/<id>/images/<img>/thumb), the cover first, and the link's domain
+            "cover": m["cover"] or (ids[0] if ids else None), "images": ids, "link": {**m["link"], "domain": link_domain(m["link"]["url"])}}
 
 
 def status_counts(items: list[dict]) -> list[dict]:
@@ -745,6 +763,210 @@ def status_counts(items: list[dict]) -> list[dict]:
     return [{"name": s, "n": c} for s, c in n.items()]
 
 
+# ---------- Studio pictures and the reference link ----------
+#
+# Studio only. A prompt can carry up to MAX_IMAGES pictures (PNG, JPG or WebP, never SVG: it can hold script), a cover choice and one
+# reference link. The sidecar keeps `images` [{id, name, ext, bytes, source}], `cover` ("" = the first image) and `link` {url, title};
+# the files sit in `<id>.images/`. The type is decided by the file's first bytes, never by its name or the browser's header. The browser
+# makes a small thumbnail before upload (no image library on the server); without one the original serves as its own thumbnail.
+# A Studio export carries the link but not the pictures: `_export_meta` drops `images` and `cover` so an import never points at
+# files that are not there.
+
+MAX_IMAGES = 10
+MAX_IMAGE_BYTES = 5 * 1024 * 1024
+MAX_THUMB_BYTES = 512 * 1024
+IMAGE_SOURCES = ("file", "preview")
+_IMG_ID = re.compile(r"^[0-9a-f]{10}$")
+MAX_LINK_URL, MAX_LINK_TITLE, MAX_IMAGE_NAME = 2000, 300, 120
+
+
+class ImageError(ValueError):
+    """A picture was refused; `status` is the HTTP code the route answers with."""
+    def __init__(self, message: str, status: int = 400):
+        super().__init__(message)
+        self.status = status
+
+
+def sniff_image(data: bytes) -> str | None:
+    """`png`, `jpg` or `webp` from the first bytes, else None (so a renamed SVG or HTML file is refused)."""
+    if data[:8] == b"\x89PNG\r\n\x1a\n":
+        return "png"
+    if data[:3] == b"\xff\xd8\xff":
+        return "jpg"
+    if data[:4] == b"RIFF" and data[8:12] == b"WEBP":
+        return "webp"
+    return None
+
+
+IMAGE_TYPES = {"png": "image/png", "jpg": "image/jpeg", "webp": "image/webp"}
+
+
+def clean_images(v) -> list[dict]:
+    out, seen = [], set()
+    for i in v if isinstance(v, list) else []:
+        if not isinstance(i, dict) or not isinstance(i.get("id"), str) or not _IMG_ID.match(i["id"]) or i["id"] in seen or i.get("ext") not in IMAGE_TYPES:
+            continue
+        seen.add(i["id"])
+        out.append({"id": i["id"], "name": str(i.get("name") or "")[:MAX_IMAGE_NAME], "ext": i["ext"],
+                    "bytes": i["bytes"] if isinstance(i.get("bytes"), int) and i["bytes"] >= 0 else 0,
+                    "source": i["source"] if i.get("source") in IMAGE_SOURCES else "file"})
+    return out[:MAX_IMAGES]
+
+
+def check_link_url(url: str) -> bool:
+    """A reference link is a plain http(s) address with a host, no spaces."""
+    try:
+        u = urlsplit(url)
+    except ValueError:
+        return False
+    return u.scheme in ("http", "https") and bool(u.hostname) and len(url) <= MAX_LINK_URL and not re.search(r"\s", url)
+
+
+def clean_link(v) -> dict:
+    """`{url, title}`; an unusable url (not http or https, spaces, too long) means no link."""
+    v = v if isinstance(v, dict) else {}
+    url = v.get("url").strip() if isinstance(v.get("url"), str) else ""
+    if not url or not check_link_url(url):
+        return {"url": "", "title": ""}
+    title = v.get("title") if isinstance(v.get("title"), str) else ""
+    return {"url": url, "title": " ".join(title.split())[:MAX_LINK_TITLE]}
+
+
+def link_domain(url: str) -> str:
+    try:
+        h = urlsplit(url).hostname or ""
+    except ValueError:
+        return ""
+    return h[4:] if h.startswith("www.") else h
+
+
+def _export_meta(m: dict) -> dict:
+    return {k: v for k, v in m.items() if k not in ("images", "cover")}
+
+
+def _studio_orig(pid: str, root: Path | None) -> Path | None:
+    o = get(pid, root or STUDIO_DIR)
+    return Path(o["_path"]) if o and o.get("kind") == "studio" else None
+
+
+def add_image(pid: str, data: bytes, name: str = "", source: str = "file", root: Path | None = None) -> dict | None:
+    """Store one picture for a Studio prompt. Returns the image record, None for an unknown prompt; raises ImageError."""
+    root = root or STUDIO_DIR
+    orig = _studio_orig(pid, root)
+    if orig is None:
+        return None
+    if not data:
+        raise ImageError("the file is empty")
+    if len(data) > MAX_IMAGE_BYTES:
+        raise ImageError(f"a picture can be at most {MAX_IMAGE_BYTES // (1024 * 1024)} MB", 413)
+    ext = sniff_image(data)
+    if not ext:
+        raise ImageError("only PNG, JPG and WebP pictures are accepted", 415)
+    if source not in IMAGE_SOURCES:
+        source = "file"
+    with _lock:
+        mp = _meta_path(orig)
+        meta = _clean_meta(_read_json(mp), True)
+        if len(meta["images"]) >= MAX_IMAGES:
+            raise ImageError(f"a prompt can have at most {MAX_IMAGES} pictures", 409)
+        taken = {i["id"] for i in meta["images"]}
+        iid = uuid.uuid4().hex[:10]
+        while iid in taken:
+            iid = uuid.uuid4().hex[:10]
+        d = _images_path(orig)
+        d.mkdir(parents=True, exist_ok=True)
+        tmp = d / f"{iid}.tmp"
+        tmp.write_bytes(data)
+        os.replace(tmp, d / f"{iid}.{ext}")
+        img = {"id": iid, "name": " ".join((name or "").split())[:MAX_IMAGE_NAME], "ext": ext, "bytes": len(data), "source": source}
+        meta["images"].append(img)
+        meta["updated_at"] = datetime.now().timestamp()
+        _write_json(mp, meta)
+    return img
+
+
+def set_thumb(pid: str, iid: str, data: bytes, root: Path | None = None) -> bool | None:
+    """Keep the small picture the browser made for image `iid`. None = unknown prompt or image; raises ImageError."""
+    root = root or STUDIO_DIR
+    orig = _studio_orig(pid, root)
+    if orig is None or not _IMG_ID.match(iid):
+        return None
+    if not data or len(data) > MAX_THUMB_BYTES or not sniff_image(data):
+        raise ImageError("the thumbnail must be a small PNG, JPG or WebP", 415)
+    with _lock:
+        if iid not in {i["id"] for i in _clean_meta(_read_json(_meta_path(orig)), True)["images"]}:
+            return None
+        d = _images_path(orig)
+        tmp = d / f"{iid}.tmp"
+        tmp.write_bytes(data)
+        os.replace(tmp, d / f"{iid}.thumb")
+    return True
+
+
+def image_file(pid: str, iid: str, thumb: bool = False, root: Path | None = None) -> tuple[Path, str] | None:
+    """The file to serve and its content type (decided by its first bytes). A missing thumbnail falls back to the original."""
+    orig = _studio_orig(pid, root)
+    if orig is None or not _IMG_ID.match(iid):
+        return None
+    img = next((i for i in _clean_meta(_read_json(_meta_path(orig)), True)["images"] if i["id"] == iid), None)
+    if not img:
+        return None
+    d = _images_path(orig)
+    for p in ((d / f"{iid}.thumb", d / f"{iid}.{img['ext']}") if thumb else (d / f"{iid}.{img['ext']}",)):
+        try:
+            with open(p, "rb") as fh:
+                ext = sniff_image(fh.read(16))
+        except OSError:
+            continue
+        if ext:
+            return p, IMAGE_TYPES[ext]
+    return None
+
+
+def delete_image(pid: str, iid: str, root: Path | None = None) -> dict | None:
+    """Remove one picture (files and record). If it was the chosen cover the first image becomes the cover again."""
+    orig = _studio_orig(pid, root or STUDIO_DIR)
+    if orig is None or not _IMG_ID.match(iid):
+        return None
+    with _lock:
+        mp = _meta_path(orig)
+        meta = _clean_meta(_read_json(mp), True)
+        img = next((i for i in meta["images"] if i["id"] == iid), None)
+        if not img:
+            return None
+        meta["images"] = [i for i in meta["images"] if i["id"] != iid]
+        if meta["cover"] == iid:
+            meta["cover"] = ""
+        meta["updated_at"] = datetime.now().timestamp()
+        _write_json(mp, meta)
+        d = _images_path(orig)
+        for p in (d / f"{iid}.{img['ext']}", d / f"{iid}.thumb"):
+            p.unlink(missing_ok=True)
+    return _clean_meta(meta, True)
+
+
+def replace_preview_image(pid: str, data: bytes, name: str = "", root: Path | None = None) -> tuple[dict | None, str]:
+    """Store the picture a link preview found, in place of the one an earlier preview stored (the user's own pictures are never touched).
+    If the old preview was the cover, the new one is. Returns (image record or None, note); None when there is no room or the picture is refused."""
+    root = root or STUDIO_DIR
+    orig = _studio_orig(pid, root)
+    if orig is None:
+        return None, "unknown prompt"
+    if not data or len(data) > MAX_IMAGE_BYTES or not sniff_image(data):
+        return None, "The page's picture is not a PNG, JPG or WebP of at most 5 MB."
+    meta = _clean_meta(_read_json(_meta_path(orig)), True)
+    old = [i["id"] for i in meta["images"] if i["source"] == "preview"]
+    was_cover = bool(old) and (meta["cover"] or meta["images"][0]["id"]) in old
+    if len(meta["images"]) - len(old) >= MAX_IMAGES:
+        return None, f"The picture was not added: a prompt can have at most {MAX_IMAGES} pictures."
+    for oid in old:
+        delete_image(pid, oid, root)
+    img = add_image(pid, data, name, "preview", root)
+    if img and was_cover:
+        update_meta(pid, {"cover": img["id"]}, root)
+    return img, ""
+
+
 def export_studio(root: Path | None = None) -> dict:
     """Every Studio prompt, trashed ones too, as one JSON-able dict that `import_studio` can read back unchanged."""
     root = root or STUDIO_DIR
@@ -753,7 +975,7 @@ def export_studio(root: Path | None = None) -> dict:
         for o in items:
             orig = Path(o["_path"])
             out.append({"id": o["id"], "month": orig.parent.name, "trashed": trashed, "original": _read_json(orig),
-                        "meta": _read_json(_meta_path(orig)) or {}, "text": _md_path(orig).read_text(),
+                        "meta": _export_meta(_read_json(_meta_path(orig)) or {}), "text": _md_path(orig).read_text(),
                         "versions": _read_versions(orig), **({"chat": _read_json(_chat_path(orig))} if _chat_path(orig).exists() else {})})
     out.sort(key=lambda p: p["id"])
     return {"kind": "studio-export", "schema_version": STUDIO_SCHEMA, "prompts": out}
@@ -772,7 +994,7 @@ def import_studio(data: dict, root: Path | None = None) -> dict:
                 skipped += 1
                 continue
             folder = (root / ".trash" if p["trashed"] else root) / p["month"]
-            _write_studio_files(folder / f"{pid}.json", p["original"], p["meta"], p["text"], p["versions"], p.get("chat"))
+            _write_studio_files(folder / f"{pid}.json", p["original"], _export_meta(p["meta"]), p["text"], p["versions"], p.get("chat"))
             imported += 1
     return {"imported": imported, "skipped": skipped}
 

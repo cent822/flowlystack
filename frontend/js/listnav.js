@@ -1,9 +1,12 @@
 // Keyboard-first list: ↑ / ↓ move a highlight through the result rows (from the page itself or from the search box), Enter opens the highlighted one.
 // Nothing is highlighted until the first arrow press (the first row is not assumed to be the wanted one), and Enter with no highlight does nothing.
 // The search box keeps its focus if it had it; the highlight resets whenever the list is redrawn (new query, filter, page).
-export function listNav(input, list) {
+// `opts` (all optional): `sel()` a selector for the rows when it is not the default; `grid()` true while the rows are cards in a grid (← → also move,
+// ↑ ↓ jump a whole row); `more()` asks for the next batch when the arrows reach the last loaded row.
+export function listNav(input, list, opts = {}) {
   let i = -1;
-  const rows = () => [...list.querySelectorAll(".pr-row:has(.pr-link)")];
+  const rows = () => [...list.querySelectorAll(opts.sel?.() || ".pr-row:has(.pr-link)")];
+  const cols = () => { const r = rows(); if (!r.length) return 1; let n = 0; while (n < r.length && r[n].offsetTop === r[0].offsetTop) n++; return Math.max(1, n); };
   const mark = (n) => {
     const r = rows();
     r.forEach((el, k) => { el.classList.toggle("kb", k === n); if (k === n) el.scrollIntoView({ block: "nearest" }); });
@@ -29,11 +32,18 @@ export function listNav(input, list) {
     if (list.offsetParent === null || document.querySelector("dialog[open], " + MENUS)) return;   // another page, a dialog or a menu is on top
     const a = document.activeElement, free = !a || a === document.body || a === document.documentElement || a === input;
     const n = rows().length;
-    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+    const grid = !!opts.grid?.(), side = grid && (e.key === "ArrowLeft" || e.key === "ArrowRight") && a !== input;   // ← → in the search box move its caret
+    if (e.key === "ArrowDown" || e.key === "ArrowUp" || side) {
       if (!n || !(free || plain(a))) return;
       e.preventDefault();
       if (a !== input && a !== document.body && a.blur) a.blur();   // the highlight, not a button's focus ring, is the one selection
-      mark(e.key === "ArrowDown" ? Math.min(i + 1, n - 1) : i - 1);   // ↑ from the first row clears the highlight
+      if (!grid) { mark(e.key === "ArrowDown" ? Math.min(i + 1, n - 1) : i - 1); return; }   // ↑ from the first row clears the highlight
+      const c = cols();
+      if (i < 0) { if (e.key !== "ArrowUp" && e.key !== "ArrowLeft") mark(0); return; }
+      if (e.key === "ArrowRight") { mark(Math.min(i + 1, n - 1)); if (i + 1 >= n - 1) opts.more?.(); }
+      else if (e.key === "ArrowLeft") mark(Math.max(i - 1, 0));
+      else if (e.key === "ArrowUp") mark(i - c < 0 ? -1 : i - c);
+      else { const lastRow = Math.floor((n - 1) / c) * c; if (i >= lastRow) opts.more?.(); mark(i >= lastRow ? i : Math.min(i + c, n - 1)); if (i + c >= lastRow) opts.more?.(); }
     } else if (e.key === "Enter" && i >= 0 && free) {
       e.preventDefault();
       rows()[i]?.querySelector(".pr-link")?.click();

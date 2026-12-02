@@ -6,7 +6,7 @@ This page covers three things: how to **update** FlowlyStack, how to **back up**
 
 | What | Where | Back it up? |
 |---|---|---|
-| **Prompts, Studio prompts, documents, Linkshell projects, conversations** | The `prompts` folder inside your `flowlystack` folder: plain files you can open | **Yes. This is your work.** |
+| **Prompts, Studio prompts and their pictures, documents, Linkshell projects, conversations** | The `prompts` folder inside your `flowlystack` folder: plain files you can open | **Yes. This is your work.** |
 | **Your login, settings and keys** | The Docker volume `flowlystack_data` (from source: the `data` folder) | Yes, if you don't want to set it up again |
 | **Search index, vectors, Dashboard and Gallery caches** | Docker volumes and the `data` folder | No. They are rebuilt from your files |
 

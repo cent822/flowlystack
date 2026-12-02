@@ -92,6 +92,9 @@ const SECTIONS = [
     { path: "assistant.temperature", kind: "number", min: 0, max: 2, step: 0.1, label: "Temperature", desc: "Lower answers more steadily, higher more freely. Between 0 and 2." },
     { path: "assistant.history", kind: "bool", label: "Save conversations", desc: "Keep each prompt's conversation with the prompt. You can also switch it off for a single prompt in the Assistant panel." },
   ] },
+  { group: "Studio", id: "studio", label: "Prompt Studio", icon: ico(`<rect x="4" y="5" width="16" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M4 16l4.5-4 3.5 3 3-2.5L20 16"/>`), rows: [
+    { path: "studio.link_previews", kind: "bool", label: "Link previews", desc: "On a Studio prompt, the Fetch preview button asks the web page of its reference link, once, for its title and picture. It happens only when you press the button: never when you open, save or paste, and never on a timer. The page's server learns the address of this computer; nothing about you or your prompt is sent. Addresses on this computer or your own network are never fetched. Switch it off and the button is gone and nothing is ever requested. Docker can also turn it off with FLOWLYSTACK_LINK_PREVIEW=off." },
+  ] },
 ];
 const byId = (id) => SECTIONS.find((s) => s.id === id) || SECTIONS[0];
 const rowKey = (r) => r.path || r.id;

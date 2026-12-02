@@ -280,7 +280,16 @@
         </details>
       <span class="pl-tagchips" id="st-tagchips" aria-label="Selected tags"></span>
       <span class="muted small pl-count" id="st-matched"></span>
+      <div class="seg" id="st-viewseg" role="group" aria-label="View"><button type="button" data-v="cards">Cards</button><button type="button" data-v="list">List</button></div>
       <a class="btn btn-sm btn-glow btn-glow-md" href="#/studio/new" id="st-new" data-hotkey="new"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>New prompt</span><kbd class="kbd" data-hk="new"></kbd></a>
+    </section>
+
+    <section class="st-quick" id="st-quick" aria-label="Quick add" hidden>
+      <textarea class="st-quicktext" id="st-quicktext" rows="1" spellcheck="false" aria-label="Write a prompt" placeholder="Write or paste a prompt, then press Save."></textarea>
+      <button type="button" class="btn btn-sm btn-glow btn-glow-md" id="st-quickpick" title="Add pictures (or drop or paste them here)">Add pictures</button>
+      <button type="button" class="btn btn-sm btn-glow btn-glow-md" id="st-quicksave">Save</button>
+      <span class="st-quickfiles" id="st-quickfiles" hidden></span>
+      <span class="muted small st-quickhint" id="st-quickhint" role="status">The first line becomes the title. Drop or paste pictures here to add them to the new prompt. Open the prompt afterwards to add tags, notes and more.</span>
     </section>
 
     <section class="pr-table" aria-label="Studio prompts">
@@ -290,7 +299,9 @@
         <button type="button" class="pr-sort" data-sort="updated">Updated at <span></span></button>
       </div>
       <ul class="pr-list" id="st-list"></ul>
+      <div class="muted small st-end" id="st-end" role="status"></div>
       <nav class="pr-pager" id="st-pager" aria-label="Pagination" hidden></nav>
+      <button type="button" class="btn btn-sm btn-glow btn-glow-md st-top" id="st-top" hidden>Back to top</button>
     </section>
     </div>
 

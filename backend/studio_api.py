@@ -8,10 +8,11 @@ from __future__ import annotations
 
 from typing import Literal
 
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, HTTPException, Query, Request
+from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
-from . import promptstore
+from . import linkpreview, promptstore, settings
 from .promptstore import STUDIO_DIR
 from .search import studio_engine
 
@@ -41,6 +42,8 @@ class StudioMetaPatch(BaseModel):
     target: str | None = None
     example: str | None = None
     properties: list[dict[str, str]] | None = None   # the prompt's key/value properties, in order (all go into a Markdown export header)
+    cover: str | None = None   # an image id, or "" for the first image
+    link: dict[str, str] | None = None   # {url, title}: one reference link (http or https); an empty url removes it
 
 
 class StudioTextSave(BaseModel):
@@ -105,6 +108,8 @@ def studio_detail(pid: str):
 def studio_meta(pid: str, patch: StudioMetaPatch):
     if patch.properties is not None and (why := promptstore.check_properties(patch.properties)):
         raise HTTPException(400, why)
+    if patch.link and patch.link.get("url", "").strip() and not promptstore.check_link_url(patch.link["url"].strip()):
+        raise HTTPException(400, "the link must be a web address starting with http:// or https://")
     meta = promptstore.update_meta(pid, patch.model_dump(exclude_none=True), STUDIO_DIR)
     if meta is None:
         raise HTTPException(404, "unknown prompt")
@@ -153,3 +158,103 @@ def studio_delete(pid: str):
         raise HTTPException(404, "unknown prompt")
     sync_search()
     return {"trashed": pid}
+
+
+# ---------- pictures ----------
+# The body is the file itself (no multipart: the server has no multipart or image library). The type is read from the first bytes.
+
+async def _body(request: Request, limit: int) -> bytes:
+    if int(request.headers.get("content-length") or 0) > limit:
+        raise HTTPException(413, f"too large (at most {limit // 1024} KB)" if limit < 1024 * 1024 else f"too large (at most {limit // (1024 * 1024)} MB)")
+    out = bytearray()
+    async for chunk in request.stream():
+        out += chunk
+        if len(out) > limit:
+            raise HTTPException(413, "too large")
+    return bytes(out)
+
+
+def _refused(e: promptstore.ImageError):
+    return HTTPException(e.status, str(e))
+
+
+@router.post("/{pid}/images")
+async def studio_image_add(pid: str, request: Request, name: str = "", source: Literal["file", "preview"] = "file"):
+    data = await _body(request, promptstore.MAX_IMAGE_BYTES)
+    try:
+        img = promptstore.add_image(pid, data, name, source, STUDIO_DIR)
+    except promptstore.ImageError as e:
+        raise _refused(e)
+    if img is None:
+        raise HTTPException(404, "unknown prompt")
+    sync_search()
+    return img
+
+
+@router.put("/{pid}/images/{iid}/thumb")
+async def studio_image_thumb(pid: str, iid: str, request: Request):
+    data = await _body(request, promptstore.MAX_THUMB_BYTES)
+    try:
+        ok = promptstore.set_thumb(pid, iid, data, STUDIO_DIR)
+    except promptstore.ImageError as e:
+        raise _refused(e)
+    if not ok:
+        raise HTTPException(404, "unknown image")
+    return {"ok": True}
+
+
+def _serve(pid: str, iid: str, thumb: bool):
+    r = promptstore.image_file(pid, iid, thumb, STUDIO_DIR)
+    if r is None:
+        raise HTTPException(404, "unknown image")
+    path, ctype = r
+    # nosniff and an empty content policy: a picture is never run as a page, whatever it holds
+    return FileResponse(path, media_type=ctype, headers={"X-Content-Type-Options": "nosniff", "Content-Security-Policy": "default-src 'none'",
+                                                         "Cache-Control": "private, max-age=60" if thumb else "private, max-age=86400"})
+
+
+@router.get("/{pid}/images/{iid}/thumb")
+def studio_image_thumb_get(pid: str, iid: str):
+    return _serve(pid, iid, True)
+
+
+@router.get("/{pid}/images/{iid}")
+def studio_image_get(pid: str, iid: str):
+    return _serve(pid, iid, False)
+
+
+@router.delete("/{pid}/images/{iid}")
+def studio_image_delete(pid: str, iid: str):
+    meta = promptstore.delete_image(pid, iid, STUDIO_DIR)
+    if meta is None:
+        raise HTTPException(404, "unknown image")
+    sync_search()
+    return meta
+
+
+# ---------- the reference link: Fetch preview ----------
+# The one route here that goes outside (see backend/linkpreview.py for every rule). The page calls it only when the user presses the button.
+
+class LinkPreview(BaseModel):
+    url: str
+    title: str = ""   # what the title box holds now: the user's own words win over the page's title
+
+
+@router.post("/{pid}/link/preview")
+def studio_link_preview(pid: str, body: LinkPreview):
+    if not settings.get("studio.link_previews"):
+        raise HTTPException(403, "Link previews are switched off (Settings > Prompt Studio).")
+    url = body.url.strip()
+    if not promptstore.check_link_url(url):
+        raise HTTPException(400, "the link must be a web address starting with http:// or https://")
+    if promptstore.get(pid, STUDIO_DIR) is None:
+        raise HTTPException(404, "unknown prompt")
+    try:
+        pv = linkpreview.fetch_preview(url)
+    except linkpreview.PreviewError as e:
+        raise HTTPException(e.status, str(e))
+    title = " ".join(body.title.split()) or pv["title"]
+    meta = promptstore.update_meta(pid, {"link": {"url": url, "title": title}}, STUDIO_DIR)
+    image, note = (promptstore.replace_preview_image(pid, pv["image"], promptstore.link_domain(url), STUDIO_DIR) if pv["image"] else (None, pv["image_note"]))
+    sync_search()
+    return {"link": meta["link"], "title_found": bool(pv["title"]), "title_used": bool(pv["title"]) and title == pv["title"], "image": image, "image_note": note}

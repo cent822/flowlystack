@@ -23,14 +23,15 @@ Open **Settings** from the account button at the bottom of the left sidebar, or 
 | **Connections** | The address of your **Ollama**, a **Check connection** button, and **Other runtimes**: LM Studio, llama.cpp, vLLM, Jan, LocalAI or any service that speaks the OpenAI style of API (one you host, Hugging Face, OpenAI and others). You type the address and, if needed, a key. A key is stored only on your computer and is never shown again, exported or put into a chat. Opening a page that lists models asks each connection for its model names, using the key but never your text. |
 | **MCP** | Let AI agents use FlowlyStack: the on and off switch, the address, tokens, ready-made connect commands and a list of what agents saved, with Undo. A step-by-step guide is in [Connect an AI agent (MCP)](mcp-setup.md). |
 
-### Knowledge and Assistant
+### Knowledge, Assistant and Prompt Studio
 
 | Page | What is on it |
 |---|---|
 | **Knowledge** | Settings for [Collections](collections.md) and the Gallery: the embedding model, index automatically, save conversations, passages per answer, relevance cutoff, context size, your instructions for collection chats, and **Gallery: words to ignore**. |
 | **Assistant** | Settings for the [Prompt Studio Assistant](prompt-studio.md#the-assistant-chat-with-a-model-about-your-prompt): the default model, **your instructions**, how many earlier exchanges are sent with each message, context size, **temperature** (lower is steadier, higher is freer) and whether to save conversations. |
+| **Prompt Studio** | **Link previews** (on by default): lets **Fetch preview** ask the web page of a prompt's reference link for its title and picture. It happens only when you press the button. Off removes the button and nothing is ever requested. Docker can also turn it off with `FLOWLYSTACK_LINK_PREVIEW=off`. |
 
-Both of these pages have a **Your instructions** box. Leave it empty to use the built-in text, or press **Reset to default** to go back to it.
+The **Knowledge** and **Assistant** pages have a **Your instructions** box. Leave it empty to use the built-in text, or press **Reset to default** to go back to it.
 
 ## Keyboard shortcuts
 

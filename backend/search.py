@@ -36,7 +36,7 @@ SETTINGS = {"searchableAttributes": ["title", "tags", "note", "text"],
             "sortableAttributes": ["updated"],
             "rankingRules": ["words", "typo", "proximity", "attributeRank", "sort", "wordPosition", "exactness", "updated:desc"],
             "pagination": {"maxTotalHits": MAX_HITS}}
-STUDIO_SETTINGS = {**SETTINGS, "searchableAttributes": ["title", "tags", "purpose", "note", "text"],
+STUDIO_SETTINGS = {**SETTINGS, "searchableAttributes": ["title", "tags", "purpose", "note", "link_title", "text"],
                    "filterableAttributes": ["type", "tags", "status"]}
 
 LINKSHELL_SETTINGS = {**SETTINGS, "searchableAttributes": ["title", "tags", "text"], "filterableAttributes": ["type", "tags"]}
@@ -82,6 +82,8 @@ class SubstringEngine:
                 h["note"] = note
             if (pur := _snippet(o["meta"].get("purpose", ""), q)):   # Studio only; Library prompts have no purpose
                 h["purpose"] = pur
+            if (lk := _snippet((o["meta"].get("link") or {}).get("title", ""), q)):   # Studio only: the reference link's title
+                h["link"] = lk
             tags = [_mark(t, q) for t in o["meta"]["tags"]]
             if any(tags):
                 h["tags"] = [m or t for m, t in zip(tags, o["meta"]["tags"])]   # parallel to meta.tags
@@ -254,6 +256,8 @@ class MeiliEngine(SubstringEngine):
                 mine["note"] = " ".join(f["note"].split())
             if MARK_ON in f.get("purpose", ""):
                 mine["purpose"] = f["purpose"]   # Studio only
+            if MARK_ON in f.get("link_title", ""):
+                mine["link"] = f["link_title"]   # Studio only
             if any(MARK_ON in t for t in f.get("tags", [])):
                 mine["tags"] = f["tags"]   # parallel to meta.tags
             if mine:
@@ -269,7 +273,7 @@ class MeiliEngine(SubstringEngine):
 def _studio_doc(o: dict) -> dict:
     m = o["meta"]
     return {"id": o["id"], "type": "studio", "title": o["title"], "text": o["text"], "note": m["note"], "purpose": m["purpose"],
-            "tags": m["tags"], "status": m["status"], "updated": o["updated"]}
+            "link_title": m["link"]["title"], "tags": m["tags"], "status": m["status"], "updated": o["updated"]}
 
 
 def _linkshell_doc(o: dict) -> dict:
@@ -282,5 +286,5 @@ def _make(index: str = INDEX, settings: dict = SETTINGS, doc=None, highlight: tu
 
 
 engine = _make()                    # Prompt Library
-studio_engine = _make(STUDIO_INDEX, STUDIO_SETTINGS, _studio_doc, ("title", "text", "note", "purpose", "tags"))   # Prompt Studio
+studio_engine = _make(STUDIO_INDEX, STUDIO_SETTINGS, _studio_doc, ("title", "text", "note", "purpose", "link_title", "tags"))   # Prompt Studio
 linkshell_engine = _make(LINKSHELL_INDEX, LINKSHELL_SETTINGS, _linkshell_doc, ("title", "text", "tags"))   # Linkshell projects

@@ -6,7 +6,7 @@
 
 | What | Where |
 |---|---|
-| Prompts, Studio prompts, documents, Linkshell projects, conversations | Plain files in your `prompts` folder |
+| Prompts, Studio prompts and their pictures, documents, Linkshell projects, conversations | Plain files in your `prompts` folder |
 | Login, settings, keys you typed | Your `data` folder (Docker: a volume on your computer) |
 | Dashboard numbers, search index, vectors, Gallery and Lattice caches | The same `data` folder, as rebuildable caches |
 | Your profile picture | A file next to your login, never sent anywhere |
@@ -44,6 +44,7 @@ FlowlyStack never writes to a model on its own initiative. There are four situat
 - **While running:** the app listens on your own computer only (`127.0.0.1`). In Docker, the port is published to your own computer only. It's reachable from other devices only if **you** put a web proxy in front of it ([Login and remote access](remote-access.md)). Everything is behind your login.
 - **At install and update time:** the installer downloads one script and the compose file from GitHub, and Docker downloads the app image (from GitHub's container registry) and the search service image. Those downloads don't carry anything about you or your data.
 - **Update notice (on by default).** When the app is online, the server asks GitHub for the latest FlowlyStack release, at most once every 6 hours, and tells you after login if a newer one exists. It is a plain request for the public release page: it carries no cookie, no account, no prompt, document or setting, and not even your version number. GitHub sees your computer's address, as with any website. You can turn it off in **Settings > Updates** or with `FLOWLYSTACK_UPDATE_CHECK=off` (then no request is ever made). Offline, it stays silent. The app never updates itself: you run the update commands ([Updating and backup](updating-and-backup.md)).
+- **Link preview (on by default, only when you press it).** On a Studio prompt, **Fetch preview** asks the web page of its reference link, once, for its title and a picture. It never happens when you open, save or paste, and never on a timer. The request is plain: a generic name for the app, no cookie, nothing about you or your prompt. The page's site sees your computer's address, as with any website. FlowlyStack never fetches an address on your own computer or network (so a pasted link cannot be used to read them), follows at most three redirects, and stops after a few seconds or when the page or picture is too big. The picture it finds is saved in your prompts folder, and the page itself is never saved. Turn it off in **Settings > Prompt Studio** or with `FLOWLYSTACK_LINK_PREVIEW=off`: the button disappears and nothing is ever requested.
 
 ## Sample content
 
@@ -51,4 +52,4 @@ Adding the sample content only creates a few files on your computer. If you then
 
 ## Check it yourself
 
-FlowlyStack is open source, so you don't have to take this page on trust. The places that make network calls are few: the model connections (`backend/assistant/`), the search service connection (`backend/search.py`) and the local MCP helper. If you want proof for your own setup, disconnect from the internet: everything except a remote model you added keeps working.
+FlowlyStack is open source, so you don't have to take this page on trust. The places that make network calls are few: the model connections (`backend/assistant/`), the search service connection (`backend/search.py`), the update check (`backend/updatecheck.py`), the link preview (`backend/linkpreview.py`) and the local MCP helper. If you want proof for your own setup, disconnect from the internet: everything except a remote model you added keeps working.

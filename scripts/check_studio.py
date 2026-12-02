@@ -229,6 +229,117 @@ mp.write_text(json.dumps({**json.loads(mp.read_text()), "deleted_at": time.time(
 assert ps.purge_expired(30, STUDIO) == 1 and not list(STUDIO.rglob(f"{old}*"))
 step("automatic purge: an expired trashed prompt takes its chat file with it")
 
+# --- pictures, cover and the reference link (Studio only) ---
+PNG = b"\x89PNG\r\n\x1a\n" + b"\0" * 24
+JPG = b"\xff\xd8\xff\xe0" + b"\0" * 24
+WEBP = b"RIFF\0\0\0\0WEBP" + b"\0" * 24
+pv = ps.create_studio("a prompt with pictures", "Pictured", ["x"], root=STUDIO)["id"]
+assert ps.get(pv, STUDIO)["meta"]["images"] == [] and ps.get(pv, STUDIO)["meta"]["cover"] == "" and ps.get(pv, STUDIO)["meta"]["link"] == {"url": "", "title": ""}
+i1 = ps.add_image(pv, PNG, "first one.png", root=STUDIO)
+i2 = ps.add_image(pv, JPG, "", "preview", STUDIO)
+i3 = ps.add_image(pv, WEBP, "w", root=STUDIO)
+assert [i["ext"] for i in (i1, i2, i3)] == ["png", "jpg", "webp"] and i2["source"] == "preview" and i1["name"] == "first one.png" and i1["bytes"] == len(PNG)
+orig = Path(ps.get(pv, STUDIO)["_path"])
+assert sorted(p.name for p in (orig.parent / f"{pv}.images").iterdir()) == sorted([f"{i1['id']}.png", f"{i2['id']}.jpg", f"{i3['id']}.webp"])
+row = ps.studio_row(ps.get(pv, STUDIO))
+assert row["images"] == [i1["id"], i2["id"], i3["id"]] and row["cover"] == i1["id"] and row["link"] == {"url": "", "title": "", "domain": ""}
+step("pictures: three types stored next to the prompt, listed in order, the first is the cover until one is chosen")
+
+for bad, status in ((b"<svg xmlns='http://www.w3.org/2000/svg'><script>alert(1)</script></svg>", 415), (b"<html>not a picture</html>", 415), (b"GIF89a" + b"\0" * 20, 415),
+                    (b"", 400), (PNG + b"\0" * ps.MAX_IMAGE_BYTES, 413)):
+    try:
+        ps.add_image(pv, bad, "evil.png", root=STUDIO)
+        raise SystemExit("a bad picture must be refused")
+    except ps.ImageError as e:
+        assert e.status == status, (bad[:12], e.status)
+assert len(ps.get(pv, STUDIO)["meta"]["images"]) == 3
+step("pictures: SVG, HTML and GIF (even named .png), an empty file and an over-size file are refused")
+
+for _ in range(ps.MAX_IMAGES - 3):
+    ps.add_image(pv, PNG, root=STUDIO)
+try:
+    ps.add_image(pv, PNG, root=STUDIO)
+    raise SystemExit("the eleventh picture must be refused")
+except ps.ImageError as e:
+    assert e.status == 409
+assert len(ps.get(pv, STUDIO)["meta"]["images"]) == ps.MAX_IMAGES
+for extra in [i["id"] for i in ps.get(pv, STUDIO)["meta"]["images"][3:]]:
+    assert ps.delete_image(pv, extra, STUDIO)
+assert [i["id"] for i in ps.get(pv, STUDIO)["meta"]["images"]] == [i1["id"], i2["id"], i3["id"]]
+step("pictures: at most ten per prompt, deleting frees a place")
+
+assert ps.add_image("ps-nope", PNG, root=STUDIO) is None and ps.add_image(a, PNG, root=LIB) is None   # unknown id; a Library prompt has no pictures
+assert ps.image_file(pv, "../../x", root=STUDIO) is None and ps.image_file(pv, "0" * 10, root=STUDIO) is None and ps.image_file(a, i1["id"], root=LIB) is None
+f1, c1 = ps.image_file(pv, i1["id"], root=STUDIO)
+assert c1 == "image/png" and f1.read_bytes() == PNG
+ft, ct = ps.image_file(pv, i2["id"], thumb=True, root=STUDIO)
+assert ct == "image/jpeg" and ft.name == f"{i2['id']}.jpg"   # no thumbnail yet: the original stands in
+assert ps.set_thumb(pv, i2["id"], WEBP, STUDIO) is True and ps.set_thumb(pv, "0" * 10, WEBP, STUDIO) is None and ps.set_thumb("ps-nope", i2["id"], WEBP, STUDIO) is None
+ft, ct = ps.image_file(pv, i2["id"], thumb=True, root=STUDIO)
+assert ct == "image/webp" and ft.name == f"{i2['id']}.thumb" and ps.image_file(pv, i2["id"], root=STUDIO)[1] == "image/jpeg"
+for bad in (b"<svg/>", b"", WEBP + b"\0" * ps.MAX_THUMB_BYTES):
+    try:
+        ps.set_thumb(pv, i2["id"], bad, STUDIO)
+        raise SystemExit("a bad thumbnail must be refused")
+    except ps.ImageError:
+        pass
+step("pictures: served by their first bytes, a thumbnail falls back to the original, path tricks and Library ids find nothing")
+
+assert ps.update_meta(pv, {"cover": i3["id"]}, STUDIO)["cover"] == i3["id"] and ps.studio_row(ps.get(pv, STUDIO))["cover"] == i3["id"]
+assert ps.update_meta(pv, {"cover": "ffffffffff"}, STUDIO)["cover"] == i3["id"]   # not one of the pictures: ignored
+assert ps.delete_image(pv, i3["id"], STUDIO)["cover"] == "" and ps.studio_row(ps.get(pv, STUDIO))["cover"] == i1["id"]   # the cover is gone: the first one again
+assert ps.update_meta(pv, {"cover": ""}, STUDIO)["cover"] == "" and ps.delete_image(pv, i3["id"], STUDIO) is None
+assert not list((orig.parent / f"{pv}.images").glob(f"{i3['id']}*"))
+step("cover: choose, ignore a stranger, deleting the cover falls back to the first picture")
+
+L = ps.update_meta(pv, {"link": {"url": " https://www.example.com/a/b?c=1 ", "title": "  A   page \n title "}}, STUDIO)["link"]
+assert L == {"url": "https://www.example.com/a/b?c=1", "title": "A page title"} and ps.studio_row(ps.get(pv, STUDIO))["link"]["domain"] == "example.com"
+for bad in ("javascript:alert(1)", "ftp://example.com/x", "https://exa mple.com", "http://", "example.com", "data:text/html,x", "https://e.com/" + "a" * 2000):
+    assert ps.update_meta(pv, {"link": {"url": bad, "title": "t"}}, STUDIO)["link"] == {"url": "", "title": ""}, bad
+assert ps.update_meta(pv, {"link": {"url": "http://example.org", "title": "x" * 999}}, STUDIO)["link"]["title"] == "x" * ps.MAX_LINK_TITLE
+assert ps.update_meta(pv, {"link": {"url": "", "title": ""}}, STUDIO)["link"] == {"url": "", "title": ""}
+step("link: http(s) only, trimmed, a bad address means no link, the domain drops www.")
+
+ps.update_meta(pv, {"link": {"url": "https://example.com/p", "title": "Kept in the export"}}, STUDIO)
+ps.update_meta(pv, {"cover": i2["id"]}, STUDIO)
+ps.trash(pv, STUDIO)
+assert not list(STUDIO.glob(f"*/{pv}*")) and (STUDIO / ".trash" / orig.parent.name / f"{pv}.images" / f"{i1['id']}.png").exists()
+assert [o["id"] for o in ps.load_trash(STUDIO) if o["id"] == pv] == [pv]
+assert ps.restore(pv, STUDIO) is True and (orig.parent / f"{pv}.images" / f"{i2['id']}.jpg").exists() and not list((STUDIO / ".trash").glob(f"*/{pv}*"))
+assert ps.get(pv, STUDIO)["meta"]["cover"] == i2["id"]
+step("trash and restore: the pictures folder moves with the prompt")
+
+ex = ps.export_studio(STUDIO)
+xp = next(p for p in ex["prompts"] if p["id"] == pv)
+assert "images" not in xp["meta"] and "cover" not in xp["meta"] and xp["meta"]["link"] == {"url": "https://example.com/p", "title": "Kept in the export"}
+STUDIO4 = TMP / "empty4" / "studio"
+assert ps.import_studio(ex, STUDIO4)["skipped"] == 0
+g = ps.get(pv, STUDIO4)
+assert g["meta"]["images"] == [] and g["meta"]["cover"] == "" and g["meta"]["link"]["title"] == "Kept in the export" and not list(STUDIO4.rglob("*.images"))
+# an export written by hand with pictures in it is cleaned on import, never left dangling
+ex2 = json.loads(json.dumps(ex))
+next(p for p in ex2["prompts"] if p["id"] == pv)["meta"].update({"images": [i1], "cover": i1["id"]})
+STUDIO5 = TMP / "empty5" / "studio"
+ps.import_studio(ex2, STUDIO5)
+assert ps.get(pv, STUDIO5)["meta"]["images"] == []
+step("export and import: the link travels, the pictures do not, nothing is left pointing at missing files")
+
+ps.trash(pv, STUDIO)
+assert ps.purge(pv, STUDIO) and not list(STUDIO.rglob(f"{pv}*"))
+pw = ps.create_studio("expires with pictures", root=STUDIO)["id"]
+ps.add_image(pw, PNG, root=STUDIO)
+ps.trash(pw, STUDIO)
+mp = next((STUDIO / ".trash").glob(f"*/{pw}.meta.json"))
+mp.write_text(json.dumps({**json.loads(mp.read_text()), "deleted_at": time.time() - 40 * 86400}))
+assert ps.purge_expired(30, STUDIO) == 1 and not list(STUDIO.rglob(f"{pw}*"))
+step("purge and automatic purge: the pictures folder goes too")
+
+LIB2 = TMP / "lib2"   # a scratch Library: update_meta stamps updated_at even when every field is ignored, so not the one compared above
+la = ps.write_prompt("scratch library prompt", now - 10, "sess-z", "/x/proj", root=LIB2)
+lm = ps.update_meta(la, {"cover": "x", "link": {"url": "https://example.com", "title": "t"}, "images": [i1]}, LIB2)
+assert "images" not in lm and "cover" not in lm and "link" not in lm and "images" not in ps.get(la, LIB2)["meta"]
+step("Library: pictures, cover and link are ignored there; its sidecar keeps its shape")
+
 assert [(o["id"], o["text"], o["edited"], o["meta"], o["agent"]) for o in ps.load_all(LIB)] == lib_before
 step("Library: still unchanged at the end")
 

@@ -139,6 +139,8 @@
 #page-prompts .pl-synclabel, #page-prompts .pr-ver-msg, #page-studio .pr-ver-msg { font-weight: var(--fw-firm); }
 #page-prompts .small, #page-studio .small, #page-prompts .pl-synclabel { font-size: var(--fs-control); line-height: 1.5; letter-spacing: var(--track-control); }
 #page-prompts .pr-prev, #page-studio .pr-prev { font-weight: var(--fw-reading); }
+#page-studio .st-ptext, #page-studio .st-quicktext { font-weight: var(--fw-reading); }   /* Studio cards: the prompt text people read */
+#page-studio .st-dom { font-weight: var(--fw-firm); }   /* Studio cards: the link's domain (the tag chips and PROMPT label are mono, so they keep their weight) */
 
 /* Firm text (Linkshell: side panel, Follow and Outline): small body-font text at weight 500, hints and small lines 15px, the note under the Follow list 14px, list and context names 450 */
 #page-linkshell .muted:not(.pr-meta), #page-linkshell .small, #page-linkshell .lkf-note, #page-linkshell .lko-hint { font-weight: var(--fw-firm); }
