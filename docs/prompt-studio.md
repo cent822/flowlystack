@@ -28,7 +28,8 @@ Every save is a **version**. You can compare any version with the current text, 
 
 - **Status:** mark each prompt **Draft**, **Refined** or **Final**. It's a quick way to see which prompts you trust.
 - **Tags and star:** tags are free words you choose, and a star keeps your favourites at hand.
-- **Properties** (⌘⇧D): your own notes about the prompt as name and value pairs, such as `purpose`, `use_when`, `target` (which tool or model it is for) and `example`. You can add any name you like. Every property is written into the header of a Markdown export.
+- **Details:** the card under the editor (press its title row to open or close it; FlowlyStack remembers which). It has boxes for **Purpose** (what the prompt is for), **Use when**, **Target** (the tool or model it is for), **Example** and your own **Note**, for example "Best with Nano Banana, v2 less blurry". They are saved with the prompt when you press **Save**.
+- **Properties** (⌘⇧D): the same entries as Details, plus any names you like, as name and value pairs, such as `purpose`, `use_when`, `target` (which tool or model it is for) and `example`. You can add any name you like. Every property is written into the header of a Markdown export.
 
 ## Pictures and a reference link
 
@@ -40,7 +41,7 @@ On a prompt's page, a **Pictures** row sits under the editor.
 - **A reference link.** Under the pictures, the **Link** boxes hold one web address and an optional title for it, for example the article a prompt came from. Press **Save** to keep them. The card shows the link's domain, and searching finds the prompt by the link's title.
 - **Fetch preview.** Press it and FlowlyStack asks that web page, once, for its title and picture. If your title box is empty it is filled in (a title you typed is kept), and the page's picture is added to the prompt's pictures, as the cover if an earlier preview picture was the cover. Pressing it again replaces the earlier preview picture, never your own. If the page doesn't answer or has nothing to use, you see why and nothing changes. **It never happens by itself**, and it never fetches addresses on your own computer or network. You can switch it off in **Settings > Prompt Studio** (see [Privacy](privacy.md)).
 
-Your **note** (the `note` property in **Properties**) is searched too, and shows on a card when it matches.
+Your **Purpose**, **Note** and the link's title are searched too, and a card shows a "Note" or "Link" line when they match. A card's PROMPT box starts with the **Purpose** when there is one.
 
 ## Variables: how `{{name}}` works
 

@@ -645,7 +645,7 @@ a.btn { text-decoration: none; }   /* a link that looks like a button, e.g. New 
 .st-end { text-align: center; min-height: 24px; padding: var(--spacing-lg) 0; }
 .st-top { position: fixed; right: var(--spacing-xl); bottom: var(--spacing-xl); z-index: 30; background: var(--canvas); box-shadow: var(--shadow-md); }
 /* Studio pictures: the Visuals card on a prompt's page, the quick-add attachments, the large-picture dialog */
-.st-visuals { margin: 0 0 var(--spacing-md); padding: var(--spacing-sm) var(--spacing-lg); }   /* one row, so the fitted prompt page keeps its tall editor */
+.st-visuals { padding: var(--spacing-sm) var(--spacing-lg); }   /* one row, so the fitted prompt page keeps its tall editor */
 .st-visuals.busy { opacity: 0.6; pointer-events: none; }
 .st-visuals.drop { border-color: var(--edge); box-shadow: 0 0 18px var(--edge-soft); }
 .st-vrow { display: flex; align-items: center; gap: var(--spacing-md); min-width: 0; }
@@ -657,6 +657,25 @@ a.btn { text-decoration: none; }   /* a link that looks like a button, e.g. New 
 .st-vcov { position: absolute; left: 2px; bottom: 2px; padding: 0 3px; border-radius: 3px; background: var(--accent); color: var(--on-accent); font: 500 var(--fs-nano) var(--font-code); letter-spacing: var(--track-nano); }
 .st-vempty { flex: 1; min-width: 0; padding: var(--spacing-sm) var(--spacing-md); cursor: pointer; text-align: left; color: var(--text-muted); font: inherit; font-size: var(--fs-control); background: transparent; border: 1px solid var(--hairline-strong); border-radius: var(--radius-md); }
 .st-vempty:hover { border-color: var(--edge); color: var(--text-primary); box-shadow: 0 0 12px var(--edge-soft); }
+.st-extras { padding: 2px; margin: -2px -2px var(--spacing-md); }   /* Details, Pictures and the link; on a fitted window (below) it scrolls inside itself so the editor keeps its height */
+.st-extras > .card { margin: 0 0 var(--spacing-md); }
+.st-extras > .card:last-child { margin-bottom: 0; }
+@media (min-width: 1101px) and (min-height: 560px) { .st-extras { max-height: clamp(120px, 32dvh, 340px); overflow-y: auto; } }
+.st-details { padding: var(--spacing-sm) var(--spacing-lg); }
+.st-dhead { display: flex; align-items: center; gap: var(--spacing-md); width: 100%; min-height: 34px; padding: 0; text-align: left; color: inherit; background: none; border: 0; cursor: pointer; }
+.st-dhead:hover .st-vlabel, .st-dhead:focus-visible .st-vlabel { color: var(--text-primary); }
+.st-dsum { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.st-dchev { flex: none; display: grid; place-items: center; color: var(--text-muted); transition: transform var(--dur-fast) var(--ease); }
+.st-dchev svg { width: 16px; height: 16px; }
+.st-dhead[aria-expanded="true"] .st-dchev { transform: rotate(90deg); }
+.st-dbody { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--spacing-md) var(--spacing-lg); padding: var(--spacing-sm) 4px 4px; }
+.st-dbody[hidden] { display: none; }
+.st-dfield { display: grid; gap: var(--spacing-xs); min-width: 0; }
+.st-dfield.wide, .st-dhint { grid-column: 1 / -1; }
+.st-dfield .pl-label { margin: 0; }
+.st-dfield textarea { min-height: 0; resize: vertical; }
+.st-dhint { margin: 0; }
+@media (max-width: 680px) { .st-dbody { grid-template-columns: minmax(0, 1fr); } }
 .st-vlink { margin-top: var(--spacing-sm); }
 .st-lrow .st-lurl { flex: 2 1 220px; min-width: 0; }
 .st-lrow .st-ltitle { flex: 1 1 160px; min-width: 0; }

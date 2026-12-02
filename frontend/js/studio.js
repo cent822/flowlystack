@@ -451,6 +451,56 @@ const props = { list: [] };   // [{key, value}] as on screen
 const pid = (k) => k.trim().toLowerCase().replace(/[\s-]+/g, "_").replace(/^when_to_use(_it)?$/, "use_when");   // same rule as backend `property_id`
 const fieldNow = (k) => props.list.find((p) => pid(p.key) === k)?.value ?? "";
 const KNOWN_KEYS = ["purpose", "target", "use_when", "example", "note"];
+
+// ---- the Details card under the editor: the well-known properties as boxes, so they can be read and written without opening Properties ----
+// They ARE the properties (same list, same Save): typing here edits `props.list`, and the Properties dialog shows the same entries.
+const DETAILS = [
+  ["purpose", "Purpose", "What this prompt is for"],
+  ["use_when", "Use when", "When to reach for it"],
+  ["target", "Target", "The tool or model it is for"],
+  ["example", "Example", "A sample of its use"],
+  ["note", "Note", "Your own remark: what worked, what to change next time"],
+];
+const DET_KEY = "flowlystack-studio-details";
+const detailsHtml = () => {
+  const open = ls.get(DET_KEY) === "open";
+  return `<section class="card st-details" id="st-details" aria-label="Details">
+    <button type="button" class="st-dhead" id="st-dhead" aria-expanded="${open}" aria-controls="st-dbody">
+      <span class="pl-label st-vlabel">Details</span><span class="muted small st-dsum" id="st-dsum"></span><span class="st-dchev" aria-hidden="true">${CHEV_R}</span>
+    </button>
+    <div class="st-dbody" id="st-dbody"${open ? "" : " hidden"}>
+      ${DETAILS.map(([k, label, hint]) => `<label class="st-dfield${k === "note" ? " wide" : ""}"><span class="pl-label">${label}</span><textarea class="pl-input pl-area" data-dk="${k}" rows="2" maxlength="20000" placeholder="${esc(hint)}"></textarea></label>`).join("")}
+      <p class="muted small st-dhint">Saved with the prompt (Save, ${esc(keyLabel(hotkey("save")))}). Properties (${esc(keyLabel(hotkey("details")))}) shows the same entries and lets you add your own names.</p>
+    </div>
+  </section>`;
+};
+function fillDetails() {   // the boxes follow `props.list` (on open, and after the Properties dialog changes it)
+  const root = $("#st-details"); if (!root) return;
+  root.querySelectorAll("[data-dk]").forEach((t) => { t.value = fieldNow(t.dataset.dk); });
+  const have = DETAILS.filter(([k]) => fieldNow(k).trim()).map(([, l]) => l);
+  $("#st-dsum").textContent = have.length ? have.join(" · ") : "Purpose, when to use it, a note…";
+}
+function setField(k, v) {   // an emptied box removes its property; a new one is added at the end
+  const i = props.list.findIndex((p) => pid(p.key) === k);
+  if (v.trim()) { if (i >= 0) props.list[i] = { ...props.list[i], value: v }; else props.list.push({ key: k, value: v }); }
+  else if (i >= 0) props.list.splice(i, 1);
+}
+function wireDetails() {
+  const root = $("#st-details"); if (!root) return;
+  fillDetails();
+  $("#st-dhead").addEventListener("click", () => {
+    const open = $("#st-dbody").hidden;   // hidden now = opening now
+    $("#st-dbody").hidden = !open; $("#st-dhead").setAttribute("aria-expanded", open); ls.set(DET_KEY, open ? "open" : "closed");
+  });
+  root.addEventListener("input", (e) => {
+    const t = e.target.closest("[data-dk]"); if (!t) return;
+    setField(t.dataset.dk, t.value);
+    if (t.dataset.dk === "note") editor.setNote(fieldNow("note"));   // the editor compares its own note with the saved one: keep them equal, or a plain text Save would write the old note back
+    const have = DETAILS.filter(([k]) => fieldNow(k).trim()).map(([, l]) => l);
+    $("#st-dsum").textContent = have.length ? have.join(" · ") : "Purpose, when to use it, a note…";
+    updateFoot();
+  });
+}
 const RESERVED = ["title", "tags", "status"];
 const sameProps = (a, b) => JSON.stringify(a.map((p) => [p.key, p.value])) === JSON.stringify(b.map((p) => [p.key, p.value]));
 
@@ -513,12 +563,12 @@ async function openProps() {
     },
     read: (dlg) => rowsOf(dlg).filter((r) => r.key) });
   if (v && !sameProps(v, props.list)) {   // properties are saved as soon as you press Done (they are not versioned like the text), so a refresh keeps them
-    props.list = v; updateFoot();
+    props.list = v; updateFoot(); fillDetails(); editor.setNote(fieldNow("note"));
     const d = editor.saved();
     try {
       d.meta = await send("PATCH", "studio/" + encodeURIComponent(d.id), { properties: v });
       props.list = d.meta.properties.map((p) => ({ ...p }));
-      updateFoot();
+      updateFoot(); fillDetails(); editor.setNote(d.meta.note);
       toast({ message: "Properties saved." });
     } catch (e) {   // the list stays on screen as an unsaved change, and Save tries again
       editor.status(`Could not save the properties (${e.message}). Press Save to try again.`);
@@ -579,10 +629,11 @@ const editor = createEditor({
     cards: (d) => {   // runs once per open: reset what only lives while the prompt is open, and load the fields the Details dialog edits
       fill.text = "";
       props.list = d.meta.properties.map((p) => ({ ...p }));
-      return `<section class="card st-visuals" id="st-visuals" aria-label="Pictures"></section>`;   // filled in wire()
+      return `<div class="st-extras">${detailsHtml()}<section class="card st-visuals" id="st-visuals" aria-label="Pictures"></section></div>`;   // the boxes and the pictures are filled in wire()
     },
     text: (t, d) => { fill.text = t; updateFoot(); finalHint(t, d); assistant.onText(t); },
     wire(root) {
+      wireDetails();
       mountVisuals(root.querySelector("#st-visuals"), editor.saved());
       assistant.mount(root, editor.saved(), { apply: (text, message) => editor.setDraft(text, message), savedText: () => editor.saved().text, meta: () => Object.fromEntries(["purpose", "use_when", "target"].map((k) => [k, fieldNow(k)])) });
       root.querySelector("#st-statusseg").addEventListener("click", (e) => {
