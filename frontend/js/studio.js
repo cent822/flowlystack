@@ -180,10 +180,10 @@ const imgUrl = (id, img) => `/api/studio/${encodeURIComponent(id)}/images/${img}
 const GEN = ["--series-1", "--series-3", "--series-5", "--series-7"];   // a prompt with no picture gets a cover coloured from its first tag
 const hash = (t) => [...t].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
 
+// A prompt with no picture gets a plain coloured cover (from its first tag). Never the prompt's own words: they are in the PROMPT box below.
 function genCover(o) {
   const k = hash(o.meta.tags[0] || o.id) % GEN.length;
-  const lines = o.text.split(/(?<=[.!?])\s+|\n+/).map((x) => x.trim()).filter(Boolean).slice(0, 3);
-  return `<span class="st-gen" style="--g1:var(${GEN[k]});--g2:var(${GEN[(k + 1) % GEN.length]})" aria-hidden="true">${lines.map((x) => `<span>${esc(x.slice(0, 90))}</span>`).join("")}</span>`;
+  return `<span class="st-gen" style="--g1:var(${GEN[k]});--g2:var(${GEN[(k + 1) % GEN.length]})" aria-hidden="true"></span>`;
 }
 
 function cardHtml(o) {
@@ -197,8 +197,9 @@ function cardHtml(o) {
   return `
     <li class="st-card" data-id="${esc(o.id)}">
       <a class="pr-link st-open" href="#/studio/${id}" data-open aria-label="Open ${esc(o.title)}"></a>
-      <span class="st-cover">${cover}${m.starred ? `<span class="st-star" title="Starred">★</span>` : ""}${order.length ? `<span class="st-badge" title="${order.length} picture${order.length === 1 ? "" : "s"}">▣ ${order.length}</span>` : ""}</span>
-      <div class="st-cstrip">${strip}</div>
+      <span class="st-cover">${cover}${order.length ? `<span class="st-badge" title="${order.length} picture${order.length === 1 ? "" : "s"}">▣ ${order.length}</span>` : ""}</span>
+      <button type="button" class="st-fav${m.starred ? " on" : ""}" data-star="${esc(o.id)}" aria-pressed="${!!m.starred}" aria-label="${m.starred ? "Remove the star" : "Star this prompt"}" title="${m.starred ? "Remove the star" : "Star this prompt"}">${m.starred ? "★" : "☆"}</button>
+      ${strip ? `<div class="st-cstrip">${strip}</div>` : ""}
       <div class="st-body">
         <h3 class="st-title">${o.hl?.title ? hl(o.hl.title) : esc(o.title)}</h3>
         <div class="st-tags">${tags.slice(0, 3).map((t) => `<i>${hl(t)}</i>`).join("")}${tags.length > 3 ? `<i>+${tags.length - 3}</i>` : ""}</div>
@@ -284,6 +285,17 @@ function wireList() {
     if (e.target.closest("[data-open]")) { view.fromList = true; syncUrl(); stash(); return; }
     const cp = e.target.closest("[data-copy]");
     if (cp) { copy(cp, L.items.find((o) => o.id === cp.dataset.copy).text); return; }   // the text came with the list, so the copy happens inside the click (plain http too)
+    const fav = e.target.closest("[data-star]");   // the star on a card's corner: a favourite without opening the prompt
+    if (fav) {
+      const o = L.items.find((x) => x.id === fav.dataset.star), on = !o.meta.starred;
+      const paint = (v) => { o.meta.starred = v; fav.classList.toggle("on", v); fav.setAttribute("aria-pressed", v); fav.textContent = v ? "★" : "☆"; fav.title = fav.ariaLabel = v ? "Remove the star" : "Star this prompt"; };
+      paint(on);
+      try {
+        await send("PATCH", "studio/" + encodeURIComponent(o.id), { starred: on });
+        if (L.filter === "starred" && !on) loadList({ pages: L.pages || 1, top: panel().scrollTop }).catch(() => {});   // it no longer belongs in this list
+      } catch (er) { paint(!on); toast({ message: `Could not change the star: ${er.message}` }); }
+      return;
+    }
     const th = e.target.closest(".st-cth");   // a thumbnail on a card shows that picture as the card's cover (nothing is saved)
     if (th) {
       const card = th.closest(".st-card");
@@ -359,7 +371,7 @@ function wireList() {
     if (f.length) { e.preventDefault(); attach(f); }
   });
   $("#st-quicksave").addEventListener("click", quick);
-  $("#st-quicktext").addEventListener("keydown", (e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); quick(); } });
+  $("#st-quicktext").addEventListener("keydown", (e) => { if (matches(e, "studioquick")) { e.preventDefault(); quick(); } });   // Settings > Keyboard (default ⌘↵ / Ctrl+Enter), only while the cursor is in the box
   // Cards load the next batch as the end of the list nears the screen, and a Back to top button appears after a long scroll.
   new IntersectionObserver((en) => { if (en[0].isIntersecting) loadMore(); }, { root: panel(), rootMargin: "0px 0px 600px 0px" }).observe($("#st-end"));
   let tick = false;

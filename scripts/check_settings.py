@@ -69,6 +69,14 @@ step("save: instructions keep their spacing, short fields and the address are tr
 assert st.get("hotkeys.lsdone") == "mod+enter" and st.get("hotkeys.lscopy") == "mod+shift+c"
 assert st.update("hotkeys", {"lsdone": " Mod+Shift+Enter "})["lsdone"] == "mod+shift+enter" and st.update("hotkeys", {"lsdone": "mod+enter"})["lsdone"] == "mod+enter"
 st.update("hotkeys", {"lsdone": None})   # back to the default, so the later checks see an untouched file
+assert st.get("hotkeys.studioquick") == "mod+enter" and st.get("hotkeys.lsdone") == "mod+enter"   # the Studio quick-add box and Linkshell Follow share Cmd+Enter (never on screen together)
+st.update("hotkeys", {"studioquick": "mod+shift+enter"}); st.update("hotkeys", {"studioquick": None})   # change and reset both work
+for pair in ({"studioquick": "mod+alt+k"}, {"lsdone": "mod+alt+k"}, {"studioquick": "mod+s"}):   # any other clash is still refused (Collections focus, Save)
+    try:
+        st.update("hotkeys", pair)
+        raise SystemExit(f"{pair} must be refused")
+    except st.SettingsError as e:
+        assert "same keys" in str(e), e
 for bad in ("enter", "shift+enter", "mod+return", "mod+enterx", "mod+enter+x", "mod+c", 5):
     try:
         st.update("hotkeys", {"lsdone": bad})

@@ -6,13 +6,13 @@ The [Prompt Library](prompt-library.md) is your history of everything you sent. 
 
 ![The Prompt Studio cards](images/studio-list.png)
 
-Each prompt is a **card**: a cover picture, thumbnails of its other pictures, the title, tags, the start of the prompt in its own box with a **Copy** button, and its status. A prompt with no picture gets a coloured cover made from its first lines.
+Each prompt is a **card**: a cover picture, thumbnails of its other pictures, the title, tags, the start of the prompt in its own box with a **Copy** button, and its status. A prompt with no picture gets a plain coloured cover. The **star** in the top-right corner of a card marks a favourite without opening the prompt; the small number in the top-left corner counts its pictures.
 
 - **To use a prompt,** press **Copy** on its card. It copies the saved text exactly as written, and you stay on the page. Click anywhere else on the card to open it.
 - **Click a thumbnail** on a card to show that picture as the card's cover (nothing is saved). The trash button on the card moves the prompt to the Trash.
 - **Cards load as you scroll,** 12 at a time. Press Back from a prompt and you return to the same place. The arrow keys move across the cards and Enter opens one. With many prompts, the search box and the tags are the quickest way to find one.
 - **Cards / List.** The switch above the cards brings back the older list of rows, with its page numbers. FlowlyStack remembers your choice.
-- **Quick add.** The bar above the cards creates a prompt from the text you type (the first line becomes the title). You can drop or paste pictures on it, or press **Add pictures**, and they go with the new prompt. A prompt always has text, so pictures alone can't make one.
+- **Quick add.** The bar above the cards is a fast way to write or paste a prompt and save it, the same as **New prompt**. Press **Save** or **⌘↵** (Ctrl+Enter on Windows and Linux) to save it. Drag its bottom-right corner to make it taller. The first line becomes the title. You can drop or paste pictures on it, or press **Add pictures**, and they go with the new prompt. A prompt always has text, so pictures alone can't make one.
 
 ## Write a prompt
 

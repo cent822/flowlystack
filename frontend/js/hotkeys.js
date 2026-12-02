@@ -5,7 +5,7 @@
 import { api } from "./api.js";
 import { ICONS, registerCommands } from "./palette.js";
 
-export const DEFAULTS = { save: "mod+s", details: "mod+shift+d", assistant: "mod+shift+a", search: "mod+shift+s", note: "mod+shift+e", new: "mod+alt+n", tags: "mod+alt+t", lsadd: "mod+alt+p", lsref: "mod+alt+r", lsnote: "mod+alt+s", lsframe: "mod+alt+f", lstidy: "mod+alt+l", paneldone: "mod+alt+o", lsdone: "mod+enter", lscopy: "mod+shift+c", cofocus: "mod+alt+k", cosend: "mod+alt+e", conewchat: "mod+alt+h", cosources: "mod+alt+g", codocs: "mod+alt+d" };
+export const DEFAULTS = { save: "mod+s", studioquick: "mod+enter", details: "mod+shift+d", assistant: "mod+shift+a", search: "mod+shift+s", note: "mod+shift+e", new: "mod+alt+n", tags: "mod+alt+t", lsadd: "mod+alt+p", lsref: "mod+alt+r", lsnote: "mod+alt+s", lsframe: "mod+alt+f", lstidy: "mod+alt+l", paneldone: "mod+alt+o", lsdone: "mod+enter", lscopy: "mod+shift+c", cofocus: "mod+alt+k", cosend: "mod+alt+e", conewchat: "mod+alt+h", cosources: "mod+alt+g", codocs: "mod+alt+d" };
 export const isMac = /Mac|iPhone|iPad/i.test(navigator.platform || navigator.userAgent);
 let keys = { ...DEFAULTS };
 

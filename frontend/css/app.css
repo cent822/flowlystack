@@ -585,12 +585,27 @@ a.btn { text-decoration: none; }   /* a link that looks like a button, e.g. New 
 @media (max-width: 768px) { .st-doc { grid-template-columns: 1fr; } }
 .pr-sub a { color: var(--link); }
 
+/* Prompt Studio's filter row: every control is 38px tall (the search box, the two menus, Tags, the Cards / List switch and New prompt), so the row reads as one line. */
+#page-studio .pl-filters .pl-input, #page-studio .pl-filters select.pl-input { min-height: 38px; height: 38px; box-sizing: border-box; }
+#page-studio .pl-filters .btn.btn-glow-md { min-height: 38px; height: 38px; box-sizing: border-box; padding: 0 var(--spacing-md); font-size: var(--fs-control); letter-spacing: var(--track-control); }
+#page-studio .pl-filters .seg { box-sizing: border-box; height: 38px; }
+#page-studio .pl-filters .seg button { min-height: 36px; height: 36px; padding-block: 0; }
 /* Studio cards (0.2.1): three to a row, a cover, a thumbnail strip, the PROMPT box with Copy, a footer. Day and night come from the tokens. */
-.st-quick { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--spacing-md); margin: var(--spacing-lg) 0; padding: var(--spacing-md) var(--spacing-lg); border: 1px dashed var(--edge-soft); border-radius: var(--radius-lg); background: color-mix(in srgb, var(--panel-bg) 70%, transparent); }
+.st-quick { position: relative; margin: var(--spacing-lg) 0; border: 1px solid var(--edge-soft); border-radius: var(--radius-lg); background: color-mix(in srgb, var(--panel-bg) 70%, transparent); overflow: hidden; }
 .st-quick[hidden], .st-top[hidden] { display: none; }
-.st-quicktext { flex: 1 1 320px; min-height: 40px; resize: vertical; padding: var(--spacing-xs) 0; font: 450 var(--fs-control)/1.5 var(--font-body); letter-spacing: var(--track-control); color: var(--text-primary); background: transparent; border: 0; outline: 0; }
-.st-quickhint { flex-basis: 100%; display: none; }
-.st-quick:focus-within .st-quickhint, .st-quick.show .st-quickhint { display: block; }   /* the hint appears when you start writing, so the bar stays one line tall */
+.st-quicktext { display: block; width: 100%; box-sizing: border-box; min-height: 58px; resize: vertical; padding: var(--spacing-md) 248px var(--spacing-md) var(--spacing-lg); font: 450 var(--fs-control)/1.5 var(--font-body); letter-spacing: var(--track-control); color: var(--text-primary); background: transparent; border: 0; outline: 0; }   /* it fills the whole bar, so its resize handle sits in the bar's bottom-right corner; the buttons float over its right end */
+.st-quickbtns { position: absolute; top: var(--spacing-md); right: var(--spacing-md); display: flex; gap: var(--spacing-sm); }
+.st-quickmeta { display: none; position: absolute; left: var(--spacing-lg); right: 248px; bottom: var(--spacing-sm); gap: var(--spacing-sm); align-items: center; min-width: 0; pointer-events: none; }
+.st-quickmeta > * { min-width: 0; pointer-events: auto; }
+.st-quickhint { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.st-quick:focus-within .st-quickmeta, .st-quick.show .st-quickmeta { display: flex; }   /* the hint and the attached pictures appear when you start writing */
+.st-quick:focus-within .st-quicktext, .st-quick.show .st-quicktext { min-height: 96px; padding-bottom: 40px; }
+@media (max-width: 680px) {
+  .st-quicktext { padding-right: var(--spacing-lg); }
+  .st-quickbtns { position: static; justify-content: flex-end; padding: 0 var(--spacing-md) var(--spacing-md); }
+  .st-quickmeta { position: static; padding: 0 var(--spacing-lg) var(--spacing-sm); flex-wrap: wrap; }
+  .st-quick:focus-within .st-quicktext, .st-quick.show .st-quicktext { padding-bottom: var(--spacing-md); }
+}
 .st-grid { grid-template-columns: repeat(auto-fill, minmax(max(300px, calc((100% - 2 * var(--spacing-lg)) / 3)), 1fr)); gap: var(--spacing-lg); }   /* at most three across; fewer when the window is narrow */
 .st-grid .st-empty { grid-column: 1 / -1; }
 .st-card { position: relative; display: flex; flex-direction: column; min-width: 0; overflow: hidden; scroll-margin-block: 36px; background: linear-gradient(160deg, var(--panel-bg-2), var(--panel-bg)); border: 1px solid color-mix(in srgb, var(--edge) 22%, var(--hairline)); border-radius: var(--radius-lg); box-shadow: var(--shadow-sm); transition: border-color var(--dur-base) var(--ease), box-shadow var(--dur-base) var(--ease); }
@@ -601,20 +616,22 @@ a.btn { text-decoration: none; }   /* a link that looks like a button, e.g. New 
 .st-card button, .st-card .st-dom { position: relative; z-index: 2; pointer-events: auto; }
 .st-cover { position: relative; display: block; aspect-ratio: 4 / 3; overflow: hidden; background: var(--surface-muted); }
 .st-cover img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.st-gen { display: flex; flex-direction: column; justify-content: flex-end; gap: 4px; height: 100%; padding: var(--spacing-lg); overflow: hidden; font: 400 var(--fs-label)/1.45 var(--font-code); color: var(--text-secondary); background: linear-gradient(150deg, color-mix(in srgb, var(--g1) 34%, var(--canvas)), color-mix(in srgb, var(--g2) 18%, var(--canvas-soft))); }
-.st-gen::before { content: "{ }"; position: absolute; top: 8px; right: 14px; font: 500 var(--fs-kpi) var(--font-code); letter-spacing: -0.05em; color: color-mix(in srgb, var(--text-primary) 14%, transparent); }
-.st-gen > span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.st-star { position: absolute; top: 8px; left: 10px; font-size: var(--fs-lead); color: var(--star); text-shadow: 0 1px 3px rgba(0, 0, 0, 0.45); }
-.st-badge { position: absolute; top: 8px; right: 8px; padding: 2px 8px; border: 1px solid var(--edge-soft); border-radius: var(--radius-full); background: color-mix(in srgb, var(--canvas) 78%, transparent); backdrop-filter: blur(6px); font: 400 var(--fs-caption) var(--font-code); color: var(--text-primary); }
-.st-cstrip { display: flex; gap: 6px; min-height: 52px; padding: var(--spacing-sm) var(--spacing-lg) 0; }
+.st-gen { display: block; height: 100%; background: linear-gradient(150deg, color-mix(in srgb, var(--g1) 34%, var(--canvas)), color-mix(in srgb, var(--g2) 18%, var(--canvas-soft))); }
+.st-card .st-fav { position: absolute; top: 8px; right: 8px; z-index: 2; width: 34px; height: 34px; padding: 0; display: grid; place-items: center; font-size: var(--fs-lead); line-height: 1; color: var(--text-primary); cursor: pointer; border: 1px solid var(--edge-soft); border-radius: var(--radius-full); background: color-mix(in srgb, var(--canvas) 70%, transparent); backdrop-filter: blur(6px); transition: box-shadow var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease); }
+.st-card > button.st-fav { pointer-events: auto; }   /* a direct child of the card: without this the rule above lets its clicks fall through to the card link and the prompt opens */
+.st-card .st-fav:hover, .st-card .st-fav:focus-visible { border-color: var(--edge); box-shadow: 0 0 12px var(--edge-soft); }
+.st-card .st-fav.on { color: var(--star); }
+.st-badge { position: absolute; top: 8px; left: 8px; padding: 2px 8px; border: 1px solid var(--edge-soft); border-radius: var(--radius-full); background: color-mix(in srgb, var(--canvas) 78%, transparent); backdrop-filter: blur(6px); font: 400 var(--fs-caption) var(--font-code); color: var(--text-primary); }
+.st-cstrip { display: flex; gap: 6px; padding: var(--spacing-sm) var(--spacing-lg) 0; }
 .st-cth { width: 56px; aspect-ratio: 4 / 3; padding: 0; overflow: hidden; border: 2px solid transparent; border-radius: var(--radius-sm); background: var(--surface-muted); opacity: 0.8; cursor: pointer; }
 .st-cth img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .st-cth:hover { opacity: 1; }
 .st-cth.on { opacity: 1; border-color: var(--text-primary); }
-.st-more { display: inline-flex; align-items: center; justify-content: center; width: 56px; aspect-ratio: 4 / 3; border: 1px dashed var(--hairline-strong); border-radius: var(--radius-sm); font: 400 var(--fs-caption) var(--font-code); color: var(--text-muted); }
-.st-body { display: flex; flex-direction: column; gap: var(--spacing-sm); flex: 1; min-width: 0; padding: var(--spacing-md) var(--spacing-lg) var(--spacing-sm); }
-.st-title { margin: 0; min-height: 2.5em; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; font: 500 var(--fs-card-title)/1.25 var(--font-display); color: var(--text-primary); }
-.st-tags { display: flex; gap: 6px; min-height: var(--ctl-chip-h); overflow: hidden; }
+.st-more { display: inline-flex; align-items: center; justify-content: center; width: 56px; aspect-ratio: 4 / 3; border: 1px solid var(--hairline-strong); border-radius: var(--radius-sm); font: 400 var(--fs-caption) var(--font-code); color: var(--text-muted); }
+.st-body { display: flex; flex-direction: column; justify-content: flex-start; gap: var(--spacing-xs); flex: 1; min-width: 0; padding: var(--spacing-sm) var(--spacing-lg) var(--spacing-md); }   /* the text sits right under the cover; any spare height of a taller neighbour goes below it */
+.st-title { margin: 0; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; font: 500 var(--fs-card-title)/1.25 var(--font-display); color: var(--text-primary); }
+.st-tags { display: flex; gap: 6px; overflow: hidden; }
+.st-tags:empty { display: none; }
 .st-tags i { font: normal 400 var(--fs-caption) var(--font-code); letter-spacing: var(--track-caption); white-space: nowrap; padding: 1px 10px; color: var(--text-secondary); border: 1px solid var(--edge-soft); border-radius: var(--radius-full); }
 .st-pbox { margin: 0 var(--spacing-lg); padding: var(--spacing-sm) var(--spacing-md) var(--spacing-md); border: 1px solid var(--hairline); border-radius: var(--radius-md); background: color-mix(in srgb, var(--surface-muted) 55%, transparent); }
 .st-phead { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; font: 500 var(--fs-caption) var(--font-code); letter-spacing: 0.08em; color: var(--text-secondary); }
@@ -638,7 +655,7 @@ a.btn { text-decoration: none; }   /* a link that looks like a button, e.g. New 
 .st-vth img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .st-vth:hover, .st-vth:focus-visible { opacity: 1; border-color: var(--edge); }
 .st-vcov { position: absolute; left: 2px; bottom: 2px; padding: 0 3px; border-radius: 3px; background: var(--accent); color: var(--on-accent); font: 500 var(--fs-nano) var(--font-code); letter-spacing: var(--track-nano); }
-.st-vempty { flex: 1; min-width: 0; padding: var(--spacing-sm) var(--spacing-md); cursor: pointer; text-align: left; color: var(--text-muted); font: inherit; font-size: var(--fs-control); background: transparent; border: 1px dashed var(--hairline-strong); border-radius: var(--radius-md); }
+.st-vempty { flex: 1; min-width: 0; padding: var(--spacing-sm) var(--spacing-md); cursor: pointer; text-align: left; color: var(--text-muted); font: inherit; font-size: var(--fs-control); background: transparent; border: 1px solid var(--hairline-strong); border-radius: var(--radius-md); }
 .st-vempty:hover { border-color: var(--edge); color: var(--text-primary); box-shadow: 0 0 12px var(--edge-soft); }
 .st-vlink { margin-top: var(--spacing-sm); }
 .st-lrow .st-lurl { flex: 2 1 220px; min-width: 0; }

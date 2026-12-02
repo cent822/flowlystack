@@ -9,9 +9,9 @@ Prompt Studio is now a gallery of cards, with pictures and a reference link on e
 - **Fetch preview is a second outside request.** Besides the update notice, the app can now ask a web page for its title and picture, but only when you press **Fetch preview** on a prompt's link, never on its own. It never fetches addresses on your own computer or network. Switch it off in **Settings > Prompt Studio**. See [Privacy](docs/privacy.md).
 
 ### New
-- **Cards in Prompt Studio.** The list is now a grid of cards, three to a row: a cover, thumbnails, the title, tags, the prompt text with its own **Copy** button, and the status. The next 12 cards load as you scroll, and Back from a prompt returns to the same place. A **Cards / List** switch keeps the old list.
+- **Cards in Prompt Studio.** The list is now a grid of cards, three to a row: a cover, thumbnails, the title, tags, the prompt text with its own **Copy** button, and the status, with a **star** in the corner to mark favourites. The next 12 cards load as you scroll, and Back from a prompt returns to the same place. A **Cards / List** switch keeps the old list.
 - **Pictures on a prompt.** Add up to 10 PNG, JPG or WebP pictures (5 MB each) on the prompt's page by picking, dropping or pasting them. Choose which one is the cover, and click a picture to see it large. Pictures stay in your prompts folder and are not part of a Studio export.
-- **Quick add.** A bar above the cards creates a prompt from the text you type, with any pictures you drop or paste on it.
+- **Quick add.** A bar above the cards creates a prompt from the text you type, with any pictures you drop or paste on it. Press **Save** or **⌘↵** (Ctrl+Enter); you can change that key in **Settings > Keyboard**.
 - **A reference link with a preview.** Keep one link and its title on each prompt. **Fetch preview** fills in the page's title and adds its picture. See [Prompt Studio](docs/prompt-studio.md).
 
 ### Improved

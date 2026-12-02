@@ -286,10 +286,14 @@
 
     <section class="st-quick" id="st-quick" aria-label="Quick add" hidden>
       <textarea class="st-quicktext" id="st-quicktext" rows="1" spellcheck="false" aria-label="Write a prompt" placeholder="Write or paste a prompt, then press Save."></textarea>
-      <button type="button" class="btn btn-sm btn-glow btn-glow-md" id="st-quickpick" title="Add pictures (or drop or paste them here)">Add pictures</button>
-      <button type="button" class="btn btn-sm btn-glow btn-glow-md" id="st-quicksave">Save</button>
-      <span class="st-quickfiles" id="st-quickfiles" hidden></span>
-      <span class="muted small st-quickhint" id="st-quickhint" role="status">The first line becomes the title. Drop or paste pictures here to add them to the new prompt. Open the prompt afterwards to add tags, notes and more.</span>
+      <div class="st-quickbtns">
+        <button type="button" class="btn btn-sm btn-glow btn-glow-md" id="st-quickpick" title="Add pictures (or drop or paste them here)">Add pictures</button>
+        <button type="button" class="btn btn-sm btn-glow btn-glow-md" id="st-quicksave" title="Save as a new prompt">Save<kbd class="kbd" data-hk="studioquick"></kbd></button>
+      </div>
+      <div class="st-quickmeta">
+        <span class="st-quickfiles" id="st-quickfiles" hidden></span>
+        <span class="muted small st-quickhint" id="st-quickhint" role="status">The first line becomes the title. Drop or paste pictures here to add them to the new prompt. Open the prompt afterwards to add tags, notes and more.</span>
+      </div>
     </section>
 
     <section class="pr-table" aria-label="Studio prompts">

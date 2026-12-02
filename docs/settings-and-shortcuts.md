@@ -58,6 +58,7 @@ Open **Settings > Keyboard**, press the button that shows a shortcut, then press
 | What | Shortcut |
 |---|---|
 | Save the open Studio prompt (it asks what changed) | ⌘S |
+| Save the Prompt Studio quick-add box as a new prompt (while the cursor is in it) | ⌘↵ |
 | + Note: open the note of a Library prompt | ⌘⇧E |
 | Properties of the open Studio prompt | ⌘⇧D |
 | Assistant: open or close the panel | ⌘⇧A |

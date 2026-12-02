@@ -105,7 +105,9 @@ def _provider(v):
 RESERVED_HOTKEYS = tuple(sorted(
     [f"mod+{k}" for k in "acvxzyfghjklmnpqrtw1234567890"] + ["mod+shift+n", "mod+shift+t", "mod+shift+w", "mod+shift+z", "mod+shift+q", "mod+shift+r"]
     + [f"mod+alt+{k}" for k in "ijuc"] + ["mod+shift+alt+i", "mod+shift+alt+j", "mod+shift+alt+c"]))   # developer tools, view source
-HOTKEY_LABELS = {"save": "Save", "details": "Properties", "assistant": "Assistant", "search": "Search", "note": "+ Note", "new": "New prompt", "tags": "Tags", "lsadd": "Add prompt block", "lsref": "Add reference block", "lsnote": "Add sticky note", "lsframe": "Add frame", "lstidy": "Tidy up", "paneldone": "Done (block panel)", "lsdone": "Mark done (Follow)", "lscopy": "Copy prompt (Follow)", "cofocus": "Focus the question box (Collections)", "cosend": "Send question (Collections)", "conewchat": "New chat (Collections)", "cosources": "Show or hide Sources (Collections)", "codocs": "Go to Documents (Collections)"}
+# Pairs that may share keys because they are never reachable together: the Prompt Studio quick-add box and the Linkshell Follow view both use Cmd+Enter.
+SHARED_HOTKEYS = {frozenset(("studioquick", "lsdone"))}
+HOTKEY_LABELS = {"save": "Save", "studioquick": "Save quick prompt (Studio)", "details": "Properties", "assistant": "Assistant", "search": "Search", "note": "+ Note", "new": "New prompt", "tags": "Tags", "lsadd": "Add prompt block", "lsref": "Add reference block", "lsnote": "Add sticky note", "lsframe": "Add frame", "lstidy": "Tidy up", "paneldone": "Done (block panel)", "lsdone": "Mark done (Follow)", "lscopy": "Copy prompt (Follow)", "cofocus": "Focus the question box (Collections)", "cosend": "Send question (Collections)", "conewchat": "New chat (Collections)", "cosources": "Show or hide Sources (Collections)", "codocs": "Go to Documents (Collections)"}
 
 
 def _hotkey(v):
@@ -131,6 +133,7 @@ LEAVES = {
     "assistant.temperature": (0.4, _num(0, 2, float), None),
     "assistant.history": (True, _bool, None),
     "hotkeys.save": ("mod+s", _hotkey, None),
+    "hotkeys.studioquick": ("mod+enter", _hotkey, None),   # saves the text in the Prompt Studio quick-add box as a new prompt
     "hotkeys.details": ("mod+shift+d", _hotkey, None),
     "hotkeys.assistant": ("mod+shift+a", _hotkey, None),
     "hotkeys.search": ("mod+shift+s", _hotkey, None),
@@ -321,10 +324,11 @@ def update(section: str, patch: dict) -> dict:
         eff = {p: clean[p] if p in clean and clean[p] is not None else (LEAVES[p][0] if p in clean else get(p)) for p in LEAVES if p.startswith("hotkeys.")}
         seen: dict = {}
         for p, combo in eff.items():
-            name = HOTKEY_LABELS[p.split(".")[1]]
-            if combo in seen:
-                raise SettingsError(f"{seen[combo]} and {name} use the same keys")
-            seen[combo] = name
+            key = p.split(".")[1]
+            for other in seen.get(combo, []):
+                if frozenset((other, key)) not in SHARED_HOTKEYS:
+                    raise SettingsError(f"{HOTKEY_LABELS[other]} and {HOTKEY_LABELS[key]} use the same keys")
+            seen.setdefault(combo, []).append(key)
     with _lock:
         doc = _read("settings.json")
         values = doc.get("values") if isinstance(doc.get("values"), dict) else {}
