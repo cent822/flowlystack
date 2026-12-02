@@ -588,6 +588,13 @@ card-dark:
     border: "1px solid {colors-dark.hairline-strong}"
 ```
 
+**Prompt Studio card (0.2.1).** The pattern for a card in a gallery grid; reuse it, do not reinvent it.
+- **Grid:** equal-height cards, at most three across (`auto-fill` with a one-third minimum), fewer on a narrow window. No pager: the next batch loads as the end nears the screen.
+- **Face, top to bottom:** a 4:3 cover (a picture, or a plain colour from the first tag; never the prompt's words), a thumbnail strip only when there is more than one picture, the title, tag chips, a PROMPT box (three faded lines, its Copy button inside it), and a footer with the status and the link's domain.
+- **Cover corners:** the star (34px round Glow control, top right, gold when on) and the picture count (top left). A control on a card takes its own click; everything else on the card opens it.
+- **Lines are solid. Never dashed** (the user's rule, 2026-12-02): every border, box, drop zone and empty state uses a solid hairline or edge line. The one dashed line is the Linkshell canvas's "context" link, because there the dash carries meaning (solid = order, dashed = context).
+- **Filter rows:** every control in a toolbar row (search, menus, Tags, a switch, the New button) is the same height, 38px, and the buttons use `--fs-control` text.
+
 ### **Inputs**
 ```yaml
 text-input-light:
@@ -782,6 +789,7 @@ Do:
   - Define hover, active, focus-visible and disabled states
 
 Don’t:
+  - Use a dashed border, drop zone or empty-state box anywhere (the only dashed line is the Linkshell canvas's "context" link)
   - Mix light/dark tokens in one component
   - Overuse mint or laguna
   - Use mint as text on light surfaces, or near-white text on laguna
