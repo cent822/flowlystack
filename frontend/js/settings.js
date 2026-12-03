@@ -9,7 +9,8 @@ import { ICONS, registerCommands } from "./palette.js";
 import { esc, send, copy, COPY_ICONS, CHEV_L } from "./editor.js";
 import { isDark, mode, setMode } from "./theme.js";
 import { signOut } from "./account.js";
-import { comboOf, isMac, label as keyLabel, loadHotkeys } from "./hotkeys.js";
+import { comboOf, isMac, label as keyLabel, loadHotkeys, onBackHome } from "./hotkeys.js";
+import { homeOf } from "./backhome.js";
 import { mountSamples } from "./samples.js";
 
 const $ = (s) => document.querySelector(s);
@@ -42,6 +43,7 @@ const SECTIONS = [
     { path: "hotkeys.search", kind: "hotkey", group: "Global", label: "Search", desc: "Moves the cursor to the search box on any page that has one (Prompt Library, Prompt Studio, Linkshell)." },
     { path: "hotkeys.new", kind: "hotkey", group: "Global", label: "New prompt", desc: "Opens a new Prompt Studio prompt, or the New project dialog on the Linkshell list: on any page that has a New button." },
     { path: "hotkeys.tags", kind: "hotkey", group: "Global", label: "Tags", desc: "Puts the cursor in the Tags box of an open prompt or the new-prompt page, ready for the next tag. On a list page it opens the Tags filter menu. In the command palette there is one Tags entry for the Prompt Library and one for Prompt Studio." },
+    { path: "hotkeys.back", kind: "hotkey", group: "Global", label: "Back to main page", desc: "Goes to the main page of the feature you are in, from any depth: a prompt to its Library or Studio list, a collection or document to Collections, a Linkshell canvas or Follow to the project list. From Settings, to the main page of the feature you came from. Browser Back (Cmd+[) still goes to the previous page." },
     { path: "hotkeys.paneldone", kind: "hotkey", group: "Global", label: "Done", desc: "Presses the Done button of whatever panel is open, on any page (today the Reference block panel in Linkshell). Any new Done button only needs data-hotkey=\"paneldone\"." },
     { path: "hotkeys.save", kind: "hotkey", group: "Prompt editor", label: "Save prompt", desc: "Saves the open Studio prompt. When the text changed, it asks what changed first." },
     { path: "hotkeys.studioquick", kind: "hotkey", group: "Prompt editor", label: "Save quick prompt", desc: "In the quick-add box above the Prompt Studio cards: saves what you wrote as a new prompt, without pressing Save." },
@@ -159,7 +161,7 @@ function buildShell() {
     </div>`;
   S.q = "";
   wireOnce();
-  $("#set-back").onclick = async () => { if (await discardOk()) location.hash = S.prev; };
+  $("#set-back").onclick = async () => { if (await discardOk()) location.hash = S.prev; };   // Back: the page you came from
   $("#set-sections").addEventListener("click", async (e) => {
     const a = e.target.closest("a[data-sec]"); if (!a) return;
     e.preventDefault();
@@ -351,6 +353,14 @@ function changes(sec) {
   return Object.fromEntries(Object.entries(now).filter(([p, v]) => v !== savedValue(p)));
 }
 const dirty = () => { const sec = byId(S.section); return sec.save !== false && !!$("#set-pane") && S.data && Object.keys(changes(sec)).length > 0; };
+// Back to main page (Cmd+Shift+B) from Settings: the main page of the feature you came from (a Studio prompt -> the Studio cards), after the
+// same unsaved-changes question as Back.
+onBackHome(() => {
+  if (!location.hash.startsWith("#/settings")) return false;
+  discardOk().then((ok) => { if (ok) location.hash = homeOf(S.prev) || "#/dashboard"; });
+  return true;
+});
+
 async function discardOk() {
   if (!dirty()) return true;
   return confirmDialog({ title: "Unsaved changes", message: "Discard your unsaved changes?", confirmLabel: "Discard", danger: true });

@@ -4,7 +4,7 @@
 import { api } from "./api.js";
 import { toast } from "./toast.js";
 import { confirmDialog, imageDialog } from "./dialog.js";
-import { esc } from "./editor.js";
+import { esc, CHEV_L, CHEV_R } from "./editor.js";
 
 export const MAX_IMAGES = 10;
 export const MAX_BYTES = 5 * 1024 * 1024;
@@ -66,29 +66,52 @@ export async function addImages(pid, files, have) {
 
 export const imageFiles = (list) => [...(list || [])].filter((f) => /^image\//.test(f.type) || /\.(png|jpe?g|webp)$/i.test(f.name || ""));
 
-// ---- the Visuals card on a prompt's page ----
-let V = null;   // the card that is on screen: { box, pid, saved (the prompt as the editor holds it), images, cover }
+// ---- the Pictures and Link part of the Notes & pictures dialog on a prompt's page ----
+let V = null;   // the part that is on screen: { box, pid, saved (the prompt as the editor holds it), images, cover, onChange }
 
+const STRIP = 6;   // thumbnails in view at once
 const effCover = () => V.cover || V.images[0]?.id || "";
+
+function arrows() {
+  const st = V?.box.querySelector(".st-vstrip"); if (!st) return;
+  const prev = V.box.querySelector('[data-v="prev"]'), next = V.box.querySelector('[data-v="next"]');
+  if (prev) prev.disabled = st.scrollLeft <= 4;
+  if (next) next.disabled = st.scrollLeft + st.clientWidth >= st.scrollWidth - 4;
+}
+function step(dir) {
+  const st = V.box.querySelector(".st-vstrip"), th = st?.querySelector(".st-vth"); if (!th) return;
+  const w = th.offsetWidth + (parseFloat(getComputedStyle(st).columnGap) || 0), last = Math.max(0, V.images.length - STRIP);
+  const at = st.dataset.to != null && st.dataset.to !== "" ? +st.dataset.to : Math.round(st.scrollLeft / w);   // quick clicks during a smooth scroll count from where it is going
+  const to = Math.min(last, Math.max(0, at + dir));
+  st.dataset.to = to;
+  st.scrollTo({ left: to * w, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+}
 
 function draw() {
   const { box, pid, images } = V, cover = effCover(), n = images.length;
-  const pics = box.querySelector(".st-vpics");
-  // One compact row (the prompt page keeps its editor tall): the label, the thumbnails, Add. A click on a thumbnail opens that picture large,
-  // where Make cover and Delete live.
+  const pics = box.querySelector(".st-vpics"), keep = pics.querySelector(".st-vstrip")?.scrollLeft || 0;
+  // The label and the one Add button, then ONE row of thumbnails (six fit; past six, ‹ › move along the row). A click on a thumbnail opens
+  // that picture large, where Make cover and Delete live.
   pics.innerHTML = `
     <div class="st-vrow">
       <span class="pl-label st-vlabel">Pictures · ${n} of ${MAX_IMAGES}</span>
-      ${n ? `<div class="st-vstrip">${images.map((im, k) => `<button type="button" class="st-vth" data-v="view" data-i="${k}" title="${esc(im.name || "Picture " + (k + 1))}" aria-label="Open picture ${k + 1} of ${n}"><img src="${imgUrl(pid, im.id, true)}" alt="">${im.id === cover ? `<span class="st-vcov">COVER</span>` : ""}</button>`).join("")}</div>`
-        : `<button type="button" class="st-vempty" data-v="pick">None yet. Add pictures, or drop or paste them here.</button>`}
+      <span class="cb-spacer"></span>
       <button type="button" class="btn btn-sm btn-glow" data-v="pick" title="PNG, JPG or WebP, up to ${MAX_BYTES / (1024 * 1024)} MB each. They stay on this computer, in your prompts folder, and are not part of a Studio export."${n >= MAX_IMAGES ? " disabled" : ""}>Add pictures…</button>
-    </div>`;
+    </div>
+    ${n ? `<div class="st-vcar${n > STRIP ? " more" : ""}">
+      ${n > STRIP ? `<button type="button" class="icon-btn st-varrow" data-v="prev" aria-label="Earlier pictures" title="Earlier pictures">${CHEV_L}</button>` : ""}
+      <div class="st-vstrip">${images.map((im, k) => `<button type="button" class="st-vth" data-v="view" data-i="${k}" title="${esc(im.name || "Picture " + (k + 1))}" aria-label="Open picture ${k + 1} of ${n}"><img src="${imgUrl(pid, im.id, true)}" alt="">${im.id === cover ? `<span class="st-vcov">COVER</span>` : ""}</button>`).join("")}</div>
+      ${n > STRIP ? `<button type="button" class="icon-btn st-varrow" data-v="next" aria-label="Later pictures" title="Later pictures">${CHEV_R}</button>` : ""}
+    </div>`
+      : `<p class="muted small st-vnone">No pictures yet. You can also drop or paste them here.</p>`}`;
+  const st = pics.querySelector(".st-vstrip");
+  if (st) { st.scrollLeft = keep; st.addEventListener("scroll", arrows, { passive: true }); st.addEventListener("scrollend", () => { st.dataset.to = ""; arrows(); }); requestAnimationFrame(arrows); }
 }
 
 async function refresh() {
   const d = await api("studio/" + encodeURIComponent(V.pid));
   V.images = d.meta.images; V.cover = d.meta.cover;
-  draw();
+  draw(); V.onChange?.(d.meta);
 }
 
 const items = () => V.images.map((im) => ({ id: im.id, url: imgUrl(V.pid, im.id), cover: im.id === effCover(), note: im.source === "preview" ? "from the link preview" : im.name }));
@@ -169,16 +192,18 @@ function linkRow(d, root, allowFetch) {
   });
 }
 
-/** Fill the Visuals card (`box`, an element the page has) for prompt `d` (the saved prompt as the editor loaded it). */
-export async function mountVisuals(box, d) {
-  V = { box, pid: d.id, saved: d, images: d.meta.images || [], cover: d.meta.cover || "" };
+/** Fill the Pictures and Link part (`box`, inside the Notes & pictures dialog) for prompt `d` (the saved prompt as the editor loaded it).
+ *  Pictures are saved at once; `onChange(meta)` hears about it. The link boxes are only read (`linkNow`): the dialog's Save writes them.
+ *  Fetch preview is not offered here (0.2.2: the dialog keeps only the link and its title). */
+export function mountVisuals(box, d, { onChange } = {}) {
+  V = { box, pid: d.id, saved: d, images: d.meta.images || [], cover: d.meta.cover || "", onChange };
   box.innerHTML = `<div class="st-vpics"></div><div class="st-vlink"></div>`;
   draw();
-  const allow = await api("settings").then((s) => s.sections?.studio?.link_previews !== false).catch(() => true);   // Settings > Prompt Studio > Link previews
-  if (V && V.box === box) linkRow(d, box.querySelector(".st-vlink"), allow);
+  linkRow(d, box.querySelector(".st-vlink"), false);
   box.onclick = (e) => {
     const b = e.target.closest("[data-v]"); if (!b || !V) return;
     if (b.dataset.v === "pick") pick();
+    else if (b.dataset.v === "prev" || b.dataset.v === "next") step(b.dataset.v === "prev" ? -1 : 1);
     else imageDialog({ items: items(), index: +b.dataset.i || 0, onCover: (it) => makeCover(it.id), onDelete: (it) => removeImage(it.id) }).then(() => draw());
   };
   box.ondragover = (e) => { if ([...e.dataTransfer.types].includes("Files")) { e.preventDefault(); box.classList.add("drop"); } };
@@ -186,12 +211,12 @@ export async function mountVisuals(box, d) {
   box.ondrop = (e) => { e.preventDefault(); box.classList.remove("drop"); addFiles(e.dataTransfer.files); };
 }
 
-/** The Visuals card is gone (another page): pasted pictures no longer belong to it. */
+/** The dialog closed: pasted pictures no longer belong to it. */
 export const unmountVisuals = () => { V = null; };
 
-// Pictures pasted anywhere on a prompt's page go to that prompt (text pastes are left alone).
+// Pictures pasted anywhere in the Notes & pictures dialog go to that prompt (text pastes are left alone); not while another dialog is on top of it.
 document.addEventListener("paste", (e) => {
-  if (!V || !V.box.isConnected || V.box.offsetParent === null || document.querySelector("dialog[open]")) return;
+  if (!V || !V.box.isConnected || ![...document.querySelectorAll("dialog[open]")].pop()?.contains(V.box)) return;
   const f = imageFiles(e.clipboardData?.files);
   if (!f.length) return;
   e.preventDefault();

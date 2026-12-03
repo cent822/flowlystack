@@ -5,7 +5,7 @@ import { api } from "../api.js";
 import { toast } from "../toast.js";
 import { statusOf, orderEdges, attachedBlocks } from "./projects.js";
 import { tidy, runOrder } from "./layout.js";
-import { hotkey, label as keyLabel, matches } from "../hotkeys.js";
+import { hotkey, label as keyLabel, matches, onBackHome } from "../hotkeys.js";
 import { confirmDialog } from "../dialog.js";
 import { createPanel } from "./panel.js";
 import { createFollow } from "./follow.js";
@@ -684,7 +684,7 @@ function mount(page) {
   });
   page.querySelectorAll("[data-soon]").forEach((b) => b.addEventListener("click", () => toast({ message: b.dataset.soon, ms: 3000 })));
 
-  const hint = () => { [["prompt", "a Prompt block", "lsadd"], ["reference", "a Reference block", "lsref"], ["note", "a sticky note", "lsnote"], ["frame", "a frame", "lsframe"]].forEach(([k, what, hk]) => { $(`#lk-add-${k}`).title = `Add ${what} (${keyLabel(hotkey(hk))})`; }); $("#lk-tidy").title = `Tidy up (${keyLabel(hotkey("lstidy"))})`; };
+  const hint = () => { [["prompt", "a Prompt block", "lsadd"], ["reference", "a Reference block", "lsref"], ["note", "a sticky note", "lsnote"], ["frame", "a frame", "lsframe"]].forEach(([k, what, hk]) => { $(`#lk-add-${k}`).title = `Add ${what} (${keyLabel(hotkey(hk))})`; }); $("#lk-tidy").title = `Tidy up (${keyLabel(hotkey("lstidy"))})`; $("#lk-back").title = `Back (${keyLabel(hotkey("back"))}: all projects)`; };
   hint(); addEventListener("flowlystack-hotkeys", hint);
   const typing = (e) => /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.target.isContentEditable;
   addEventListener("keydown", (e) => {
@@ -727,6 +727,16 @@ export function setView(v) {
 }
 
 let needFit = false, lastHome = "#/linkshell";
+// Back to main page (Cmd+Shift+B) from a canvas, Follow or Outline: the project list (with its last filters), after the same unsaved-block
+// question as the Back button. The canvas's own Back still steps from Follow or Outline to the canvas.
+onBackHome(() => {
+  if (!proj || !/^#\/linkshell\/[^?]/.test(location.hash)) return false;
+  (async () => {
+    if (panel?.dirty() && !await confirmDialog({ title: "Unsaved changes", message: "A block has text that is not saved. Leave and discard it?", confirmLabel: "Discard", danger: true })) return;
+    location.hash = lastHome;
+  })();
+  return true;
+});
 export const setHome = (h) => { lastHome = h; };
 let host = null;
 /** Build the canvas once into `el` (the page's canvas view). */

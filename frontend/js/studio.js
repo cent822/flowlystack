@@ -12,7 +12,7 @@ import { esc, send, hl, copy, stamp, parseTags, setCrumb, COPY_ICONS, TRASH, CHE
 import * as assistant from "./assistant.js";
 import { formDialog } from "./dialog.js";
 import { hotkey, matches, isMac, label as keyLabel } from "./hotkeys.js";
-import { mountVisuals, linkNow, addImages, imageFiles, check as checkImage, ACCEPT, MAX_IMAGES } from "./studio-visuals.js";
+import { mountVisuals, unmountVisuals, linkNow, addImages, imageFiles, check as checkImage, ACCEPT, MAX_IMAGES } from "./studio-visuals.js";
 
 const $ = (s) => document.querySelector(s);
 const STATUS = { draft: "Draft", refined: "Refined", final: "Final" };
@@ -388,7 +388,7 @@ function showNew() {
   showOnly("new");
   const box = $("#st-new-view");
   box.innerHTML = `
-    <button type="button" class="btn btn-sm btn-glow btn-glow-md pr-back" id="sn-back">${CHEV_L}<span>Back</span></button>
+    <button type="button" class="btn btn-sm btn-glow btn-glow-md pr-back" id="sn-back" data-backhome>${CHEV_L}<span>Back</span><kbd class="kbd" data-hk="back">${esc(keyLabel(hotkey("back")))}</kbd></button>
     <header class="pr-head">
       <div class="pr-titlerow"><input class="pr-titlein" id="sn-title" aria-label="Title" placeholder="Title (optional)"></div>
       <div class="pr-sub"><span>New prompt</span><span>Not saved yet</span></div>
@@ -452,54 +452,12 @@ const pid = (k) => k.trim().toLowerCase().replace(/[\s-]+/g, "_").replace(/^when
 const fieldNow = (k) => props.list.find((p) => pid(p.key) === k)?.value ?? "";
 const KNOWN_KEYS = ["purpose", "target", "use_when", "example", "note"];
 
-// ---- the Details card under the editor: the well-known properties as boxes, so they can be read and written without opening Properties ----
-// They ARE the properties (same list, same Save): typing here edits `props.list`, and the Properties dialog shows the same entries.
-const DETAILS = [
-  ["purpose", "Purpose", "What this prompt is for"],
-  ["use_when", "Use when", "When to reach for it"],
-  ["target", "Target", "The tool or model it is for"],
-  ["example", "Example", "A sample of its use"],
-  ["note", "Note", "Your own remark: what worked, what to change next time"],
-];
-const DET_KEY = "flowlystack-studio-details";
-const detailsHtml = () => {
-  const open = ls.get(DET_KEY) === "open";
-  return `<section class="card st-details" id="st-details" aria-label="Details">
-    <button type="button" class="st-dhead" id="st-dhead" aria-expanded="${open}" aria-controls="st-dbody">
-      <span class="pl-label st-vlabel">Details</span><span class="muted small st-dsum" id="st-dsum"></span><span class="st-dchev" aria-hidden="true">${CHEV_R}</span>
-    </button>
-    <div class="st-dbody" id="st-dbody"${open ? "" : " hidden"}>
-      ${DETAILS.map(([k, label, hint]) => `<label class="st-dfield${k === "note" ? " wide" : ""}"><span class="pl-label">${label}</span><textarea class="pl-input pl-area" data-dk="${k}" rows="2" maxlength="20000" placeholder="${esc(hint)}"></textarea></label>`).join("")}
-      <p class="muted small st-dhint">Saved with the prompt (Save, ${esc(keyLabel(hotkey("save")))}). Properties (${esc(keyLabel(hotkey("details")))}) shows the same entries and lets you add your own names.</p>
-    </div>
-  </section>`;
-};
-function fillDetails() {   // the boxes follow `props.list` (on open, and after the Properties dialog changes it)
-  const root = $("#st-details"); if (!root) return;
-  root.querySelectorAll("[data-dk]").forEach((t) => { t.value = fieldNow(t.dataset.dk); });
-  const have = DETAILS.filter(([k]) => fieldNow(k).trim()).map(([, l]) => l);
-  $("#st-dsum").textContent = have.length ? have.join(" · ") : "Purpose, when to use it, a note…";
-}
+// ---- the Notes & pictures dialog (button beside Properties, the "+ Note" shortcut): the note, the pictures and the reference link.
+// The note IS the `note` property (same list, same Properties dialog); purpose, use_when, target and example stay properties, edited in Properties.
 function setField(k, v) {   // an emptied box removes its property; a new one is added at the end
   const i = props.list.findIndex((p) => pid(p.key) === k);
   if (v.trim()) { if (i >= 0) props.list[i] = { ...props.list[i], value: v }; else props.list.push({ key: k, value: v }); }
   else if (i >= 0) props.list.splice(i, 1);
-}
-function wireDetails() {
-  const root = $("#st-details"); if (!root) return;
-  fillDetails();
-  $("#st-dhead").addEventListener("click", () => {
-    const open = $("#st-dbody").hidden;   // hidden now = opening now
-    $("#st-dbody").hidden = !open; $("#st-dhead").setAttribute("aria-expanded", open); ls.set(DET_KEY, open ? "open" : "closed");
-  });
-  root.addEventListener("input", (e) => {
-    const t = e.target.closest("[data-dk]"); if (!t) return;
-    setField(t.dataset.dk, t.value);
-    if (t.dataset.dk === "note") editor.setNote(fieldNow("note"));   // the editor compares its own note with the saved one: keep them equal, or a plain text Save would write the old note back
-    const have = DETAILS.filter(([k]) => fieldNow(k).trim()).map(([, l]) => l);
-    $("#st-dsum").textContent = have.length ? have.join(" · ") : "Purpose, when to use it, a note…";
-    updateFoot();
-  });
 }
 const RESERVED = ["title", "tags", "status"];
 const sameProps = (a, b) => JSON.stringify(a.map((p) => [p.key, p.value])) === JSON.stringify(b.map((p) => [p.key, p.value]));
@@ -510,10 +468,10 @@ const fill = { text: "" };
 // ---- the row under the text box: Properties, with its shortcut
 const kbd = (name) => `<kbd class="kbd">${esc(keyLabel(hotkey(name)))}</kbd>`;
 function footHtml() {
-  const count = props.list.length;
-  const btn = (act, text, key) => `<button type="button" class="btn btn-sm btn-glow btn-glow-md st-footbtn" data-st="${act}" title="${esc(text)} (${esc(keyLabel(hotkey(key)))})">${esc(text)}${kbd(key)}</button>`;
-  const sig = [count, hotkey("details")].join("|");
-  return `<span class="st-foot" id="st-foot" data-sig="${esc(sig)}">${btn("details", count ? `Properties (${count})` : "Properties", "details")}</span>`;
+  const count = props.list.length, pics = editor.saved()?.meta.images?.length || 0, noted = !!fieldNow("note").trim();
+  const btn = (act, text, key, dot = false) => `<button type="button" class="btn btn-sm btn-glow btn-glow-md st-footbtn" data-st="${act}"${act === "notes" ? ` data-hotkey="${key}"` : ""} title="${esc(text)} (${esc(keyLabel(hotkey(key)))})">${esc(text)}${dot ? `<i class="pr-dot" aria-hidden="true"></i>` : ""}<kbd class="kbd" data-hk="${key}">${esc(keyLabel(hotkey(key)))}</kbd></button>`;
+  const sig = [count, pics, noted, hotkey("details"), hotkey("note")].join("|");
+  return `<span class="st-edfoot" id="st-foot" data-sig="${esc(sig)}">${btn("notes", pics ? `Notes & pictures (${pics})` : "Notes & pictures", "note", noted)}${btn("details", count ? `Properties (${count})` : "Properties", "details")}</span>`;
 }
 function updateFoot() {
   const f = pane().querySelector("#st-foot");
@@ -563,12 +521,12 @@ async function openProps() {
     },
     read: (dlg) => rowsOf(dlg).filter((r) => r.key) });
   if (v && !sameProps(v, props.list)) {   // properties are saved as soon as you press Done (they are not versioned like the text), so a refresh keeps them
-    props.list = v; updateFoot(); fillDetails(); editor.setNote(fieldNow("note"));
+    props.list = v; updateFoot(); editor.setNote(fieldNow("note"));
     const d = editor.saved();
     try {
       d.meta = await send("PATCH", "studio/" + encodeURIComponent(d.id), { properties: v });
       props.list = d.meta.properties.map((p) => ({ ...p }));
-      updateFoot(); fillDetails(); editor.setNote(d.meta.note);
+      updateFoot(); editor.setNote(d.meta.note);
       toast({ message: "Properties saved." });
     } catch (e) {   // the list stays on screen as an unsaved change, and Save tries again
       editor.status(`Could not save the properties (${e.message}). Press Save to try again.`);
@@ -577,9 +535,39 @@ async function openProps() {
   editor.focus();
 }
 
-const sameLink = (d) => { const l = linkNow(pane()), s = d.meta.link || { url: "", title: "" }; return !l || (l.url === s.url && l.title === s.title); };   // the link boxes are an edit like the status and properties: Save writes them
+// Save writes the note and the link at once (like Properties' Done); pictures are saved as soon as they are added or changed.
+const WEB = /^https?:\/\/[^\s/?#]+\S*$/i;
+async function openNotes() {
+  const d = editor.saved(); if (!d) return;
+  const v = await formDialog({ title: "Notes & pictures", wide: true, confirmLabel: "Save", confirmKbd: isMac ? "⌘↵" : "Ctrl+↵",
+    html: `<label class="st-nfield"><span class="pl-label">Note</span><textarea class="pl-input pl-area" id="st-note" rows="5" maxlength="20000" placeholder="Your own remark: what worked, what to change next time">${esc(fieldNow("note"))}</textarea></label>
+      <section class="st-visuals" id="st-visuals" aria-label="Pictures and link"></section>
+      <p class="muted small st-nhint">Pictures are kept as soon as you add them. Save keeps the note and the link.</p>`,
+    onOpen: (dlg) => mountVisuals(dlg.querySelector("#st-visuals"), d, { onChange: (meta) => { d.meta.images = meta.images; d.meta.cover = meta.cover; updateFoot(); } }),
+    validate: (dlg) => { const l = linkNow(dlg); return l.url && !WEB.test(l.url) ? "Start the link with http:// or https://" : ""; },
+    read: (dlg) => ({ note: dlg.querySelector("#st-note").value, link: linkNow(dlg) }) });
+  unmountVisuals();
+  if (v) {
+    const old = d.meta.link || { url: "", title: "" }, linkChanged = v.link.url !== old.url || v.link.title !== (old.title || "");
+    const before = props.list.map((p) => ({ ...p }));
+    setField("note", v.note);
+    const propsChanged = !sameProps(props.list, before);
+    if (propsChanged || linkChanged) {
+      editor.setNote(fieldNow("note")); updateFoot();
+      try {
+        d.meta = await send("PATCH", "studio/" + encodeURIComponent(d.id), { ...(propsChanged ? { properties: props.list } : {}), ...(linkChanged ? { link: v.link } : {}) });
+        props.list = d.meta.properties.map((p) => ({ ...p }));
+        updateFoot(); editor.setNote(d.meta.note);
+        toast({ message: "Saved." });
+      } catch (e) {   // the note stays on screen as an unsaved property (Save tries again); the link does not
+        editor.status(`Could not save (${e.message}).${linkChanged ? " The link was not kept: open Notes & pictures again." : " Press Save to try again."}`);
+      }
+    }
+  }
+  updateFoot(); editor.focus();
+}
 
-const OPEN = { details: openProps };
+const OPEN = { details: openProps, notes: openNotes };
 pane().addEventListener("click", (e) => { const b = e.target.closest("[data-st]"); if (b) OPEN[b.dataset.st](); });
 
 // Shortcuts (Settings > Keyboard): only while a Studio prompt is open for editing and no dialog is open, from any field on the page.
@@ -594,6 +582,7 @@ addEventListener("keydown", (e) => {
   if (act === "save") editor.save(); else OPEN[act]();
 });
 registerCommands(() => [
+  { label: "Notes & pictures", where: "Prompt Studio", keywords: "note notes pictures images picture link reference cover photo", icon: ICONS.find, run: () => (onDetail() ? setTimeout(openNotes, 80) : (location.hash = "#/studio")) },
   { label: "Edit prompt properties", where: "Prompt Studio", keywords: "properties metadata purpose target use when example documentation note details header", icon: ICONS.find, run: () => (onDetail() ? setTimeout(openProps, 80) : (location.hash = "#/studio")) },
 ]);
 
@@ -629,12 +618,10 @@ const editor = createEditor({
     cards: (d) => {   // runs once per open: reset what only lives while the prompt is open, and load the fields the Details dialog edits
       fill.text = "";
       props.list = d.meta.properties.map((p) => ({ ...p }));
-      return `<div class="st-extras">${detailsHtml()}<section class="card st-visuals" id="st-visuals" aria-label="Pictures"></section></div>`;   // the boxes and the pictures are filled in wire()
+      return "";   // the note, the pictures and the link live in the Notes & pictures dialog, so the editor keeps the page
     },
     text: (t, d) => { fill.text = t; updateFoot(); finalHint(t, d); assistant.onText(t); },
     wire(root) {
-      wireDetails();
-      mountVisuals(root.querySelector("#st-visuals"), editor.saved());
       assistant.mount(root, editor.saved(), { apply: (text, message) => editor.setDraft(text, message), savedText: () => editor.saved().text, meta: () => Object.fromEntries(["purpose", "use_when", "target"].map((k) => [k, fieldNow(k)])) });
       root.querySelector("#st-statusseg").addEventListener("click", (e) => {
         const b = e.target.closest("[data-v]"); if (!b) return;
@@ -643,8 +630,8 @@ const editor = createEditor({
       });
       root.querySelector("#st-torefined").addEventListener("click", () => root.querySelector('#st-statusseg [data-v="refined"]').click());
     },
-    changed: (d) => statusNow() !== d.meta.status || !sameProps(props.list, d.meta.properties) || !sameLink(d),
-    patch: (d) => ({ ...(statusNow() !== d.meta.status ? { status: statusNow() } : {}), ...(sameProps(props.list, d.meta.properties) ? {} : { properties: props.list }), ...(sameLink(d) ? {} : { link: linkNow(pane()) }) }),
+    changed: (d) => statusNow() !== d.meta.status || !sameProps(props.list, d.meta.properties),
+    patch: (d) => ({ ...(statusNow() !== d.meta.status ? { status: statusNow() } : {}), ...(sameProps(props.list, d.meta.properties) ? {} : { properties: props.list }) }),
   },
 });
 

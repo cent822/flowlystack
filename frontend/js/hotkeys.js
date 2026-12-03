@@ -4,8 +4,9 @@
 // A change fires `flowlystack-hotkeys` so labels on screen can follow. Plain DOM, no framework.
 import { api } from "./api.js";
 import { ICONS, registerCommands } from "./palette.js";
+import { homeOf, atHome } from "./backhome.js";
 
-export const DEFAULTS = { save: "mod+s", studioquick: "mod+enter", details: "mod+shift+d", assistant: "mod+shift+a", search: "mod+shift+s", note: "mod+shift+e", new: "mod+alt+n", tags: "mod+alt+t", lsadd: "mod+alt+p", lsref: "mod+alt+r", lsnote: "mod+alt+s", lsframe: "mod+alt+f", lstidy: "mod+alt+l", paneldone: "mod+alt+o", lsdone: "mod+enter", lscopy: "mod+shift+c", cofocus: "mod+alt+k", cosend: "mod+alt+e", conewchat: "mod+alt+h", cosources: "mod+alt+g", codocs: "mod+alt+d" };
+export const DEFAULTS = { save: "mod+s", studioquick: "mod+enter", details: "mod+shift+d", assistant: "mod+shift+a", search: "mod+shift+s", note: "mod+shift+e", new: "mod+alt+n", tags: "mod+alt+t", lsadd: "mod+alt+p", lsref: "mod+alt+r", lsnote: "mod+alt+s", lsframe: "mod+alt+f", lstidy: "mod+alt+l", paneldone: "mod+alt+o", lsdone: "mod+enter", lscopy: "mod+shift+c", cofocus: "mod+alt+k", cosend: "mod+alt+e", conewchat: "mod+alt+h", cosources: "mod+alt+g", codocs: "mod+alt+d", back: "mod+shift+b" };
 export const isMac = /Mac|iPhone|iPad/i.test(navigator.platform || navigator.userAgent);
 let keys = { ...DEFAULTS };
 
@@ -84,6 +85,21 @@ addEventListener("keydown", (e) => {
   const name = ["note", "new", "paneldone", "lsdone", "lscopy"].find((n) => matches(e, n));
   const btn = name && [...document.querySelectorAll(`[data-hotkey="${name}"]`)].find((b) => b.offsetParent !== null && !b.disabled);
   if (btn) { e.preventDefault(); btn.click(); }
+});
+// Back to main page: the main page of the feature you are in, from any depth (a prompt, a collection or document, a Linkshell canvas or Follow).
+// A page that must check something first (unsaved changes) registers a handler that returns true when it took the key; otherwise a visible
+// button marked data-backhome (the pages' own Back, which already asks about unsaved edits and restores the list) is clicked, or the main
+// page is opened. On a main page, and on pages of no feature, the key does nothing. Browser Back (Cmd+[) is the way to the previous page.
+const backHandlers = [];
+export const onBackHome = (fn) => { backHandlers.push(fn); };
+addEventListener("keydown", (e) => {
+  if (e.defaultPrevented || document.querySelector("dialog[open], .set-hotkey.rec") || !matches(e, "back")) return;
+  e.preventDefault();   // also on a main page, so the browser's own use of the key (Chrome's bookmarks bar) never fires here
+  if (backHandlers.some((fn) => fn())) return;
+  const hash = location.hash, home = homeOf(hash);
+  if (!home || atHome(hash)) return;
+  const btn = [...document.querySelectorAll("[data-backhome]")].find((b) => b.offsetParent !== null && !b.disabled);
+  if (btn) btn.click(); else location.hash = home;
 });
 addEventListener("flowlystack-hotkeys", tip);
 addEventListener("hashchange", () => setTimeout(tip, 100));

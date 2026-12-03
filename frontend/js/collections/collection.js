@@ -40,7 +40,7 @@ function draw() {
   box.innerHTML = `
     <header class="co-top">
       <div class="co-toprow">
-        <a class="btn btn-sm btn-glow btn-glow-md set-back" href="#/collections" id="co-back" aria-label="Back to collections">${ic(I.back)}<span>Back</span></a>
+        <a class="btn btn-sm btn-glow btn-glow-md set-back" href="#/collections" id="co-back" data-backhome aria-label="Back to collections">${ic(I.back)}<span>Back</span><kbd class="kbd" data-hk="back">${keyLabel(hotkey("back"))}</kbd></a>
         <div class="co-crumb"><span class="muted">collections /</span><h1 class="co-name" id="co-name">${esc(c.name)}</h1></div>
         ${S.tab === "chat" ? `<button type="button" class="btn btn-sm btn-glow btn-glow-md co-srcbtn" id="co-srcbtn" aria-pressed="false" aria-label="Show or hide Sources" title="Sources (${esc(keyLabel(hotkey("cosources")))})">${ic(`<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/>`, 18)}<span class="co-srccount" hidden></span></button>` : ""}
         ${c.builtin ? "" : `<button type="button" class="btn btn-sm btn-glow btn-glow-md btn-glow-icon" id="co-gear" aria-label="Collection settings" title="Collection settings">${ICONS.setup}</button>`}

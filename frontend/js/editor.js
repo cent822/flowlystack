@@ -143,7 +143,7 @@ export function createEditor(cfg) {
     const box = root();
     box.hidden = false;
     Object.assign(D, { id, d: null, mode: "edit", rev: null, diff: null, titleDirty: false, saving: false, msg: "", note: "" });
-    box.innerHTML = `<button type="button" class="btn btn-sm btn-glow btn-glow-md pr-back" id="pr-back">${CHEV_L}<span>Back</span></button><p class="muted" style="margin-top:24px">Loading…</p>`;
+    box.innerHTML = `<button type="button" class="btn btn-sm btn-glow btn-glow-md pr-back" id="pr-back" data-backhome>${CHEV_L}<span>Back</span><kbd class="kbd" data-hk="back">${esc(keyLabel(hotkey("back")))}</kbd></button><p class="muted" style="margin-top:24px">Loading…</p>`;
     $("#pr-back").onclick = goBack;
     try {
       D.d = await api(cfg.base + "/" + encodeURIComponent(id));
@@ -186,7 +186,7 @@ export function createEditor(cfg) {
   function buildDetail() {
     const d = D.d, m = d.meta;
     const main = `
-    <button type="button" class="btn btn-sm btn-glow btn-glow-md pr-back" id="pr-back">${CHEV_L}<span>Back</span></button>
+    <button type="button" class="btn btn-sm btn-glow btn-glow-md pr-back" id="pr-back" data-backhome>${CHEV_L}<span>Back</span><kbd class="kbd" data-hk="back">${esc(keyLabel(hotkey("back")))}</kbd></button>
     <header class="pr-head">
       <div class="pr-titlerow">
         <button type="button" class="icon-btn pr-starbtn" id="pr-star" aria-pressed="${m.starred}" aria-label="Star" title="Star">${m.starred ? "★" : "☆"}</button>

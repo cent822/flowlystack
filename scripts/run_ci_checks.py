@@ -25,7 +25,7 @@ SERVER_CHECKS = {
     "check_runtimes_api.py", "check_samples_api.py", "check_settings_api.py", "check_studio_api.py",
 }
 # Need Node instead of Python.
-NODE_CHECKS = {"check_lattice_layouts.mjs"}
+NODE_CHECKS = {"check_lattice_layouts.mjs", "check_backhome.mjs"}
 
 TIMEOUT = 300
 

@@ -107,7 +107,7 @@ RESERVED_HOTKEYS = tuple(sorted(
     + [f"mod+alt+{k}" for k in "ijuc"] + ["mod+shift+alt+i", "mod+shift+alt+j", "mod+shift+alt+c"]))   # developer tools, view source
 # Pairs that may share keys because they are never reachable together: the Prompt Studio quick-add box and the Linkshell Follow view both use Cmd+Enter.
 SHARED_HOTKEYS = {frozenset(("studioquick", "lsdone"))}
-HOTKEY_LABELS = {"save": "Save", "studioquick": "Save quick prompt (Studio)", "details": "Properties", "assistant": "Assistant", "search": "Search", "note": "+ Note", "new": "New prompt", "tags": "Tags", "lsadd": "Add prompt block", "lsref": "Add reference block", "lsnote": "Add sticky note", "lsframe": "Add frame", "lstidy": "Tidy up", "paneldone": "Done (block panel)", "lsdone": "Mark done (Follow)", "lscopy": "Copy prompt (Follow)", "cofocus": "Focus the question box (Collections)", "cosend": "Send question (Collections)", "conewchat": "New chat (Collections)", "cosources": "Show or hide Sources (Collections)", "codocs": "Go to Documents (Collections)"}
+HOTKEY_LABELS = {"save": "Save", "studioquick": "Save quick prompt (Studio)", "details": "Properties", "assistant": "Assistant", "search": "Search", "note": "+ Note", "new": "New prompt", "tags": "Tags", "lsadd": "Add prompt block", "lsref": "Add reference block", "lsnote": "Add sticky note", "lsframe": "Add frame", "lstidy": "Tidy up", "paneldone": "Done (block panel)", "lsdone": "Mark done (Follow)", "lscopy": "Copy prompt (Follow)", "cofocus": "Focus the question box (Collections)", "cosend": "Send question (Collections)", "conewchat": "New chat (Collections)", "cosources": "Show or hide Sources (Collections)", "codocs": "Go to Documents (Collections)", "back": "Back to main page"}
 
 
 def _hotkey(v):
@@ -153,6 +153,7 @@ LEAVES = {
     "hotkeys.conewchat": ("mod+alt+h", _hotkey, None),
     "hotkeys.cosources": ("mod+alt+g", _hotkey, None),
     "hotkeys.codocs": ("mod+alt+d", _hotkey, None),
+    "hotkeys.back": ("mod+shift+b", _hotkey, None),   # the main page of the feature you are in (frontend/js/backhome.js)
     "knowledge.embedding_model": ("", _text(200), None),   # "" = none chosen yet: documents wait and search is keyword-only
     "knowledge.auto_index": (True, _bool, None),
     "knowledge.history": (True, _bool, None),

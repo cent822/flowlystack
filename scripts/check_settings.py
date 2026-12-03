@@ -85,6 +85,17 @@ for bad in ("enter", "shift+enter", "mod+return", "mod+enterx", "mod+enter+x", "
         assert e.status == 400, (bad, e.status)
 step("hotkeys: Enter is a valid key (mod+enter), stored normalised; bare Enter, other names and browser keys refused")
 
+# Back to main page (0.2.2): Cmd+Shift+B by default, changeable, and it clashes like any other key
+assert st.get("hotkeys.back") == "mod+shift+b" and st.HOTKEY_LABELS["back"] == "Back to main page"
+assert st.update("hotkeys", {"back": "mod+alt+b"})["back"] == "mod+alt+b"; st.update("hotkeys", {"back": None})
+assert st.get("hotkeys.back") == "mod+shift+b"
+try:
+    st.update("hotkeys", {"save": "mod+shift+b"})
+    raise SystemExit("Save on the Back key must be refused")
+except st.SettingsError as e:
+    assert "same keys" in str(e), e
+step("hotkeys: Back to main page defaults to mod+shift+b, can be changed and reset, and another action cannot take its keys")
+
 # ---------------------------------------------------------------- validation
 before = SETTINGS.read_text()
 for bad in ({"temperature": 5}, {"temperature": "hot"}, {"temperature": True}, {"num_ctx": 100}, {"num_ctx": 4096.5}, {"num_ctx": True},
