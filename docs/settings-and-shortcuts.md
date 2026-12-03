@@ -52,6 +52,7 @@ Open **Settings > Keyboard**, press the button that shows a shortcut, then press
 | New: a new Studio prompt, or the New project dialog on the Linkshell list | ⌘⌥N |
 | Tags: the Tags box of an open prompt, or the Tags filter on a list | ⌘⌥T |
 | Done: press the Done button of an open panel | ⌘⌥O |
+| Back to main page: the main page of the feature you are in (from a prompt, a collection or document, a Linkshell canvas or Follow); from Settings, the main page of the feature you came from | ⌘⇧B |
 
 **Prompt pages**
 
@@ -59,7 +60,7 @@ Open **Settings > Keyboard**, press the button that shows a shortcut, then press
 |---|---|
 | Save the open Studio prompt (it asks what changed) | ⌘S |
 | Save the Prompt Studio quick-add box as a new prompt (while the cursor is in it) | ⌘↵ |
-| + Note: open the note of a Library prompt | ⌘⇧E |
+| + Note: open the note of a Library prompt, or Notes & pictures of a Studio prompt | ⌘⇧E |
 | Properties of the open Studio prompt | ⌘⇧D |
 | Assistant: open or close the panel | ⌘⇧A |
 
@@ -87,6 +88,7 @@ Open **Settings > Keyboard**, press the button that shows a shortcut, then press
 
 ### Keys that are not in the list
 
+- **⌘[** (browser Back) goes to the previous page, wherever you are. **⌘⇧B** always goes to the feature's main page instead.
 - **Esc** lets go of whatever field or button has the focus. If a dialog, a menu or a shortcut recording is open, Esc closes that first.
 - **Arrow keys and Enter** move through lists (the Library, Studio and Linkshell lists) and open the highlighted item.
 - **← and →** move between the Gallery slides.

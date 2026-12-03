@@ -2,6 +2,19 @@
 
 What changed in each release, newest first. The app shows this page under **What's new**.
 
+## [0.2.2] - 2026-12-03
+A Studio prompt's note, pictures and link now open in one window, and a new key takes you back to a feature's main page. Update with the steps in [Updating and backup](docs/updating-and-backup.md).
+
+### Heads up
+- **The Details card is gone.** A prompt's **Purpose**, **Use when**, **Target** and **Example** are still there, in **Properties** (⌘⇧D). Nothing is lost, and the Markdown export and the Assistant still use them.
+
+### New
+- **Notes & pictures.** On a Studio prompt, the **Notes & pictures** button beside Properties (or **⌘⇧E**) opens one window with your note, the pictures and the reference link, so the editor keeps the whole page. Six pictures fit in one row; past six, **‹** and **›** move along it. **Fetch preview** is next to the link, as before.
+- **Back to main page (⌘⇧B).** Goes to the main page of the feature you're in, from any depth: from a prompt to the Library or Studio, from a collection or document to Collections, and from a Linkshell canvas or Follow to the project list. If you have unsaved changes, it asks first. Change the key in **Settings > Keyboard**. Browser Back (⌘[) still goes to the previous page.
+
+### Fixed
+- **Studio editor buttons.** Notes & pictures and Properties now line up with Save, at the same size.
+
 ## [0.2.1] - 2026-12-02
 Prompt Studio is now a gallery of cards, with pictures and a reference link on each prompt. Update with the steps in [Updating and backup](docs/updating-and-backup.md).
 

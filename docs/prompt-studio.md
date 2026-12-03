@@ -28,17 +28,20 @@ Every save is a **version**. You can compare any version with the current text, 
 
 - **Status:** mark each prompt **Draft**, **Refined** or **Final**. It's a quick way to see which prompts you trust.
 - **Tags and star:** tags are free words you choose, and a star keeps your favourites at hand.
-- **Details:** the card under the editor (press its title row to open or close it; FlowlyStack remembers which). It has boxes for **Purpose** (what the prompt is for), **Use when**, **Target** (the tool or model it is for), **Example** and your own **Note**, for example "Best with Nano Banana, v2 less blurry". They are saved with the prompt when you press **Save**.
-- **Properties** (⌘⇧D): the same entries as Details, plus any names you like, as name and value pairs, such as `purpose`, `use_when`, `target` (which tool or model it is for) and `example`. You can add any name you like. Every property is written into the header of a Markdown export.
+- **Note:** your own remark, for example "Best with Nano Banana, v2 less blurry". It's in the **Notes & pictures** window (below).
+- **Properties** (⌘⇧D): name and value pairs, such as `purpose` (what the prompt is for), `use_when`, `target` (which tool or model it is for), `example` and `note`. You can add any name you like. Every property is written into the header of a Markdown export, and the Assistant reads `purpose`, `use_when` and `target`.
 
-## Pictures and a reference link
+## Notes & pictures
 
-On a prompt's page, a **Pictures** row sits under the editor.
+On a prompt's page, press **Notes & pictures** beside Properties (or **⌘⇧E**). One window opens with your **Note**, the prompt's **Pictures** and its reference **Link**. The button shows how many pictures the prompt has, and a dot when it has a note. **Save** (⌘↵) keeps the note and the link; **Cancel** or Esc leaves them as they were. Pictures are kept as soon as you add them.
 
-- **Add pictures** by pressing **Add pictures…**, by dropping files on the row, or by pasting a picture from your clipboard. A prompt can have up to **10** pictures of PNG, JPG or WebP, each up to **5 MB**. Other kinds of file (including SVG) are refused.
+![The Notes & pictures window: a note, one row of pictures with arrows, and the reference link with Fetch preview](images/studio-notes.png)
+
+- **Add pictures** by pressing **Add pictures…**, by dropping files on the window, or by pasting a picture from your clipboard. A prompt can have up to **10** pictures of PNG, JPG or WebP, each up to **5 MB**. Other kinds of file (including SVG) are refused.
+- **One row of pictures.** Six fit in the row; when there are more, **‹** and **›** move along it.
 - **Click a picture** to see it large. There you can go to the next or previous one (the ← and → keys), **Make cover** (the cover is the picture shown on the card; until you choose, it's the first one) or **Delete** it.
 - **Where they live.** Pictures are files in your `prompts` folder, next to the prompt, so they go to the Trash and come back with it, and they're included when you back up that folder. They are **not** part of a Studio export, which carries the text, versions, properties and the link.
-- **A reference link.** Under the pictures, the **Link** boxes hold one web address and an optional title for it, for example the article a prompt came from. Press **Save** to keep them. The card shows the link's domain, and searching finds the prompt by the link's title.
+- **A reference link.** Under the pictures, the **Link** boxes hold one web address and an optional title for it, for example the article a prompt came from. Press the window's **Save** to keep them. The card shows the link's domain, and searching finds the prompt by the link's title.
 - **Fetch preview.** Press it and FlowlyStack asks that web page, once, for its title and picture. If your title box is empty it is filled in (a title you typed is kept), and the page's picture is added to the prompt's pictures, as the cover if an earlier preview picture was the cover. Pressing it again replaces the earlier preview picture, never your own. If the page doesn't answer or has nothing to use, you see why and nothing changes. **It never happens by itself**, and it never fetches addresses on your own computer or network. You can switch it off in **Settings > Prompt Studio** (see [Privacy](privacy.md)).
 
 Your **Purpose**, **Note** and the link's title are searched too, and a card shows a "Note" or "Link" line when they match. A card's PROMPT box starts with the **Purpose** when there is one.

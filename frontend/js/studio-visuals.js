@@ -159,7 +159,7 @@ function linkRow(d, root, allowFetch) {
       <label class="pl-label st-vlabel" for="st-link-url">Link</label>
       <input class="pl-input st-lurl" id="st-link-url" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://… a page this prompt came from or relates to" value="${esc(l.url)}">
       <input class="pl-input st-ltitle" id="st-link-title" autocomplete="off" placeholder="Link title (optional)" value="${esc(l.title)}" maxlength="300">
-      ${allowFetch ? `<button type="button" class="btn btn-sm btn-glow" data-l="fetch" title="Ask this web page, once, for its title and picture. Nothing is fetched unless you press this.">Fetch preview</button>` : ""}
+      <button type="button" class="btn btn-sm btn-glow" data-l="fetch" title="Ask this web page, once, for its title and picture. Nothing is fetched unless you press this."${allowFetch ? "" : " hidden"}>Fetch preview</button>
       <a class="btn btn-sm btn-glow" data-l="open" target="_blank" rel="noopener noreferrer" title="Open the link in a new tab" hidden>Open ↗</a>
     </div>
     <p class="muted small st-lmsg" id="st-link-msg" role="status" hidden></p>`;
@@ -193,13 +193,16 @@ function linkRow(d, root, allowFetch) {
 }
 
 /** Fill the Pictures and Link part (`box`, inside the Notes & pictures dialog) for prompt `d` (the saved prompt as the editor loaded it).
- *  Pictures are saved at once; `onChange(meta)` hears about it. The link boxes are only read (`linkNow`): the dialog's Save writes them.
- *  Fetch preview is not offered here (0.2.2: the dialog keeps only the link and its title). */
+ *  Pictures are saved at once; `onChange(meta)` hears about it. The link boxes are read by the dialog's Save (`linkNow`); Fetch preview
+ *  saves the link itself. The boxes are drawn at once (Save must always find them); Fetch preview shows once Settings say it is on. */
 export function mountVisuals(box, d, { onChange } = {}) {
   V = { box, pid: d.id, saved: d, images: d.meta.images || [], cover: d.meta.cover || "", onChange };
   box.innerHTML = `<div class="st-vpics"></div><div class="st-vlink"></div>`;
   draw();
   linkRow(d, box.querySelector(".st-vlink"), false);
+  api("settings").then((s) => s.sections?.studio?.link_previews !== false).catch(() => true).then((allow) => {   // Settings > Prompt Studio > Link previews
+    const f = box.querySelector('[data-l="fetch"]'); if (f && V && V.box === box) f.hidden = !allow;
+  });
   box.onclick = (e) => {
     const b = e.target.closest("[data-v]"); if (!b || !V) return;
     if (b.dataset.v === "pick") pick();

@@ -47,7 +47,7 @@ const SECTIONS = [
     { path: "hotkeys.paneldone", kind: "hotkey", group: "Global", label: "Done", desc: "Presses the Done button of whatever panel is open, on any page (today the Reference block panel in Linkshell). Any new Done button only needs data-hotkey=\"paneldone\"." },
     { path: "hotkeys.save", kind: "hotkey", group: "Prompt editor", label: "Save prompt", desc: "Saves the open Studio prompt. When the text changed, it asks what changed first." },
     { path: "hotkeys.studioquick", kind: "hotkey", group: "Prompt editor", label: "Save quick prompt", desc: "In the quick-add box above the Prompt Studio cards: saves what you wrote as a new prompt, without pressing Save." },
-    { path: "hotkeys.note", kind: "hotkey", group: "Prompt editor", label: "+ Note", desc: "Opens the note of the open prompt, on any page that has a + Note button (Prompt Library today)." },
+    { path: "hotkeys.note", kind: "hotkey", group: "Prompt editor", label: "+ Note", desc: "Opens the note of the open prompt: the + Note button of a Library prompt, or Notes & pictures (note, pictures and link) of a Studio prompt." },
     { path: "hotkeys.details", kind: "hotkey", group: "Prompt editor", label: "Properties", desc: "Opens the properties (your own key and value pairs, like purpose or target) of the open Studio prompt." },
     { path: "hotkeys.lsadd", kind: "hotkey", group: "Linkshell", label: "Add prompt block", desc: "Adds a Prompt block at the centre of the open Linkshell canvas." },
     { path: "hotkeys.lsref", kind: "hotkey", group: "Linkshell", label: "Add reference block", desc: "Adds a Reference block (files and web links) at the centre of the open Linkshell canvas." },
