@@ -7,8 +7,8 @@ requires-python = ">=3.12"
 # Exact versions on purpose (like the Meilisearch pin): upgrade deliberately and re-run the checks.
 dependencies = [
     "fastapi==0.165.0",
-    "uvicorn[standard]==0.54.0",
-    "lancedb==0.41.0",   # Collections: embedded vector store
+    "uvicorn[standard]==0.55.0",
+    "lancedb==0.42.1",   # Collections: embedded vector store
     "pyarrow==26.0.1",   # LanceDB's table format
     "pypdf==6.21.4",     # Collections: PDF text (BSD licence; PyMuPDF is AGPL)
     "numpy==2.5.5",      # Gallery: word statistics, topic groups and the map (also a dependency of lancedb; pinned because Gallery imports it itself)
