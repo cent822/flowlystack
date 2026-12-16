@@ -4,6 +4,8 @@ import { formDialog } from "../dialog.js";
 import { toast } from "../toast.js";
 import { ICONS } from "../palette.js";
 import { matches, hotkey, label as keyLabel } from "../hotkeys.js";
+import { setTail } from "../crumbs.js";
+import { collectionTail } from "../crumbtrail.js";
 import { api, esc, ic, I, json, plural, splitTags, removeCollection } from "./common.js";
 import { mountDocuments, unmountDocuments } from "./documents.js";
 import { mountChat, unmountChat, resetChat, toggleSources } from "./chat.js";
@@ -36,12 +38,13 @@ export async function showCollection(box, id, tab) {
 
 function draw() {
   const c = S.c, box = S.box;
+  setTail("collections", collectionTail(c));   // an open document adds its own name (viewer.js)
   document.getElementById("panel").scrollTo(0, 0);
   box.innerHTML = `
     <header class="co-top">
       <div class="co-toprow">
         <a class="btn btn-sm btn-glow btn-glow-md set-back" href="#/collections" id="co-back" data-backhome aria-label="Back to collections">${ic(I.back)}<span>Back</span><kbd class="kbd" data-hk="back">${keyLabel(hotkey("back"))}</kbd></a>
-        <div class="co-crumb"><span class="muted">collections /</span><h1 class="co-name" id="co-name">${esc(c.name)}</h1></div>
+        <h1 class="co-name" id="co-name">${esc(c.name)}</h1>
         ${S.tab === "chat" ? `<button type="button" class="btn btn-sm btn-glow btn-glow-md co-srcbtn" id="co-srcbtn" aria-pressed="false" aria-label="Show or hide Sources" title="Sources (${esc(keyLabel(hotkey("cosources")))})">${ic(`<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/>`, 18)}<span class="co-srccount" hidden></span></button>` : ""}
         ${c.builtin ? "" : `<button type="button" class="btn btn-sm btn-glow btn-glow-md btn-glow-icon" id="co-gear" aria-label="Collection settings" title="Collection settings">${ICONS.setup}</button>`}
       </div>
@@ -79,15 +82,15 @@ async function settings() {
   if (!v) return;
   try {
     S.c = { ...c, ...(await api("collections/" + c.id, json("PATCH", v))) };
-    $("#co-name").textContent = S.c.name;
+    $("#co-name").textContent = S.c.name; setTail("collections", collectionTail(S.c));
     toast({ message: "Saved.", ms: 2500 });
   } catch (e) { toast({ message: "Could not save: " + e.message, ms: 4000 }); }
 }
 
 // ⌘K entries and the Documents key (rebindable, Settings > Keyboard > Collections).
 export const collectionCommands = () => (S.id ? [
-  { label: "New chat", where: "Collection", keywords: "conversation ask question start fresh", icon: ICONS.plus, run: () => { resetChat(S.id); if (!location.hash.includes("/chat")) location.hash = `#/collections/${S.id}/chat`; } },
-  { label: "Open Documents", where: "Collection", keywords: "files upload add documents tab", icon: ICONS.find, run: () => { location.hash = `#/collections/${S.id}/documents`; } }] : []);
+  { label: "New chat", where: "Collection", keywords: "conversation ask question start fresh", icon: ICONS.plus, to: location.hash.includes("/chat") ? "" : `#/collections/${S.id}/chat`, run: () => { resetChat(S.id); if (!location.hash.includes("/chat")) location.hash = `#/collections/${S.id}/chat`; } },
+  { label: "Open Documents", where: "Collection", keywords: "files upload add documents tab", icon: ICONS.find, to: `#/collections/${S.id}/documents` }] : []);
 addEventListener("keydown", (e) => {
   if (!S.id || e.defaultPrevented || document.querySelector("dialog[open]") || !matches(e, "codocs")) return;
   e.preventDefault();

@@ -4,6 +4,8 @@
 // where Back goes, and optionally `extras` (more fields for the head and the cards, see below). Plain DOM, no framework.
 import { api, relTime as rel } from "./api.js";
 import { confirmDialog } from "./dialog.js";
+import { onLeave } from "./leave.js";
+import { setTail } from "./crumbs.js";
 import { toast } from "./toast.js";
 import { formDialog } from "./dialog.js";
 import { hotkey, label as keyLabel } from "./hotkeys.js";
@@ -53,13 +55,6 @@ document.addEventListener("keydown", (e) => {
   if (e.key !== "Escape") return;
   document.querySelectorAll(DROPDOWNS).forEach((d) => { d.open = false; d.querySelector("summary")?.focus(); });
 });
-
-// The last breadcrumb is the prompt's title; the router rebuilds the crumbs on every page change, so this only adds a tail.
-export function setCrumb(text) {
-  const c = document.querySelector("#crumbs");
-  c.querySelectorAll(".tail").forEach((n) => n.remove());
-  c.insertAdjacentHTML("beforeend", `<span class="sep tail">/</span><span class="cur tail">${esc(text.length > 48 ? text.slice(0, 48) + "…" : text)}</span>`);
-}
 
 // ---- export: the file is built in the browser; the browser's own Save dialog lets the user pick the folder and rename it
 const EXPORTS = {
@@ -155,6 +150,9 @@ export function createEditor(cfg) {
     buildDetail();
   }
 
+  const crumb = () => { if (!root().hidden) setTail(cfg.base, [{ label: D.d.title }]); };   // the breadcrumb ends with the prompt's title (cfg.base is also the page's route)
+  onLeave({ dirty: () => root().offsetParent !== null && dirty() });   // a sidebar link, the breadcrumb or the palette asks the same question as Back
+
   async function goBack() {
     if (dirty() && !await confirmDialog({ title: "Unsaved changes", message: "Discard your unsaved changes?", confirmLabel: "Discard", danger: true })) return;
     window.onbeforeunload = null;
@@ -219,7 +217,7 @@ export function createEditor(cfg) {
     };
     $("#pr-title").addEventListener("input", (e) => { D.titleDirty = e.target.value.trim() !== D.d.title; });
     x?.wire?.(root());
-    setCrumb(d.title);
+    crumb();
     window.onbeforeunload = () => (dirty() ? "" : undefined);
     renderMode();
   }
@@ -404,7 +402,7 @@ export function createEditor(cfg) {
       if (Object.keys(patch).length) await send("PATCH", url(), patch);
       const fresh = await api(url());
       D.d = fresh; D.titleDirty = false; D.note = fresh.meta.note;
-      $("#pr-title").value = fresh.title; setCrumb(fresh.title);
+      $("#pr-title").value = fresh.title; crumb();
       if (textChanged) setMsg("");
       renderToolbar(); renderBody();
       status(textChanged ? `Saved · version ${fresh.revisions[0]?.short ?? ""}` : "Saved");

@@ -1,4 +1,6 @@
 // Hash router: #/dashboard, #/prompts, #/prompts/<id>. Sidebar, header and footer stay put; only the page swaps.
+import { setPage } from "./crumbs.js";
+
 const DEFAULT = "dashboard";
 const pages = [...document.querySelectorAll("[data-page]")];
 const links = [...document.querySelectorAll("#nav [data-route]")];
@@ -8,11 +10,6 @@ export const current = () => {
   return pages.some((p) => p.dataset.page === r) ? r : DEFAULT;
 };
 
-function crumbs(group, label) {
-  document.getElementById("crumbs").innerHTML =
-    `<span class="grp">${group}</span><span class="sep">/</span><span class="cur">${label}</span>`;
-}
-
 export function startRouter(onChange) {
   const show = () => {
     const r = current();
@@ -21,10 +18,10 @@ export function startRouter(onChange) {
     links.forEach((a) => {
       const on = a.dataset.route === r;
       a.classList.toggle("on", on);
-      if (on) { a.setAttribute("aria-current", "page"); crumbs(a.closest(".nav-group").dataset.group, a.querySelector(".nav-label").textContent); } else a.removeAttribute("aria-current");
+      if (on) { a.setAttribute("aria-current", "page"); setPage(r, a.closest(".nav-group").dataset.group, a.querySelector(".nav-label").textContent); } else a.removeAttribute("aria-current");
     });
     const page = pages.find((p) => p.dataset.page === r);   // a page without a sidebar link (Settings) names its own breadcrumb
-    if (page?.dataset.crumbLabel) crumbs(page.dataset.crumbGroup, page.dataset.crumbLabel);
+    if (page?.dataset.crumbLabel) setPage(r, page.dataset.crumbGroup, page.dataset.crumbLabel);
     document.getElementById("panel").scrollTo(0, 0);
     onChange(r);
   };

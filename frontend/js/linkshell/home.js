@@ -147,15 +147,15 @@ async function star(p) {
 }
 // ---------- page ----------
 registerCommands(() => [
-  { label: "New Linkshell project", where: "Linkshell", keywords: "new create plan canvas project", icon: ICONS.plus, run: () => { location.hash = "#/linkshell"; setTimeout(newProject, 80); } },
+  { label: "New Linkshell project", where: "Linkshell", keywords: "new create plan canvas project", icon: ICONS.plus, to: "#/linkshell", run: () => { location.hash = "#/linkshell"; setTimeout(newProject, 80); } },
   ...(current ? [
-    ...[["canvas", "Go to Canvas", ""], ["follow", "Go to Follow", "/follow"], ["outline", "Go to Outline", "/outline"]].filter(([v]) => v !== view()).map(([, label, path]) => ({ label, where: "Linkshell", keywords: "follow outline list steps walk canvas view", icon: ICONS.find, run: () => { location.hash = "#/linkshell/" + current + path; } })),
+    ...[["canvas", "Go to Canvas", ""], ["follow", "Go to Follow", "/follow"], ["outline", "Go to Outline", "/outline"]].filter(([v]) => v !== view()).map(([, label, path]) => ({ label, where: "Linkshell", keywords: "follow outline list steps walk canvas view", icon: ICONS.find, to: "#/linkshell/" + current + path })),
     { label: "Add prompt block", where: "Linkshell canvas", keywords: "new step block canvas", icon: ICONS.plus, run: canvasActions.addPrompt },
     { label: "Fit canvas to screen", where: "Linkshell canvas", keywords: "zoom fit view", icon: ICONS.find, run: canvasActions.fit },
     { label: "Tidy up canvas", where: "Linkshell canvas", keywords: "arrange layout organise align", icon: ICONS.find, run: canvasActions.tidy },
     { label: "Project settings", where: "Linkshell canvas", keywords: "properties metadata default agent rename project", icon: ICONS.find, run: canvasActions.settings },
   ] : []),
-  ...items.map((p) => ({ label: p.name, where: "Linkshell project", keywords: "open canvas plan " + p.tags.join(" "), icon: ICONS.find, run: () => { location.hash = "#/linkshell/" + p.id; } })),
+  ...items.map((p) => ({ label: p.name, where: "Linkshell project", keywords: "open canvas plan " + p.tags.join(" "), icon: ICONS.find, to: "#/linkshell/" + p.id })),
 ]);
 function build(page) {
   page.innerHTML = `

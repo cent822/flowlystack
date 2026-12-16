@@ -22,7 +22,7 @@ export const isOpen = () => lsGet(KEY_OPEN) === "1";
 export const sideHtml = () => `<div class="as" id="as"></div>`;
 
 registerCommands(() => [
-  { label: "Ask the assistant", where: "Prompt Studio", keywords: "assistant ai model ollama chat improve refine", icon: ICONS.agent, run: () => {
+  { label: "Ask the assistant", where: "Prompt Studio", keywords: "assistant ai model ollama chat improve refine", icon: ICONS.agent, to: /^#\/studio\/ps-/.test(location.hash) ? "" : "#/studio", run: () => {
     if (A && /^#\/studio\/ps-/.test(location.hash)) { setOpen(true); q("#as-input")?.focus(); } else location.hash = "#/studio";
   } },
 ]);

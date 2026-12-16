@@ -118,11 +118,11 @@ async function star(c) {
 
 // ---------- page ----------
 registerCommands(() => [
-  { label: "New collection", where: "Collections", keywords: "knowledge create documents rag", icon: ICONS.plus, run: () => { location.hash = "#/collections"; setTimeout(newCollection, 80); } },
-  { label: "Set up the embedding model", where: "Collections", keywords: "knowledge embedding model ollama pull index", icon: ICONS.setup, run: () => { location.hash = "#/settings/knowledge"; } },
+  { label: "New collection", where: "Collections", keywords: "knowledge create documents rag", icon: ICONS.plus, to: "#/collections", run: () => { location.hash = "#/collections"; setTimeout(newCollection, 80); } },
+  { label: "Set up the embedding model", where: "Collections", keywords: "knowledge embedding model ollama pull index", icon: ICONS.setup, to: "#/settings/knowledge" },
   ...collectionCommands(),
-  ...items.filter((c) => !c.builtin).map((c) => ({ label: c.name, where: "Collection", keywords: "open knowledge documents " + (c.tags || []).join(" "), icon: ICONS.find, run: () => { location.hash = "#/collections/" + c.id; } })),
-  ...(items.some((c) => c.builtin) ? [{ label: items.find((c) => c.builtin).name, where: "Collection", keywords: "open knowledge library studio prompts", icon: ICONS.find, run: () => { location.hash = "#/collections/prompts"; } }] : []),
+  ...items.filter((c) => !c.builtin).map((c) => ({ label: c.name, where: "Collection", keywords: "open knowledge documents " + (c.tags || []).join(" "), icon: ICONS.find, to: "#/collections/" + c.id })),
+  ...(items.some((c) => c.builtin) ? [{ label: items.find((c) => c.builtin).name, where: "Collection", keywords: "open knowledge library studio prompts", icon: ICONS.find, to: "#/collections/prompts" }] : []),
 ]);
 
 function build(page) {

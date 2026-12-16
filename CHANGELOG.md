@@ -2,6 +2,20 @@
 
 What changed in each release, newest first. The app shows this page under **What's new**.
 
+## [0.2.3] - 2026-12-16
+The path at the top of every page is now clickable, and the app asks before it drops unsaved edits. Update with the steps in [Updating and backup](docs/updating-and-backup.md).
+
+### New
+- **Clickable path (breadcrumb).** In a path such as **Workspace / Prompt Studio / My prompt**, the first part opens a menu of its pages, and the feature's name takes you to its main page with your last filters. A collection or Linkshell project in the middle of the path opens it. **⌘ + click** opens a page in a new tab. See [Settings and keyboard shortcuts](docs/settings-and-shortcuts.md).
+
+### Improved
+- **The path names what you have open** in Collections, Linkshell, the Gallery and Settings too, not only in the Library and Studio.
+
+### Fixed
+- **Unsaved edits are no longer lost without a question.** If you edited a prompt or a setting and then clicked the sidebar or chose a page with ⌘K, the edit was dropped. The app now asks first. The browser's own Back button still can't ask, so save before you use it.
+- **Back on a prompt always goes to the list.** If you had visited another feature in between, it could return you there instead.
+- **Linkshell:** after you chose to discard a block's text, the browser could still warn about unsaved changes when you closed the tab.
+
 ## [0.2.2] - 2026-12-03
 A Studio prompt's note, pictures and link now open in one window, and a new key takes you back to a feature's main page. Update with the steps in [Updating and backup](docs/updating-and-backup.md).
 

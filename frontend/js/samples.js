@@ -3,6 +3,7 @@
 // Samples are added only when the user presses a button AFTER a dialog has said what will be created; nothing here calls a model.
 import { api } from "./api.js";
 import { confirmDialog } from "./dialog.js";
+import { go } from "./leave.js";
 import { toast } from "./toast.js";
 import { registerCommands } from "./palette.js";
 import { esc } from "./editor.js";
@@ -37,7 +38,7 @@ export async function addSamples() {
   try {
     const r = await api("samples/add", { method: "POST" });
     S = r;
-    toast({ message: r.added ? "Sample content added." : "Sample content is already there.", action: "Open Studio", onAction: () => { location.hash = "#/studio"; } });
+    toast({ message: r.added ? "Sample content added." : "Sample content is already there.", action: "Open Studio", onAction: () => go("#/studio") });
   } catch (e) { toast({ message: `Could not add the samples: ${e.message}` }); }
   await refresh();
 }
@@ -52,7 +53,7 @@ export async function removeSamples() {
   try {
     const r = await api("samples/remove", { method: "POST" });
     const n = r.removed.studio + r.removed.linkshell + r.removed.collections;
-    toast({ message: n ? `Moved to the Trash: ${plural(r.removed.studio, "prompt")}, ${plural(r.removed.linkshell, "project")}, ${plural(r.removed.collections, "collection")}.${r.kept ? ` Kept ${r.kept} you changed.` : ""}` : "No sample content to remove.", action: n ? "Open Trash" : undefined, onAction: () => { location.hash = "#/trash"; } });
+    toast({ message: n ? `Moved to the Trash: ${plural(r.removed.studio, "prompt")}, ${plural(r.removed.linkshell, "project")}, ${plural(r.removed.collections, "collection")}.${r.kept ? ` Kept ${r.kept} you changed.` : ""}` : "No sample content to remove.", action: n ? "Open Trash" : undefined, onAction: () => go("#/trash") });
   } catch (e) { toast({ message: `Could not remove the samples: ${e.message}` }); }
   await refresh();
 }

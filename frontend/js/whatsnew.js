@@ -10,8 +10,8 @@ export const inline = (t) => esc(t).replace(/\*\*(.+?)\*\*/g, "<strong>$1</stron
   .replace(/\[([^\]]+)\]\((https:\/\/[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>').replace(/\[([^\]]+)\]\([^)]*\)/g, "$1");
 
 registerCommands(() => [
-  { label: "What's new", where: "Account", keywords: "release notes changelog version updates news", icon: ICONS.setup, run: () => { location.hash = "#/whatsnew"; } },
-  { label: "About FlowlyStack", where: "Settings", keywords: "version about credits licence", icon: ICONS.setup, run: () => { location.hash = "#/settings/about"; } },
+  { label: "What's new", where: "Account", keywords: "release notes changelog version updates news", icon: ICONS.setup, to: "#/whatsnew" },
+  { label: "About FlowlyStack", where: "Settings", keywords: "version about credits licence", icon: ICONS.setup, to: "#/settings/about" },
 ]);
 
 export async function showWhatsNew() {

@@ -97,10 +97,21 @@ html[data-route]:not([data-route="dashboard"]) #page-dashboard { display: none; 
 .icon-btn { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border: 1px solid transparent; border-radius: var(--radius-md); background: transparent; color: var(--text-secondary); cursor: pointer; transition: background var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease); }
 .icon-btn[hidden] { display: none; }
 .icon-btn:hover { background: color-mix(in srgb, var(--edge) 12%, transparent); border-color: var(--edge-soft); color: var(--text-primary); }
-.crumbs { display: flex; align-items: center; gap: var(--spacing-sm); font: 400 var(--fs-label) var(--font-display); color: var(--text-muted); white-space: nowrap; overflow: hidden; }
-.crumbs .sep { opacity: 0.6; }
-.crumbs .cur { color: var(--text-primary); }
-@media (max-width: 480px) { .crumbs .grp, .crumbs .sep { display: none; } }
+/* Breadcrumb (js/crumbs.js): every part but the last is a link; the group opens a menu of its pages. Long names shorten: the open item first, the feature never. */
+.crumbs { display: flex; align-items: center; gap: var(--spacing-xs); min-width: 0; font: 400 var(--fs-label) var(--font-display); color: var(--text-muted); white-space: nowrap; }
+.crumbs .sep { flex: none; opacity: 0.6; }
+.crumbs .cur { color: var(--text-primary); padding: 0 var(--spacing-xs); }
+.crumbs .cur, .crumbs a.crumb { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.crumbs .crumb { padding: 2px var(--spacing-xs); border-radius: var(--radius-xs); color: var(--text-muted); text-decoration: none; cursor: pointer; transition: color var(--dur-fast) var(--ease), background var(--dur-fast) var(--ease); }
+.crumbs .crumb:is(:hover, :focus-visible), .crumbs .crumb-menu[open] .crumb { color: var(--text-primary); background: color-mix(in srgb, var(--edge) 12%, transparent); }
+.crumbs .grp, .crumbs .feat { flex: none; }
+.crumb-menu summary { display: flex; align-items: center; gap: 2px; }
+.crumb-menu summary svg { opacity: 0.6; transition: transform var(--dur-fast) var(--ease); }
+.crumb-menu[open] summary svg { transform: rotate(180deg); }
+.crumb-menu .pr-morepanel { left: 0; right: auto; }
+.crumb-menu .pr-menuitem svg { flex: none; color: var(--text-muted); }
+.crumb-menu .pr-menuitem[aria-current], .crumb-menu .pr-menuitem[aria-current] svg { color: var(--link); }
+@media (max-width: 480px) { .crumbs .grp, .crumbs .grp + .sep { display: none; } }
 
 /* Auto-hide sidebar: it rests as the icon strip (`.collapsed`, 68px). Pointer or keyboard focus on the strip adds `.peek` (main.js), which opens the
    full sidebar as an overlay: the negative right margin keeps its footprint in the layout at 68px, so the page never shifts or redraws.
@@ -955,8 +966,6 @@ a.pr-menuitem { text-decoration: none; }
 .lk-top .icon-btn svg { width: 14px; height: 14px; }
 .lk-top .tag { padding: 0 var(--spacing-xs); }
 .lk-name { flex: 1; min-width: 0; }
-.lk-crumb { font: 400 var(--fs-caption) var(--font-code); color: var(--text-muted); }
-.lk-crumb span { color: var(--text-secondary); }
 .lk-h { font: 500 var(--fs-lead) var(--font-display); color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .lk-meta { font: 400 var(--fs-caption) var(--font-code); color: var(--text-muted); }
 .lk-bordered { border-color: var(--hairline-strong); }
@@ -1289,8 +1298,7 @@ a.pr-menuitem { text-decoration: none; }
 .co-toprow { display: flex; align-items: center; flex-wrap: wrap; gap: var(--spacing-sm) var(--spacing-md); }
 .co-subbar { display: flex; align-items: flex-end; justify-content: space-between; flex-wrap: wrap; gap: var(--spacing-sm) var(--spacing-lg); }
 .co-top .set-back { display: inline-flex; align-items: center; gap: var(--spacing-xs); text-decoration: none; }
-.co-crumb { display: flex; align-items: baseline; gap: var(--spacing-sm); min-width: 0; flex: 1; }
-.co-name { margin: 0; font: 400 var(--fs-title-md)/1.25 var(--font-display); color: var(--text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.co-name { flex: 1; min-width: 0; margin: 0; font: 400 var(--fs-title-md)/1.25 var(--font-display); color: var(--text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .co-meta { padding-bottom: var(--spacing-xs); }
 .co-tabs { display: flex; gap: var(--spacing-xs); }
 .co-tab { background: none; border: 0; border-bottom: 2px solid transparent; padding: var(--spacing-xs) var(--spacing-md); font: 400 var(--fs-label) var(--font-code); letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted); cursor: pointer; }
@@ -1416,7 +1424,7 @@ a.pr-menuitem { text-decoration: none; }
 .co-composer, .co-box { min-width: 0; }
 .co-model { min-width: 0; flex: 0 1 auto; text-overflow: ellipsis; }
 @media (max-width: 719px) { .co-box .co-ask { min-height: 60px; } .co-scopeinfo { display: none; } .co-model { max-width: 130px; } .co-cfoot .kbd { display: none; } }   /* the composer is sticky: keep it small on a phone */
-.co-crumb { flex: 1 1 160px; }
+.co-name { flex: 1 1 160px; }
 .co-subbar { min-width: 0; }
 .co-meta { min-width: 0; overflow-wrap: anywhere; }
 .co-top { grid-template-columns: minmax(0, 1fr); }

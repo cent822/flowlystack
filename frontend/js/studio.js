@@ -4,11 +4,13 @@
 import { takeDraft } from "./handoff.js";
 import { api, relTime as rel } from "./api.js";
 import { confirmDialog } from "./dialog.js";
+import { onLeave } from "./leave.js";
+import { setTail } from "./crumbs.js";
 import { toast } from "./toast.js";
 import { listNav } from "./listnav.js";
 import { refreshTrashCount } from "./trash.js";
 import { ICONS, registerCommands } from "./palette.js";
-import { esc, send, hl, copy, stamp, parseTags, setCrumb, COPY_ICONS, TRASH, CHEV_L, CHEV_R, createEditor } from "./editor.js";
+import { esc, send, hl, copy, stamp, parseTags, COPY_ICONS, TRASH, CHEV_L, CHEV_R, createEditor } from "./editor.js";
 import * as assistant from "./assistant.js";
 import { formDialog } from "./dialog.js";
 import { hotkey, matches, isMac, label as keyLabel } from "./hotkeys.js";
@@ -20,15 +22,15 @@ const chip = (s) => `<span class="st-status ${esc(s)}">${esc(STATUS[s] || s)}</s
 
 // ⌘K actions; the page itself is listed automatically from its sidebar link.
 registerCommands(() => [
-  { label: "New prompt", where: "Prompt Studio", keywords: "create write add studio", icon: ICONS.plus, run: () => { location.hash = "#/studio/new"; } },
-  { label: "Find a Studio prompt", where: "Prompt Studio", keywords: "search studio reusable", icon: ICONS.find, run: () => {
+  { label: "New prompt", where: "Prompt Studio", keywords: "create write add studio", icon: ICONS.plus, to: "#/studio/new" },
+  { label: "Find a Studio prompt", where: "Prompt Studio", keywords: "search studio reusable", icon: ICONS.find, to: /^#\/studio(\?|$)/.test(location.hash) ? "" : "#/studio", run: () => {
     if (!/^#\/studio(\?|$)/.test(location.hash)) location.hash = "#/studio";
     setTimeout(() => { const i = $("#st-q"); i?.focus(); i?.select(); }, 80);   // after the palette closes and the page has switched
   } },
 ]);
 
 // ======================================================================= routing
-const view = { ready: false, fromList: false };
+const view = { ready: false, fromList: false, opening: false };   // opening: a prompt was just clicked in the list, so the browser's Back returns to it
 
 function parseHash() {
   const [path, query = ""] = location.hash.replace(/^#\//, "").split("?");
@@ -41,6 +43,7 @@ const showOnly = (name) => ["list", "new", "detail"].forEach((n) => { $(`#st-${n
 export function showStudio() {
   if (!view.ready) { view.ready = true; wireList(); }
   const { id, params } = parseHash();
+  view.fromList = view.opening; view.opening = false;   // reached any other way (a link, the palette), Back opens the list instead of the page before
   if (id === "new") { showNew(); return; }
   if (id) { showDetail(id); return; }
   showOnly("list");
@@ -280,9 +283,9 @@ function wireList() {
     L.page = +b.dataset.page; syncUrl(); loadList().catch(() => {});
     $("#panel").scrollTo({ top: 0 });
   });
-  $("#st-new").addEventListener("click", () => { view.fromList = true; syncUrl(); });
+  $("#st-new").addEventListener("click", (e) => { view.opening = !e.metaKey && !e.ctrlKey && !e.shiftKey; syncUrl(); });
   $("#st-list").addEventListener("click", async (e) => {
-    if (e.target.closest("[data-open]")) { view.fromList = true; syncUrl(); stash(); return; }
+    if (e.target.closest("[data-open]")) { view.opening = !e.metaKey && !e.ctrlKey && !e.shiftKey; syncUrl(); stash(); return; }
     const cp = e.target.closest("[data-copy]");
     if (cp) { copy(cp, L.items.find((o) => o.id === cp.dataset.copy).text); return; }   // the text came with the list, so the copy happens inside the click (plain http too)
     const fav = e.target.closest("[data-star]");   // the star on a card's corner: a favourite without opening the prompt
@@ -384,6 +387,8 @@ function wireList() {
 
 // ======================================================================= new prompt
 // An unsaved editor: nothing is written until the first Save, which creates the prompt (as version "Created") and opens it.
+let newDirty = () => false;
+onLeave({ dirty: () => $("#st-new-view").offsetParent !== null && newDirty() });
 function showNew() {
   showOnly("new");
   const box = $("#st-new-view");
@@ -404,7 +409,7 @@ function showNew() {
       </div>
     </section>
     <div class="pr-savebar"><span class="pr-status muted" id="sn-status" role="status"></span><button type="button" class="btn btn-sm btn-glow btn-glow-md" id="sn-save" title="Save (${keyLabel(hotkey("save"))})">Save<kbd class="kbd" data-hk="save">${keyLabel(hotkey("save"))}</kbd></button></div>`;
-  setCrumb("New prompt");
+  setTail("studio", [{ label: "New prompt" }]);
   const handed = takeDraft("new");   // "Use as prompt" in a Collections chat
   if (handed) { $("#sn-text").value = handed.text; $("#sn-title").value = handed.title || ""; $("#sn-status").textContent = `Loaded from ${handed.from}. Review it, then press Save.`; }
   let saving = false;
@@ -422,6 +427,7 @@ function showNew() {
       const d = await send("POST", "studio", { text: $("#sn-text").value, title: $("#sn-title").value.trim(), tags: parseTags($("#sn-tags").value) });
       window.onbeforeunload = null;
       toast({ message: "Prompt created." });
+      view.opening = view.fromList;
       location.replace("#/studio/" + encodeURIComponent(d.id));   // replace: Back must not return to the empty form
     } catch (e) {
       status(`Could not save: ${e.message}`);
@@ -436,6 +442,7 @@ function showNew() {
     backToList();
   };
   window.onbeforeunload = () => (dirty() ? "" : undefined);
+  newDirty = dirty;
   count();
   $("#sn-title").focus();
 }
@@ -582,8 +589,8 @@ addEventListener("keydown", (e) => {
   if (act === "save") editor.save(); else OPEN[act]();
 });
 registerCommands(() => [
-  { label: "Notes & pictures", where: "Prompt Studio", keywords: "note notes pictures images picture link reference cover photo", icon: ICONS.find, run: () => (onDetail() ? setTimeout(openNotes, 80) : (location.hash = "#/studio")) },
-  { label: "Edit prompt properties", where: "Prompt Studio", keywords: "properties metadata purpose target use when example documentation note details header", icon: ICONS.find, run: () => (onDetail() ? setTimeout(openProps, 80) : (location.hash = "#/studio")) },
+  { label: "Notes & pictures", where: "Prompt Studio", keywords: "note notes pictures images picture link reference cover photo", icon: ICONS.find, to: onDetail() ? "" : "#/studio", run: () => (onDetail() ? setTimeout(openNotes, 80) : (location.hash = "#/studio")) },
+  { label: "Edit prompt properties", where: "Prompt Studio", keywords: "properties metadata purpose target use when example documentation note details header", icon: ICONS.find, to: onDetail() ? "" : "#/studio", run: () => (onDetail() ? setTimeout(openProps, 80) : (location.hash = "#/studio")) },
 ]);
 
 // A Final prompt is meant to be settled: when its text is being edited while the status still says Final, offer Refined.

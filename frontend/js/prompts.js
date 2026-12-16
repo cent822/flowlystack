@@ -5,6 +5,7 @@ import { takeDraft } from "./handoff.js";
 import { api, relTime as rel } from "./api.js";
 import { confirmDialog, formDialog } from "./dialog.js";
 import { matches, hotkey, label as keyLabel } from "./hotkeys.js";
+import { go } from "./leave.js";
 import { toast } from "./toast.js";
 import { listNav } from "./listnav.js";
 import { refreshTrashCount } from "./trash.js";
@@ -14,11 +15,11 @@ import { esc, send, hl, copy, stamp, COPY_ICONS, TRASH, CHEV_L, CHEV_R, createEd
 const $ = (s) => document.querySelector(s);
 
 registerCommands(() => [
-  { label: "Capture setup", where: "Prompt Library", keywords: "hook import sync codex open webui capture", icon: ICONS.setup, run: () => { location.hash = "#/prompts?setup=1"; } },
+  { label: "Capture setup", where: "Prompt Library", keywords: "hook import sync codex open webui capture", icon: ICONS.setup, to: "#/prompts?setup=1" },
 ]);
 
 // ======================================================================= routing
-const view = { ready: false, fromList: false };
+const view = { ready: false, fromList: false, opening: false };   // opening: a prompt was just clicked in the list, so the browser's Back returns to it
 
 function parseHash() {
   const [path, query = ""] = location.hash.replace(/^#\//, "").split("?");
@@ -29,6 +30,7 @@ function parseHash() {
 export function showPrompts() {
   if (!view.ready) { view.ready = true; wireList(); }
   const { id, params } = parseHash();
+  view.fromList = view.opening; view.opening = false;   // reached any other way (a link, the palette), Back opens the list instead of the page before
   if (id) { showDetail(id); return; }
   $("#pl-detail-view").hidden = true; $("#pl-list-view").hidden = false;
   window.onbeforeunload = null;
@@ -267,7 +269,7 @@ function wireList() {
     $("#panel").scrollTo({ top: 0 });
   });
   $("#pl-list").addEventListener("click", async (e) => {
-    if (e.target.closest("[data-open]")) { view.fromList = true; syncUrl(); return; }
+    if (e.target.closest("[data-open]")) { view.opening = !e.metaKey && !e.ctrlKey && !e.shiftKey; syncUrl(); return; }
     const del = e.target.closest("[data-del]"); if (!del) return;
     if (!await confirmDialog({ title: "Move to trash", message: "Move this prompt to the trash? You can restore it from Trash.", confirmLabel: "Move to trash", danger: true })) return;
     const id = del.dataset.del;
@@ -337,7 +339,7 @@ async function saveToStudio(d) {
     const have = await api("studio?page_size=1&derived_from=" + encodeURIComponent(d.id));
     if (have.matched && !await confirmDialog({ title: "Already in Prompt Studio", message: `This prompt was already saved there as “${have.items[0].title}”. Save another copy?`, confirmLabel: "Save another copy" })) return;
     const made = await send("POST", "studio", { from_library: d.id });
-    toast({ message: "Saved to Prompt Studio.", action: "Open in Studio", ms: 10000, onAction: () => { location.hash = "#/studio/" + encodeURIComponent(made.id); } });
+    toast({ message: "Saved to Prompt Studio.", action: "Open in Studio", ms: 10000, onAction: () => go("#/studio/" + encodeURIComponent(made.id)) });
   } catch (e) {
     toast({ message: "Could not save to Prompt Studio." });
   }

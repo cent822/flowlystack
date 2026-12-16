@@ -1,7 +1,10 @@
 // Command palette (⌘K / Ctrl+K): jump to a page or run an action by typing its name. Not a content search (the Prompt
 // Library has its own). Pages come from the sidebar links, so a new page shows up as soon as it has a nav item; any module
-// adds more with registerCommands(() => [{ label, where, keywords, icon, run }]). Providers run each time it opens, so
+// adds more with registerCommands(() => [{ label, where, keywords, icon, run, to }]). `to` is the page the command goes to: an unsaved edit is asked about
+// first (leave.js), and without `run` the palette just goes there; a command that stays on the page has no `to`. Providers run each time it opens, so
 // labels can follow the app's state ("Collapse sidebar" / "Expand sidebar").
+import { mayLeave } from "./leave.js";
+
 const esc = (t) => String(t ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const svg = (d) => `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 
@@ -21,7 +24,7 @@ export const registerCommands = (fn) => providers.push(fn);
 function pages() {   // one entry per sidebar link, with its own icon; data-keywords adds aliases
   return [...document.querySelectorAll("#nav .nav-item")].map((a) => ({
     label: a.querySelector(".nav-label").textContent.trim(), kind: "Page", where: a.closest(".nav-group").dataset.group,
-    keywords: a.dataset.keywords || "", icon: a.querySelector("svg").outerHTML, run: () => { location.hash = a.getAttribute("href"); },
+    keywords: a.dataset.keywords || "", icon: a.querySelector("svg").outerHTML, to: a.getAttribute("href"),
   }));
 }
 
@@ -61,11 +64,11 @@ function update() {
   render();
 }
 
-function choose(i) {
+async function choose(i) {
   const c = shown[i];
   if (!c) return;
   dlg.close();
-  c.run();
+  if (!c.to || await mayLeave(c.to)) { if (c.run) c.run(); else location.hash = c.to; }
   document.dispatchEvent(new CustomEvent("palette:chosen"));   // the sidebar closes its hover overlay (main.js, "sidebar: auto-hide")
 }
 

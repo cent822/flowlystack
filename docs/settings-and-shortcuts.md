@@ -94,6 +94,17 @@ Open **Settings > Keyboard**, press the button that shows a shortcut, then press
 - **← and →** move between the Gallery slides.
 - **Linkshell canvas keys** (such as Delete for a selected block or link, and Enter to open a block's panel) are fixed and can't be changed.
 
+## The path at the top of the page
+
+The path in the top bar (for example **Workspace / Prompt Studio / My prompt**) is clickable:
+
+- The **first part** (Workspace, Knowledge, Account) opens a menu of its pages.
+- The **feature's name** goes to its main page, like ⌘⇧B.
+- A **collection** or **Linkshell project** in the middle of the path opens it.
+- **⌘ + click** opens the page in a new tab.
+
+If you have unsaved edits, FlowlyStack asks before a link, the sidebar or the command palette takes you away. The browser's own Back button can't ask, so save first when you use it. Text you typed in a Linkshell block is kept while you visit other features, so FlowlyStack asks only when you leave for the project list or another project.
+
 ## The command palette
 
 Press **⌘K** from anywhere. Type to find a page (Dashboard, Library, Studio, Linkshell, Collections, Gallery, Lattice, Trash, Settings) or an action ("New prompt", "Add sample content" and others) and press Enter. It searches the names of pages and actions, not the content of your prompts. For that, use the search box on each page.

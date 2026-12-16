@@ -4,6 +4,8 @@
 // A section is one entry in SECTIONS (`backend` names the settings section it saves to when that differs from its id), so adding one later means adding an object. Plain DOM, no framework.
 import { api, relTime } from "./api.js";
 import { confirmDialog, formDialog } from "./dialog.js";
+import { onLeave } from "./leave.js";
+import { setTail } from "./crumbs.js";
 import { toast } from "./toast.js";
 import { ICONS, registerCommands } from "./palette.js";
 import { esc, send, copy, COPY_ICONS, CHEV_L } from "./editor.js";
@@ -121,12 +123,12 @@ addEventListener("flowlystack-theme", () => {
 
 registerCommands(() => [
   { label: `Switch to ${isDark() ? "day" : "night"} mode`, where: "Settings", keywords: "theme dark light appearance day night", icon: isDark() ? ICONS.theme : ICONS.moon, run: () => setMode(isDark() ? "light" : "dark") },
-  { label: "Settings", where: "Account", keywords: "preferences options configure account", icon: ICONS.setup, run: () => { location.hash = "#/settings"; } },
-  { label: "Studio Assistant settings", where: "Settings", keywords: "assistant model ollama instructions temperature history", icon: ICONS.setup, run: () => { location.hash = "#/settings/assistant"; } },
-  { label: "Knowledge settings", where: "Settings", keywords: "knowledge embedding model collections index passages rag", icon: ICONS.setup, run: () => { location.hash = "#/settings/knowledge"; } },
-  { label: "Keyboard shortcuts", where: "Settings", keywords: "hotkeys keys shortcut keyboard bindings", icon: ICONS.setup, run: () => { location.hash = "#/settings/keyboard"; } },
-  { label: "MCP settings", where: "Settings", keywords: "mcp agent agents token tokens claude code desktop cursor connect tools model context protocol", icon: ICONS.setup, run: () => { location.hash = "#/settings/mcp"; } },
-  { label: "Connection settings", where: "Settings", keywords: "ollama address url server connections lm studio llama.cpp vllm jan localai openai compatible endpoint hugging face runtime", icon: ICONS.setup, run: () => { location.hash = "#/settings/connections"; } },
+  { label: "Settings", where: "Account", keywords: "preferences options configure account", icon: ICONS.setup, to: "#/settings" },
+  { label: "Studio Assistant settings", where: "Settings", keywords: "assistant model ollama instructions temperature history", icon: ICONS.setup, to: "#/settings/assistant" },
+  { label: "Knowledge settings", where: "Settings", keywords: "knowledge embedding model collections index passages rag", icon: ICONS.setup, to: "#/settings/knowledge" },
+  { label: "Keyboard shortcuts", where: "Settings", keywords: "hotkeys keys shortcut keyboard bindings", icon: ICONS.setup, to: "#/settings/keyboard" },
+  { label: "MCP settings", where: "Settings", keywords: "mcp agent agents token tokens claude code desktop cursor connect tools model context protocol", icon: ICONS.setup, to: "#/settings/mcp" },
+  { label: "Connection settings", where: "Settings", keywords: "ollama address url server connections lm studio llama.cpp vllm jan localai openai compatible endpoint hugging face runtime", icon: ICONS.setup, to: "#/settings/connections" },
 ]);
 
 // ======================================================================= page
@@ -176,6 +178,7 @@ const rowHit = (r) => hit(`${r.label} ${r.desc} ${r.tip || ""}`);
 const secHit = (s) => hit(`${s.group} ${s.label}`) || s.rows.some(rowHit);
 
 function renderNav() {
+  setTail("settings", [{ label: byId(S.section).label }]);
   const groups = [...new Set(SECTIONS.map((s) => s.group))];
   const html = groups.map((g) => {
     const items = SECTIONS.filter((s) => s.group === g && secHit(s));
@@ -360,6 +363,8 @@ onBackHome(() => {
   discardOk().then((ok) => { if (ok) location.hash = homeOf(S.prev) || "#/dashboard"; });
   return true;
 });
+
+onLeave({ dirty: () => !page().hidden && dirty() });   // the sidebar, the breadcrumb and the palette ask the same question as Back
 
 async function discardOk() {
   if (!dirty()) return true;

@@ -1,6 +1,9 @@
 // The document viewer (#/collections/<id>/documents/<doc>): the collection's files on the left, one document on the
 // right with Preview and Indexed text. Read-only here; Edit comes in phase 3. Nothing is sent anywhere: the text is read from the stored file.
 import { confirmDialog } from "../dialog.js";
+import { onLeave } from "../leave.js";
+import { setTail } from "../crumbs.js";
+import { documentTail } from "../crumbtrail.js";
 import { toast } from "../toast.js";
 import { api, esc, ic, I, plural, sizeText } from "./common.js";
 
@@ -15,23 +18,20 @@ const STATE = { waiting: "waiting to index", reading: "reading", indexing: "inde
 export const docFromHash = () => decodeURIComponent((location.hash.replace(/^#\/collections\/?/, "").split("?")[0].split("/")[2]) || "");
 export function unmountViewer() {
   S.ticket++; S.box = null; S.edit = false; clearTimeout(S.poll);
-  window.onbeforeunload = null; document.removeEventListener("click", guardLinks, true);
+  window.onbeforeunload = null;
 }
 
 /** Leaving with an unsaved edit asks first (switching file, Cancel, a link inside the app). A reload asks through the browser's own prompt. */
+const question = () => ({ title: "Discard your changes?", message: `The edit to “${S.cur.name}” has not been saved.`, confirmLabel: "Discard", cancelLabel: "Keep editing" });
+const discard = () => { S.edit = false; S.draft = ""; guard(); };
 async function leave() {
   if (!dirty()) return true;
-  const ok = await confirmDialog({ title: "Discard your changes?", message: `The edit to “${S.cur.name}” has not been saved.`, confirmLabel: "Discard", cancelLabel: "Keep editing", danger: true });
-  if (ok) { S.edit = false; S.draft = ""; guard(); }
+  const ok = await confirmDialog({ ...question(), danger: true });
+  if (ok) discard();
   return ok;
 }
+onLeave({ dirty: () => !!S.box && S.box.offsetParent !== null && dirty(), ask: question, discard });   // links inside the app and the palette (leave.js)
 function guard() { window.onbeforeunload = dirty() ? () => "" : null; }
-async function guardLinks(e) {
-  const a = e.target.closest?.('a[href^="#"]');
-  if (!a || !dirty()) return;
-  e.preventDefault(); e.stopPropagation();
-  if (await leave()) location.hash = a.getAttribute("href");
-}
 
 // ---------- a small, safe Markdown renderer ----------
 // Everything is escaped first; only the tags below are ever produced, and a link is kept only when it is http(s). Nothing from the file can become HTML.
@@ -85,7 +85,6 @@ export function markdown(src) {
 // ---------- the page ----------
 export async function mountViewer(box, c, docId) {
   Object.assign(S, { box, c, id: docId, tab: "preview", q: "", cur: null, passages: null, docs: [], edit: false, draft: "", err: "", saving: false });
-  document.addEventListener("click", guardLinks, true);
   const my = ++S.ticket, base = `#/collections/${encodeURIComponent(c.id)}/documents`;
   box.innerHTML = `<div class="co-view">
     <aside class="co-vlist" aria-label="Documents in this collection">
@@ -127,8 +126,9 @@ async function open(id, first) {
   $("#co-vmain").innerHTML = `<p class="muted pr-empty">Loading…</p>`;
   try { S.cur = await api(`collections/docs/${id}/text`); } catch (e) { if (my === S.ticket) $("#co-vmain").innerHTML = `<p class="muted pr-empty">Could not read this document: ${esc(e.message)}</p>`; return; }
   if (my !== S.ticket) return;
-  main();
+  crumb(); main();
 }
+const crumb = () => setTail("collections", documentTail(S.c, S.cur.name));
 
 async function passages() {
   if (S.passages) return S.passages;
@@ -228,7 +228,7 @@ async function save() {
   }
   S.saving = false;
   if (id !== S.id) return;
-  S.cur = r; S.passages = null;
+  S.cur = r; S.passages = null; crumb();
   const row = S.docs.find((x) => x.id === id); if (row) Object.assign(row, { name: r.name, size: r.size, sha256: r.sha256, status: r.status });
   files();
   if (renameErr) { S.nameDraft = newName; S.err = "The text was saved, but the name could not be changed: " + renameErr; main(); return; }

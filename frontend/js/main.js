@@ -284,7 +284,7 @@ registerCommands(() => {
     { label: app.classList.contains("collapsed") ? "Pin sidebar open" : "Unpin sidebar (auto-hide)", keywords: "navigation menu toggle", icon: ICONS.sidebar, run: () => $("#side-toggle").click() },
     ...(on.length < 2 ? [] : on.filter((s) => s.id !== state.source).map((s) => ({
       label: `Show ${shortLabel(s)} on the Dashboard`, where: "Dashboard", keywords: "agent source switch " + s.id, icon: ICONS.agent,
-      run: () => { location.hash = "#/dashboard"; switchSource(s.id); },
+      to: "#/dashboard", run: () => { location.hash = "#/dashboard"; switchSource(s.id); },
     }))),
   ];
 });

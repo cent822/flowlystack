@@ -7,6 +7,9 @@ import { statusOf, orderEdges, attachedBlocks } from "./projects.js";
 import { tidy, runOrder } from "./layout.js";
 import { hotkey, label as keyLabel, matches, onBackHome } from "../hotkeys.js";
 import { confirmDialog } from "../dialog.js";
+import { onLeave } from "../leave.js";
+import { setTail } from "../crumbs.js";
+import { projectTail } from "../crumbtrail.js";
 import { createPanel } from "./panel.js";
 import { createFollow } from "./follow.js";
 import { createOutline } from "./outline.js";
@@ -397,8 +400,10 @@ async function openSettings() {
   toast({ message: "Project settings saved.", ms: 3000 });
 }
 function names() {
-  $("#lk-pname").textContent = PJ.name; $("#lk-slug").textContent = PJ.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  $("#lk-pname").textContent = PJ.name;
+  crumb();
 }
+const crumb = () => proj && setTail("linkshell", projectTail({ id: proj.id, name: PJ.name }, view));   // the project, then Follow or Outline
 function addFrame() {
   const [x, y] = centre();
   mutate(() => S.frames.push({ id: nid("f"), title: "New phase", x: snap(x - 150), y: snap(y - 100), w: 300, h: 200 }));
@@ -563,7 +568,6 @@ function mount(page) {
     <div class="lk-top">
       <button class="icon-btn" type="button" id="lk-back" aria-label="Back">${ic(P.back)}</button>
       <div class="lk-name">
-        <div class="lk-crumb">linkshell / <span id="lk-slug"></span></div>
         <div class="lk-h"><span id="lk-pname"></span> <span class="lk-meta" id="lk-meta"></span></div>
       </div>
       <div class="seg" role="group" aria-label="View"><button type="button" class="on" data-view="canvas">Canvas</button><button type="button" data-view="follow">Follow</button><button type="button" data-view="outline">Outline</button></div>
@@ -716,6 +720,7 @@ function mount(page) {
 export function setView(v) {
   if (!stage) return;
   view = v === "follow" || v === "outline" ? v : "canvas";
+  crumb();
   if (view !== "canvas") panel?.close();
   if (view === "follow") follow.flushNote(); else outline.flush();
   stage.hidden = view !== "canvas"; followEl.hidden = view !== "follow"; outlineEl.hidden = view !== "outline";
@@ -736,6 +741,12 @@ onBackHome(() => {
     location.hash = lastHome;
   })();
   return true;
+});
+// Going to the project list or another project drops the text typed in a block but not saved, so a link there asks first (leave.js). The other
+// pages of the app keep it: the open project stays loaded and the text is there when you come back.
+onLeave({
+  dirty: (to) => !!proj && location.hash.startsWith("#/linkshell/" + proj.id) && panel?.dirty() && /^#\/linkshell(?=[/?]|$)/.test(to) && to.split(/[/?]/)[2] !== proj.id,
+  ask: () => ({ message: "A block has text that is not saved. Leave and discard it?" }),
 });
 export const setHome = (h) => { lastHome = h; };
 let host = null;
@@ -802,6 +813,6 @@ export async function flushSave() {
   if (!dead && saveState === "saving…") autosave();
 }
 /** Leave the canvas: save what is pending and forget the project. */
-export async function unloadProject() { await flushSave(); proj = null; clearTimeout(timer); }
+export async function unloadProject() { await flushSave(); proj = null; clearTimeout(timer); panel?.reset(); }   // reset: discarded block text must not make the browser warn on closing the tab
 addEventListener("beforeunload", (e) => { if (panel?.dirty()) { e.preventDefault(); e.returnValue = ""; } });
 addEventListener("pagehide", () => { if (proj && !dead && JSON.stringify(S) !== savedSig) fetch(`/api/linkshell/${proj.id}/graph`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: body(), keepalive: true }); });

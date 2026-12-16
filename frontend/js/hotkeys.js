@@ -5,6 +5,7 @@
 import { api } from "./api.js";
 import { ICONS, registerCommands } from "./palette.js";
 import { homeOf, atHome } from "./backhome.js";
+import { go } from "./leave.js";
 
 export const DEFAULTS = { save: "mod+s", studioquick: "mod+enter", details: "mod+shift+d", assistant: "mod+shift+a", search: "mod+shift+s", note: "mod+shift+e", new: "mod+alt+n", tags: "mod+alt+t", lsadd: "mod+alt+p", lsref: "mod+alt+r", lsnote: "mod+alt+s", lsframe: "mod+alt+f", lstidy: "mod+alt+l", paneldone: "mod+alt+o", lsdone: "mod+enter", lscopy: "mod+shift+c", cofocus: "mod+alt+k", cosend: "mod+alt+e", conewchat: "mod+alt+h", cosources: "mod+alt+g", codocs: "mod+alt+d", back: "mod+shift+b" };
 export const isMac = /Mac|iPhone|iPad/i.test(navigator.platform || navigator.userAgent);
@@ -72,10 +73,11 @@ addEventListener("keydown", (e) => {
   if (focusTags()) e.preventDefault();
 });
 // One palette entry per area, so each goes to its own page first (if the user is not already there) and then does what the Tags key does.
+const tagsTo = (hash) => (location.hash.startsWith(hash) ? "" : hash);
 const tagsIn = (hash) => () => { const here = location.hash.startsWith(hash); if (!here) location.hash = hash; setTimeout(focusTags, here ? 80 : 300); };
 registerCommands(() => [
-  { label: "Tags", where: "Prompt Library", keywords: "tag tags add edit filter label library", icon: ICONS.find, run: tagsIn("#/prompts") },
-  { label: "Tags", where: "Prompt Studio", keywords: "tag tags add edit filter label studio", icon: ICONS.find, run: tagsIn("#/studio") },
+  { label: "Tags", where: "Prompt Library", keywords: "tag tags add edit filter label library", icon: ICONS.find, to: tagsTo("#/prompts"), run: tagsIn("#/prompts") },
+  { label: "Tags", where: "Prompt Studio", keywords: "tag tags add edit filter label studio", icon: ICONS.find, to: tagsTo("#/studio"), run: tagsIn("#/studio") },
 ]);
 
 // Button shortcuts: any visible button marked data-hotkey="<name>" is clicked by that name's key, on every page.
@@ -95,12 +97,16 @@ export const onBackHome = (fn) => { backHandlers.push(fn); };
 addEventListener("keydown", (e) => {
   if (e.defaultPrevented || document.querySelector("dialog[open], .set-hotkey.rec") || !matches(e, "back")) return;
   e.preventDefault();   // also on a main page, so the browser's own use of the key (Chrome's bookmarks bar) never fires here
+  goHome();
+});
+/** What the key does; the feature's name in the breadcrumb does the same (crumbs.js). */
+export function goHome() {
   if (backHandlers.some((fn) => fn())) return;
   const hash = location.hash, home = homeOf(hash);
   if (!home || atHome(hash)) return;
   const btn = [...document.querySelectorAll("[data-backhome]")].find((b) => b.offsetParent !== null && !b.disabled);
-  if (btn) btn.click(); else location.hash = home;
-});
+  if (btn) btn.click(); else go(home);
+}
 addEventListener("flowlystack-hotkeys", tip);
 addEventListener("hashchange", () => setTimeout(tip, 100));
 

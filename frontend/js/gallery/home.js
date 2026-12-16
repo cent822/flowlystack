@@ -3,6 +3,7 @@
 // crosses slides, a frame you slide through (the plain ← and → keys, the arrows or the dots; the pager wraps) and a panel with the prompts behind
 // whatever is selected. Nothing is sent anywhere and nothing is saved: the page only reads /api/gallery. Plain DOM, no framework.
 import { api } from "../api.js";
+import { setTail } from "../crumbs.js";
 import { toast } from "../toast.js";
 import { ICONS, registerCommands } from "../palette.js";
 import { SLIDES } from "./slides.js";
@@ -73,6 +74,7 @@ function show(st) {
   $("#gal-filters").hidden = st !== "ready";
   const m = { loading: `Reading your ${mode}…`, error: status?.error ? `The Gallery could not be built: ${status.error}` : "Could not load the Gallery. Is the server running?" }[st];
   $("#gal-state").textContent = m || "";
+  if (st !== "ready") setTail("gallery", []);   // no chart on screen
 }
 
 /** The passage map (Documents mode, Structure card, "Passages"): asked for when the user picks it, built by the server in the background. */
@@ -263,6 +265,7 @@ function redraw() {
   $("#gal-live").textContent = `${F.length.toLocaleString()} of ${D.snap.n.toLocaleString()} ${noun()} match`;
   if ($("#gal-frame").hidden) return;
   const s = slides()[slide];
+  setTail("gallery", [{ label: s.title }]);
   $("#page-gallery").classList.toggle("gal-fit", !!s.fit);   // see "Gallery: fixed page" in app.css
   const tr = $("#gal-track");
   if (!tr.dataset.placed) { tr.classList.add("gal-still"); tr.dataset.placed = "1"; requestAnimationFrame(() => requestAnimationFrame(() => tr.classList.remove("gal-still"))); }   // the first draw jumps to the slide in the URL instead of sliding there
@@ -333,7 +336,7 @@ function panel() {
 // ---------- router hook and palette ----------
 const toMode = (m, id) => { try { localStorage.setItem("gal-source", m); } catch { /* not remembered */ } location.hash = "#/gallery/" + id + (m === "documents" ? "?source=documents" : ""); };
 registerCommands(() => [
-  ...slides().map((s) => ({ label: "Gallery: " + s.title, where: "Gallery", keywords: "knowledge patterns charts insights dashboard " + s.id, icon: ICONS.find, run: () => { location.hash = galUrl(s.id); } })),
+  ...slides().map((s) => ({ label: "Gallery: " + s.title, where: "Gallery", keywords: "knowledge patterns charts insights dashboard " + s.id, icon: ICONS.find, to: galUrl(s.id) })),
   ...(mode === "documents" ? [{ label: "Gallery: Prompts", where: "Gallery", keywords: "knowledge switch library prompts", icon: ICONS.find, run: () => toMode("prompts", "pulse") }]
     : [{ label: "Gallery: Documents", where: "Gallery", keywords: "knowledge switch collections documents files", icon: ICONS.find, run: () => toMode("documents", "shape") }]),
   { label: "Refresh Gallery", where: "Gallery", keywords: "knowledge rebuild map charts", icon: ICONS.find, run: async () => { try { await api(apiPath("gallery/rebuild"), { method: "POST" }); loaded = 0; toast({ message: "Rebuilding the Gallery.", ms: 2500 }); if (!$("#page-gallery").hidden) load(); } catch (e) { toast({ message: "Could not rebuild: " + e.message }); } } },
