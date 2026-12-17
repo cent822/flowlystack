@@ -24,3 +24,4 @@ DESIGN.md
 docker-compose*.yml
 Dockerfile
 .dockerignore
+web

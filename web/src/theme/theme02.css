@@ -1,0 +1,57 @@
+/* Theme 02 "Koi pond" for CossUI: the only place with colours and sizes. CossUI's own files in components/ui are never edited. */
+:root{
+ color-scheme:light;
+ --font-sans:Figtree,"Helvetica Neue","PingFang TC","Microsoft JhengHei",sans-serif;--font-mono:"JetBrains Mono",ui-monospace,monospace;
+ --text-xs:13px;--text-sm:14px;
+ --radius:8px;--radius-sm:6px;--radius-md:6px;--radius-lg:8px;--radius-xl:12px;--radius-2xl:16px;
+ --page:#F6F7F7;--card:#FFFFFF;--sunken:#ECEFF0;--hover:#EEF1F1;--selected:#E4E9EA;--line:#DFE3E4;--line-strong:#C3CBCE;
+ --text:#1C2B31;--soft:#3A4C58;--placeholder:#5A6D79;--link:#B93E10;--link-bg:#FDEBE4;--ink:#243840;--ink-hover:#314A54;--on-ink:#FFFFFF;--koi:#F25F29;--star:#E08A2E;
+ --ok:#1F7A4D;--ok-bg:#E4F2EA;--warn:#8A5A00;--warn-bg:#FBF0DC;--inf:#2F6690;--inf-bg:#E5EEF5;--bad:#BF2E21;--bad-bg:#FBE9E7;--focus:#243840;
+ --plain:var(--sunken);--sh-sm:0 1px 2px rgba(28,43,49,.05);--sh-md:0 4px 14px rgba(28,43,49,.10);--sh-lg:0 16px 40px rgba(28,43,49,.18);--scrim:rgba(28,43,49,.36);
+ /* CossUI names */
+ --background:var(--card);--foreground:var(--text);--card-foreground:var(--text);--popover:var(--card);--popover-foreground:var(--text);
+ --primary:var(--ink);--primary-foreground:var(--on-ink);--secondary:var(--plain);--secondary-foreground:var(--soft);--muted:var(--sunken);--muted-foreground:var(--soft);
+ --accent:var(--hover);--accent-foreground:var(--text);--border:var(--line);--input:var(--line-strong);--ring:var(--focus);
+ --destructive:#BF2E21;--destructive-foreground:var(--bad);--success:var(--ok);--success-foreground:var(--ok);--warning:var(--warn);--warning-foreground:var(--warn);--info:var(--inf);--info-foreground:var(--inf)}
+:root.dark{
+ color-scheme:dark;
+ --page:#191B1C;--card:#222526;--sunken:#151718;--hover:#2A2E30;--selected:#313638;--line:#363A3C;--line-strong:#4B5154;
+ --text:#F1F3F3;--soft:#BEC7CC;--placeholder:#9BA7AD;--link:#F29C50;--link-bg:#41271C;--ink:#F1F3F3;--ink-hover:#D9DEDF;--on-ink:#1C2B31;--star:#F29C50;
+ --ok:#6CC995;--ok-bg:#1F3529;--warn:#F2C063;--warn-bg:#3A2F1A;--inf:#8DB9D9;--inf-bg:#21313D;--bad:#F0786C;--bad-bg:#40231F;--focus:#F1F3F3;
+ --plain:var(--selected);--sh-sm:0 1px 2px rgba(0,0,0,.25);--sh-md:0 4px 14px rgba(0,0,0,.35);--sh-lg:0 16px 40px rgba(0,0,0,.5);--scrim:rgba(0,0,0,.55);
+ --background:var(--card);--foreground:var(--text);--card-foreground:var(--text);--popover:var(--card);--popover-foreground:var(--text);
+ --primary:var(--ink);--primary-foreground:var(--on-ink);--secondary:var(--plain);--secondary-foreground:var(--soft);--muted:var(--sunken);--muted-foreground:var(--soft);
+ --accent:var(--hover);--accent-foreground:var(--text);--border:var(--line);--input:var(--line-strong);--ring:var(--focus);
+ --destructive:#BF2E21;--destructive-foreground:var(--bad);--success:var(--ok);--success-foreground:var(--ok);--warning:var(--warn);--warning-foreground:var(--warn);--info:var(--inf);--info-foreground:var(--inf)}
+body{margin:0;background:var(--page);color:var(--text);font:400 15px/1.5 var(--font-sans);-webkit-font-smoothing:auto}
+#root{isolation:isolate;min-height:100dvh}
+::placeholder{color:var(--placeholder)!important;opacity:1}
+/* flatten CossUI's small highlights */
+[data-slot=button],[data-slot=input-control],[data-slot=input-group],[data-slot=textarea-control],[data-slot=select-trigger]{box-shadow:none!important}
+[data-slot]::before{box-shadow:none!important}
+[data-slot=button]:hover:not(:disabled).bg-primary{background:var(--ink-hover);border-color:var(--ink-hover)}
+[data-slot=button]:focus-visible,[data-slot=select-trigger]:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+[data-slot=input-control],[data-slot=input-group],[data-slot=textarea-control],[data-slot=select-trigger]{background:var(--card)!important}
+[data-slot=input-control]:not(.contents):has(:focus-visible),[data-slot=input-group]:has(input:focus-visible,textarea:focus-visible),[data-slot=textarea-control]:has(:focus-visible){outline:2px solid var(--focus);outline-offset:-1px}
+[data-slot=input-group] [data-slot=input-control],[data-slot=input-group] [data-slot=textarea-control]{outline:none!important}
+[data-slot=badge]{height:22px;padding:0 8px;font-size:12px;border-radius:6px;gap:5px}
+[data-slot=badge][data-tone=ok]{background:var(--ok-bg);color:var(--ok)}[data-slot=badge][data-tone=info]{background:var(--inf-bg);color:var(--inf)}[data-slot=badge][data-tone=plain]{background:var(--plain);color:var(--soft)}
+[data-slot=menu-popup],[data-slot=select-popup]{border-radius:12px;box-shadow:var(--sh-md)}
+[data-slot=menu-item],[data-slot=menu-checkbox-item],[data-slot=select-item]{min-height:32px;font-weight:500}
+[data-slot$=dialog-backdrop]{background:var(--scrim);backdrop-filter:none}
+[data-slot$=dialog-popup]{box-shadow:var(--sh-lg)}[data-slot$=dialog-title]{font-size:17px;font-weight:600;line-height:1.35}
+[data-slot$=dialog-footer]{background:transparent;border-top:0}
+[data-slot=toast-popup]{border-radius:12px;box-shadow:var(--sh-md)}
+[data-slot=segmented-control],[data-slot=toggle-group]{background:var(--sunken)}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:var(--sh-sm)}
+.hint{color:var(--soft);font-size:14px;font-weight:500}.small{color:var(--soft);font-size:13px;font-weight:500}.num{font-variant-numeric:tabular-nums}
+:focus-visible{outline-color:var(--focus)}
+@media (prefers-reduced-motion:reduce){*,::before,::after{transition:none!important;animation:none!important}}
+@layer base{*,::before,::after{border-color:var(--line)}}
+[data-slot=segmented-control-item]{color:var(--soft)}[data-slot=segmented-control-item][data-pressed]{color:var(--text)}
+[data-slot=input-control][data-size=lg]{height:38px}[data-slot=input-control][data-size=lg]>input{height:36px;line-height:36px}
+[data-slot=toast-action]{background:var(--card);border-color:var(--line-strong);color:var(--text);height:26px;box-shadow:none}[data-slot=toast-action]:hover{background:var(--hover)}
+[data-slot=command-dialog-popup]{background:var(--card)}[data-slot=command-dialog-popup] [data-slot=input-control]{outline:none!important;background:transparent!important}
+[data-slot=button][aria-pressed=true]{background:var(--selected)!important}
+/* A field in a form has 15px text; below 640px CossUI's 16px stays, so phones do not zoom in */
+@media (min-width:640px){[data-slot=input-control][data-size=lg]{font-size:15px}}

@@ -12,3 +12,7 @@ flowlystack.config.json
 # Editors and systems
 .DS_Store
 .claude/
+
+# The React frontend: installed packages and built files
+web/node_modules/
+web/dist/
