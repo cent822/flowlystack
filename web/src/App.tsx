@@ -1,8 +1,24 @@
-import { useEffect, useState } from "react";
+import { Component, type ComponentType, type ReactNode, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { PAGES, type PageId, useAddress } from "@/lib/route";
 import { useSession } from "@/lib/session";
+import { Failed, PageHead } from "@/shared/page";
 import { NotRebuilt } from "./pages/not-rebuilt";
 import { Shell } from "./shell/shell";
+
+/** A page is a file of its own, loaded when it is opened for the first time. Not React's lazy(): that holds back every first opening by 0.3 seconds. */
+function page(load: () => Promise<{ default: ComponentType }>) {
+  let Ready: ComponentType | undefined;
+  return function Opened() {
+    const [, draw] = useState(false), [error, setError] = useState<unknown>();
+    useEffect(() => { if (!Ready) load().then((m) => { Ready = m.default; draw(true); }, setError); }, []);
+    if (error) throw error;   // Broken, below, says so
+    return Ready ? <Ready /> : null;
+  };
+}
+const BUILT: Partial<Record<PageId, ComponentType>> = {
+  trash: page(() => import("./pages/trash/trash")),
+};
 
 // The text appears in its own font, not in another one first. A font that is slow or missing holds the page back for 1.2 seconds at most.
 const fonts = Promise.race([document.fonts.load("500 15px Figtree").catch(() => {}), new Promise((r) => setTimeout(r, 1200))]);
@@ -11,7 +27,27 @@ export function App() {
   const session = useSession(), [ready, setReady] = useState(false);
   useEffect(() => { fonts.then(() => setReady(true)); }, []);
   if (session.isError) return <Unreachable busy={session.isFetching} retry={() => session.refetch()} />;
-  return session.data && ready ? <Shell><NotRebuilt /></Shell> : null;   // empty until the server has said who this is
+  return session.data && ready ? <Shell><Page /></Shell> : null;   // empty until the server has said who this is
+}
+
+function Page() {
+  const { page } = useAddress(), Built = BUILT[page] ?? NotRebuilt;
+  return <Broken key={page} title={PAGES[page]}><Built /></Broken>;
+}
+
+/** A page whose file can't be loaded, or that fails, says so; the sidebar and the other pages go on working. */
+class Broken extends Component<{ title: string; children: ReactNode }, { broken: boolean }> {
+  state = { broken: false };
+  static getDerivedStateFromError() { return { broken: true }; }
+  render() {
+    if (!this.state.broken) return this.props.children;
+    return (
+      <div className="grid gap-6 p-6 max-sm:p-4">
+        <PageHead title={this.props.title} />
+        <Failed retry={() => location.reload()}>Couldn't open this page. Check that FlowlyStack is running, then try again.</Failed>
+      </div>
+    );
+  }
 }
 
 function Unreachable({ busy, retry }: { busy: boolean; retry: () => void }) {

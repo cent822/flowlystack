@@ -42,9 +42,9 @@ export async function window_(options = {}) {
   const context = await browser.newContext({ viewport: { width: 1600, height: 900 }, colorScheme: "light", ...options });
   context.setDefaultTimeout(8000);
   context.on("page", (page) => {
-    page.on("console", (m) => { if (["error", "warning"].includes(m.type())) problems.push(m.text()); });
+    page.on("console", (m) => { if (["error", "warning"].includes(m.type())) problems.push(m.text() + (m.location().url ? ` (${m.location().url})` : "")); });
     page.on("pageerror", (e) => problems.push(String(e)));
-    page.on("request", (r) => { if (!/^http:\/\/127\.0\.0\.1:518[1-4]\//.test(r.url()) && !/^(data|blob):/.test(r.url())) outside.push(r.url()); });
+    page.on("request", (r) => { if (!/^http:\/\/127\.0\.0\.1:518[1-5]\//.test(r.url()) && !/^(data|blob):/.test(r.url())) outside.push(r.url()); });
   });
   return context;
 }
@@ -64,12 +64,13 @@ export const signedInTest = (query, options) => signedIn(query, options, TEST_UR
 /** The browser itself reports every refused or failed call. Runs `f` and takes those messages off the list; anything else stays a problem. */
 export async function noisy(f) {
   const from = problems.length;
-  try { return await f(); } finally { problems.push(...problems.splice(from).filter((m) => !/Failed to load resource|net::ERR_|EventSource/.test(m))); }
+  try { return await f(); } finally { problems.push(...problems.splice(from).filter((m) => !/Failed to load resource|net::ERR_|EventSource|Failed to fetch dynamically imported module/.test(m))); }
 }
 /** The browser itself reports every refused call. Takes exactly `n` of those 401 messages off the list; anything else stays a problem. */
 export function expected401(n) {
+  for (let i = problems.length - 1; i >= 0; i--) if (/status of 401.*\/api\/trash\/count/.test(problems[i])) problems.splice(i, 1);   // the sidebar asks at every change of page, so sometimes just as the session ends
   const is = (m) => m.includes("status of 401"), found = problems.filter(is).length;
-  if (found !== n) throw new Error(`expected ${n} refused calls, the browser reported ${found}`);
+  if (found !== n) throw new Error(`expected ${n} refused calls, the browser reported ${found}: ${problems.filter(is).map((m) => m.slice(-50))}`);
   for (let i = problems.length - 1; i >= 0; i--) if (is(problems[i])) problems.splice(i, 1);
 }
 export async function stop() {
@@ -78,7 +79,7 @@ export async function stop() {
 }
 export async function check(name, run) {
   let result;
-  try { result = await run(); } catch (e) { result = String(e).split("\n").slice(0, 2).join(" "); }
+  try { result = await run(); } catch (e) { result = String(e).split("\n").slice(0, 6).join(" "); }
   for (const c of browser.contexts()) await c.close().catch(() => {});   // an open page keeps a live connection and goes on asking the server
   const pass = result === undefined || result === true;
   pass ? count.ok++ : count.bad++;

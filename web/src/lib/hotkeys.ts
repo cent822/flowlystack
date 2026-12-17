@@ -41,7 +41,7 @@ export function label(combo: string) {
 
 /** A dialog, a question or ⌘K is on screen (not one that is just fading out): the shortcuts wait. */
 export const dialogOpen = () => !!document.querySelector(":is([role=dialog],[role=alertdialog])[data-open]");
-const menuOpen = () => !!document.querySelector("[role=menu][data-open]");
+export const menuOpen = () => !!document.querySelector("[role=menu][data-open]");
 const visible = <T extends HTMLElement>(selector: string) => [...document.querySelectorAll<T>(selector)].find((el) => el.getClientRects().length && !el.matches(":disabled,[aria-disabled=true]"));
 
 const BUTTONS: Hotkey[] = ["note", "new", "paneldone", "lsdone", "lscopy"];   // each presses the visible button that carries its name

@@ -18,7 +18,8 @@ The browser checks need a headless Chromium once: `npx playwright-core install c
 |---|---|
 | `src/components/ui/` | [CossUI](https://coss.com/ui) components, copied on 2026-12-17 and never edited |
 | `src/shell/` | The sidebar, its account menu and the top bar |
-| `src/pages/` | The pages; placeholders for now |
+| `src/pages/` | One folder per page, loaded when the page is opened. A page that is not rebuilt yet shows `not-rebuilt.tsx` |
+| `src/shared/` | Parts that several pages use: page heading and states, the question before deleting, arrow keys in a list |
 | `src/theme/` | The look: colours, sizes and fonts |
 | `src/lib/` | Shared code |
 | `tests/` | Browser checks |

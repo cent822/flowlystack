@@ -9,6 +9,7 @@ While it runs, from a second Terminal window (with the same --port, if you chose
 
     .venv/bin/python scripts/test_server.py add-usage             one more made-up session
     .venv/bin/python scripts/test_server.py add-prompt            one more Library prompt
+    .venv/bin/python scripts/test_server.py add-trash             five deleted things: one of each kind that the Trash can hold
     .venv/bin/python scripts/test_server.py restart --away 10     away for 10 seconds, then back with the same data
 
 Everything lives in one new temporary folder, deleted on Ctrl+C: the home folder (so ~/.claude and ~/.codex are made-up ones), the
@@ -124,10 +125,37 @@ def write_library(env: dict, prompts=LIBRARY) -> None:
     subprocess.run([str(PYTHON), "-c", code], cwd=str(ROOT), env=env, check=True, input=json.dumps(prompts).encode())
 
 
-def post(base: str, path: str, body: dict, cookie: str = ""):
-    req = urllib.request.Request(base + path, data=json.dumps(body).encode(), headers={"Content-Type": "application/json", "Cookie": cookie})
+def call(base: str, path: str, body=None, cookie: str = "", method: str = "POST"):
+    """The answer and its cookie. `body` is sent as JSON, or as it is when it is bytes (an upload)."""
+    data = body if isinstance(body, bytes) else None if body is None else json.dumps(body).encode()
+    req = urllib.request.Request(base + path, data=data, method=method, headers={"Content-Type": "application/json", "Cookie": cookie})
     with urllib.request.urlopen(req, timeout=30) as r:
-        return (r.headers.get("Set-Cookie") or "").split(";")[0]
+        return json.load(r), (r.headers.get("Set-Cookie") or "").split(";")[0]
+
+
+def post(base: str, path: str, body: dict, cookie: str = "") -> str:
+    return call(base, path, body, cookie)[1]
+
+
+def add_trash(base: str, env: dict) -> None:
+    """One deleted thing of each of the five kinds, made and deleted through the app's own routes. The document's collection stays, so the
+    document can be restored."""
+    cookie = post(base, "/api/auth/login", {"username": USER, "password": PASSWORD})
+
+    def do(method: str, path: str, body=None):
+        return call(base, "/api/" + path, body, cookie, method)[0]
+    before = {x["id"] for x in do("GET", "prompts?page_size=200")["items"]}
+    write_library(env, [("Name three <b>quiet</b> colours for a koi pond.\n\nOne line each.", "orchard")])
+    prompt = next(x["id"] for x in do("GET", "prompts?page_size=200")["items"] if x["id"] not in before)
+    do("PUT", "prompts/%s/text" % prompt, {"text": "Name five <b>quiet</b> colours for a koi pond.\n\nOne line each, with a reason.", "message": ""})
+    do("DELETE", "prompts/" + prompt)
+    do("DELETE", "studio/" + do("POST", "studio", {"title": "Packing list for a paper boat", "text": "Write a packing list for {{trip}}.\n\n" + "\n".join(
+        "%d. One more thing to think about before the boat leaves." % n for n in range(1, 31)), "tags": ["writing", "travel"]})["id"])
+    do("DELETE", "linkshell/" + do("POST", "linkshell", {"name": "Boat house plan"})["project"]["id"])
+    shelf = do("POST", "collections", {"name": "Garden shelf"})["id"]
+    document = do("PUT", "collections/%s/documents?name=lilies.md" % shelf, b"# Lilies\n\nMade up, number %d.\n" % time.time_ns())["document"]   # the same text twice would be one shared document
+    do("DELETE", "collections/%s/documents/%s" % (shelf, document["id"]))
+    do("DELETE", "collections/" + do("POST", "collections", {"name": "Old pond notes", "tags": ["water"]})["id"])
 
 
 def wait_for(base: str, server: subprocess.Popen) -> None:
@@ -171,6 +199,9 @@ def command(name: str, port: int, away: float) -> None:
     elif name == "add-prompt":
         write_library(env, [("A made-up prompt, added at %s." % datetime.now().strftime("%H:%M:%S"), "orchard")])
         print("Added one Library prompt. The page shows it after a few seconds.")
+    elif name == "add-trash":
+        add_trash("http://127.0.0.1:%d" % port, env)
+        print("Added five deleted things. The Trash shows them when it is opened.")
     else:
         (tmp / "restart.new").write_text(str(away))
         (tmp / "restart.new").replace(tmp / "restart")
@@ -192,7 +223,7 @@ def stop(server) -> None:
 
 def main() -> None:
     ap = argparse.ArgumentParser(description="A throwaway FlowlyStack with made-up data.")
-    ap.add_argument("command", nargs="?", choices=("add-usage", "add-prompt", "restart"), help="something to do with the test server that is running; without it one is started")
+    ap.add_argument("command", nargs="?", choices=("add-usage", "add-prompt", "add-trash", "restart"), help="something to do with the test server that is running; without it one is started")
     ap.add_argument("--away", type=float, default=0, help="for restart: how many seconds it stays away")
     ap.add_argument("--port", type=int, default=8380)
     ap.add_argument("--empty", action="store_true", help="no account and no data: the first visit")

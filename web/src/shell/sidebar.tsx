@@ -3,6 +3,7 @@ import { type RefObject, useRef, useState } from "react";
 import { Kbd } from "@/components/ui/kbd";
 import { label as keyLabel } from "@/lib/hotkeys";
 import { PAGES, type PageId } from "@/lib/route";
+import { useTrashCount } from "@/lib/trash";
 import { cn } from "@/lib/utils";
 import { AccountMenu } from "./account-menu";
 import { useAutoHide, useNarrow } from "./auto-hide";
@@ -18,7 +19,7 @@ type Props = { page: PageId; pinned: boolean; unpin: () => void; signOut: () => 
 export function Sidebar({ page, pinned, unpin, signOut, search, close }: Props) {
   const side = useRef<HTMLElement>(null);
   const [menu, setMenu] = useState(false);
-  const narrow = useNarrow();
+  const narrow = useNarrow(), trash = useTrashCount(page);
   const { peek, handlers } = useAutoHide({ side, pinned, unpin, menu, closeMenu: () => setMenu(false), close });
   const open = pinned || peek, over = peek || (pinned && narrow);
   const tip = (text: string) => (open ? undefined : text);   // the browser's own tooltip, only while the names are hidden
@@ -53,11 +54,16 @@ export function Sidebar({ page, pinned, unpin, signOut, search, close }: Props) 
               <div key={group.title} role="group" aria-label={group.title} className="flex flex-col gap-0.5 pointer-coarse:gap-2.5">
                 <div className={cn("small h-8 shrink-0 overflow-hidden whitespace-nowrap px-2.5 pt-2.5 transition-opacity duration-120", !open && "opacity-0")} aria-hidden="true">{group.title}</div>
                 {group.items.map(({ id, icon }) => {
-                  const on = id === page;
+                  const on = id === page, count = id === "trash" ? trash : 0;
                   return (
-                    <a key={id} href={`#/${id}`} title={tip(PAGES[id])} aria-current={on ? "page" : undefined} className={cn(row, on ? "bg-(--selected) font-medium text-(--text)" : "hover:bg-(--hover) hover:text-(--text)")}>
+                    <a key={id} href={`#/${id}`} title={tip(PAGES[id])} aria-current={on ? "page" : undefined} aria-label={count ? PAGES[id] : undefined} aria-describedby={count ? "trash-count" : undefined} className={cn(row, on ? "bg-(--selected) font-medium text-(--text)" : "hover:bg-(--hover) hover:text-(--text)")}>
                       <svg viewBox="0 0 24 24" className={cn("size-4.5 shrink-0", on && "text-(--koi)")} fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" dangerouslySetInnerHTML={{ __html: icon }} />
                       <span className={label}>{PAGES[id]}</span>
+                      {count > 0 && <>
+                        {/* a number at the end of the row, or on the corner of the icon while only the icons are shown */}
+                        <span data-count aria-hidden="true" className={cn("num grid h-4.5 min-w-4.5 shrink-0 place-items-center rounded-full bg-primary px-[5px] font-medium text-[12px] text-primary-foreground leading-none", !open && "absolute -top-1 -right-1 ring-2 ring-card")}>{count > 99 ? "99+" : count}</span>
+                        <span id="trash-count" hidden>{count} in trash</span>
+                      </>}
                     </a>
                   );
                 })}
