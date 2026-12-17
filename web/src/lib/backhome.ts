@@ -1,0 +1,28 @@
+// "Back to main page": the feature a page belongs to and its main page, from any depth and never one level up. The key (hotkeys.ts) and
+// the page name in the breadcrumb both get their address here, so a list can later come back with its filters in one place.
+import { go } from "./leave";
+import { PAGES, pageOf } from "./route";
+
+const NO_FEATURE = ["settings", "whatsnew"];
+
+/** "#/studio/ps-1a2b" gives "#/studio"; null for a page of no feature: Settings, What's new, an unknown address. */
+export function homeOf(hash: string) {
+  const name = /^#\/([a-z]+)(?=[/?]|$)/.exec(hash)?.[1] ?? "";
+  return Object.hasOwn(PAGES, name) && !NO_FEATURE.includes(name) ? "#/" + name : null;
+}
+/** True on a main page itself; search and filters in the address still count as the main page. */
+export const atHome = (hash: string) => /^#\/[a-z]+\/?(\?.*)?$/.test(hash);
+
+let before = "";   // the last address outside Settings: where Back goes from there. Empty after a fresh start
+addEventListener("hashchange", (e) => {
+  const from = new URL(e.oldURL).hash;
+  if (pageOf(from) !== "settings") before = from;
+});
+
+/** What the key does. From Settings: the main page of the feature you came from, else the Dashboard. */
+export function goHome() {
+  const here = location.hash;
+  if (pageOf(here) === "settings") { go(homeOf(before) ?? "#/dashboard"); return; }
+  const home = homeOf(here);
+  if (home && !atHome(here)) go(home);
+}

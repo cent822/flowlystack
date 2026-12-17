@@ -51,14 +51,14 @@ await check("Cmd or Ctrl and a click opens another tab, this one stays", async (
   await other.waitForURL(/#\/trash$/);
   return same(await shown(p), "Dashboard");
 });
-await check("Search: in place, reachable, announced as not ready, does nothing", async () => {
+await check("Search: in place, reachable, ready: its name, tooltip and key are announced, and Enter opens the command palette (more in palette.mjs)", async () => {
   const p = await signedIn(), s = p.getByRole("button", { name: "Search", exact: true });
-  const got = [await s.getAttribute("title"), await s.getAttribute("aria-disabled"), await s.evaluate((e) => document.getElementById(e.getAttribute("aria-describedby")).textContent)];
+  const got = [await s.getAttribute("title"), await s.getAttribute("aria-disabled"), await s.getAttribute("aria-keyshortcuts"), await p.getByText("not ready").count()];
   await p.keyboard.press("Tab");
-  got.push(await s.evaluate((e) => e === document.activeElement), await s.getByText("Not ready yet", { exact: true }).isVisible());
-  await p.keyboard.press("Enter"); await s.click({ force: true });
+  got.push(await s.evaluate((e) => e === document.activeElement), await s.locator("kbd").isVisible());
+  await p.keyboard.press("Enter"); await p.getByRole("dialog", { name: "Command palette" }).waitFor();
   got.push(await p.getByRole("dialog").count(), p.url());
-  return same(got, ["Search is not ready yet", "true", "Search is not ready yet", true, true, 0, URL_]);
+  return same(got, ["Go to a page or run an action (⌘K)", null, "Meta+K Control+K", 0, true, true, 1, URL_]);
 });
 
 // ---- opening and closing
@@ -180,9 +180,9 @@ await check("touch: a tap opens the page, never the sidebar; the menu works; eve
   await side(p).getByRole("link", { name: "Trash" }).tap(); await p.getByRole("heading", { level: 1, name: "Trash" }).waitFor(); await p.waitForTimeout(300); got.push(await state(p));
   await account(p).tap(); await menu(p).waitFor(); await p.waitForTimeout(350); got.push(await menu(p).isVisible(), await state(p));
   await menu(p).getByRole("menuitem", { name: "What's new" }).tap(); await p.getByRole("heading", { level: 1, name: "What's new" }).waitFor();
-  const rows = await side(p).locator("a, button[aria-disabled]").evaluateAll((l) => l.map((e) => { const b = e.getBoundingClientRect(), s = getComputedStyle(e, "::after"); return [b.top + parseFloat(s.top), b.bottom - parseFloat(s.bottom)]; }));
+  const rows = await side(p).locator("a, button[aria-label=Search]").evaluateAll((l) => l.map((e) => { const b = e.getBoundingClientRect(), s = getComputedStyle(e, "::after"); return [b.top + parseFloat(s.top), b.bottom - parseFloat(s.bottom)]; }));
   const small = rows.filter(([a, b]) => b - a < 43.9).length, overlap = rows.filter(([a], i) => i && a < rows[i - 1][1] - 0.1).length;
-  return same([got, small, overlap, (await box(account(p))).height], [["strip", true, "strip"], 0, 0, 44]);
+  return same([got, rows.length, small, overlap, (await box(account(p))).height], [["strip", true, "strip"], 9, 0, 0, 44]);
 });
 await check("no sideways scroll on any page at 400 wide, strip and pinned", async () => {
   const p = await signedIn("", { viewport: { width: 400, height: 850 } }), bad = [], wide = () => p.evaluate(() => [document.documentElement, document.querySelector("main")].map((e) => e.scrollWidth - e.clientWidth));

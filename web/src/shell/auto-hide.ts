@@ -13,17 +13,17 @@ const subscribe = (f: () => void) => {
 /** In a narrow window a pinned sidebar lies over the page instead of beside it. */
 export const useNarrow = () => useSyncExternalStore(subscribe, () => small.matches);
 
-type Options = { side: RefObject<HTMLElement | null>; pinned: boolean; unpin: () => void; menu: boolean; closeMenu: () => void };
+type Options = { side: RefObject<HTMLElement | null>; pinned: boolean; unpin: () => void; menu: boolean; closeMenu: () => void; close: RefObject<() => void> };
 
 export function useAutoHide(options: Options) {
   const [peek, setPeek] = useState(false);
-  const now = useRef({ ...options, peek, hover: false, pressed: false, opening: 0, closing: 0, menuTimer: 0 }).current;
+  const now = useRef({ ...options, peek, hover: false, pressed: false, done: false, opening: 0, closing: 0, menuTimer: 0 }).current;
   Object.assign(now, options, { peek });   // the timers below always see the latest values
 
   const focusInside = () => !!now.side.current?.matches(":has(:focus-visible)");
   const held = () => now.menu || focusInside() || !!document.querySelector("[role=dialog],[role=alertdialog]");
   const wantOpen = () => {
-    if (now.opening || now.peek || !now.hover || now.pressed || now.pinned) return;
+    if (now.opening || now.peek || !now.hover || now.pressed || now.pinned || now.done) return;
     now.opening = window.setTimeout(() => { now.opening = 0; if (now.hover && !now.pressed && !now.pinned) setPeek(true); }, OPEN_MS);
   };
   const wantClose = () => {
@@ -34,11 +34,21 @@ export function useAutoHide(options: Options) {
     }, CLOSE_MS);
   };
 
+  // After a choice in ⌘K the sidebar is done: it closes under the pointer and stays closed until the pointer has left and returned
+  options.close.current = () => {
+    now.done = true;
+    clearTimeout(now.opening);
+    now.opening = 0;
+    clearTimeout(now.closing);
+    if (now.side.current?.contains(document.activeElement)) (document.activeElement as HTMLElement).blur();
+    setPeek(false);
+  };
+
   useEffect(() => setPeek(false), [options.pinned]);
   useEffect(() => {   // narrow and pinned: a tap outside, or on a page, closes it. The tap also reaches what lies under the dimming
     const tap = (e: MouseEvent) => {
       const at = e.target as Element;
-      if (!small.matches || !now.pinned || at.closest("[data-pin],[data-slot=menu-popup]")) return;
+      if (!small.matches || !now.pinned || at.closest("[data-pin],[data-slot=menu-popup],[data-slot=command-dialog-popup]")) return;   // a choice in ⌘K is handled in shell.tsx
       if (e.defaultPrevented || at.closest("[data-slot=dialog-viewport]:has([data-leave])")) return;   // the unsaved question: Cancel leaves everything as it was
       if (!now.side.current?.contains(at) || at.closest("a")) now.unpin();
     };
@@ -68,6 +78,7 @@ export function useAutoHide(options: Options) {
       onPointerLeave: (e: PointerEvent) => {
         if (e.pointerType === "touch") return;
         now.hover = false;
+        now.done = false;
         clearTimeout(now.opening);
         now.opening = 0;
         clearTimeout(now.menuTimer);

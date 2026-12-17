@@ -1,10 +1,12 @@
-// TEMPORARY, all of this file until stage 0 step 9: made-up deeper pages, a filter and an unsaved text, for trying addresses, the
-// breadcrumb and the unsaved question, and for tests/address.mjs. The links and the fields are on the Settings page.
+// TEMPORARY, all of this file until stage 0 step 9: made-up deeper pages, a filter, an unsaved text, a search field and two buttons, for trying
+// addresses, the breadcrumb, the unsaved question and the shortcuts, and for tests/address.mjs and tests/palette.mjs. The links and the fields are on the Settings page.
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Kbd } from "@/components/ui/kbd";
 import { Textarea } from "@/components/ui/textarea";
 import { type Crumb, collectionTail, documentTail, projectTail, setTail, useTail } from "@/lib/crumbs";
+import { useHotkeyLabel } from "@/lib/hotkeys";
 import { go, useLeave } from "@/lib/leave";
 import { type Address, replaceAddress, useAddress } from "@/lib/route";
 
@@ -77,6 +79,28 @@ export function MadeUpTests() {
       <div className="flex flex-wrap gap-2">
         <Button variant="outline" aria-pressed={own} onClick={() => setOwn(!own)}>Use the page's own words</Button>
         <Button variant="outline" onClick={() => go("#/trash")}>Go to Trash by code</Button>
+      </div>
+    </section>
+  );
+}
+
+/** On the Settings page only: what the Search, New prompt and Done keys work on until real pages have these parts. */
+export function MadeUpShortcuts() {
+  const search = useHotkeyLabel("search"), add = useHotkeyLabel("new"), done = useHotkeyLabel("paneldone"), [pressed, setPressed] = useState({ add: 0, done: 0 });
+  return (
+    <section className="panel grid max-w-2xl gap-4 p-4" aria-label="Shortcuts">
+      <div>
+        <h2 className="font-semibold text-[17px] leading-[1.35]">For testing only: shortcuts</h2>
+        <p className="hint">This part goes away at the end of the foundation. The keys work from anywhere on this page.</p>
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <Input type="search" data-search="" className="max-w-85" aria-label="Test search" title={`Search (${search})`} placeholder="Search" defaultValue="koi pond" />
+        <Kbd>{search}</Kbd>
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <Button variant="outline" data-hotkey="new" onClick={() => setPressed((n) => ({ ...n, add: n.add + 1 }))}>New prompt<Kbd>{add}</Kbd></Button>
+        <Button variant="outline" data-hotkey="paneldone" onClick={() => setPressed((n) => ({ ...n, done: n.done + 1 }))}>Done<Kbd>{done}</Kbd></Button>
+        <p className="hint num" role="status">{`New prompt pressed ${pressed.add} times, Done ${pressed.done} times`}</p>
       </div>
     </section>
   );

@@ -86,6 +86,7 @@ await check("login turned off: straight in, no Sign out", async () => {
   const c = await window_(), p = await c.newPage();
   await p.route("**/api/auth/state", (r) => r.fulfill({ json: { enabled: false, needs_setup: false, signed_in: true, username: "" } }));
   await p.route("**/api/about", (r) => r.fulfill({ json: { name: "FlowlyStack", version: "0.0.0" } }));
+  await p.route("**/api/settings", (r) => r.fulfill({ json: { sections: { hotkeys: {} } } }));   // the real server behind this fake still wants a login
   await p.goto(URL_);
   await press(p, "Account and settings");
   await p.getByRole("menu").waitFor();

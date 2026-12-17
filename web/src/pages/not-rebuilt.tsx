@@ -1,5 +1,5 @@
 import { PAGES, useAddress } from "@/lib/route";
-import { MadeUpPage, MadeUpTests } from "./made-up";
+import { MadeUpPage, MadeUpShortcuts, MadeUpTests } from "./made-up";
 import { Samples } from "./samples";
 
 /** Stands in for every page until its own stage. */
@@ -13,6 +13,7 @@ export function NotRebuilt() {
       </div>
       <MadeUpPage />
       {page === "settings" && <MadeUpTests />}
+      {page === "settings" && <MadeUpShortcuts />}
       {page === "settings" && <Samples />}
     </div>
   );

@@ -1,6 +1,7 @@
 import { ChevronDownIcon, SettingsIcon, SparklesIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { Menu, MenuLinkItem, MenuPopup, MenuTrigger } from "@/components/ui/menu";
+import { homeOf } from "@/lib/backhome";
 import { short, trailOf, useShownTail } from "@/lib/crumbs";
 import { PAGES, type PageId, useAddress } from "@/lib/route";
 import { cn } from "@/lib/utils";
@@ -24,7 +25,7 @@ export function Breadcrumb() {
         {group.items.length > 1 ? <GroupMenu group={group} page={page} /> : <span>{group.title}</span>}
         <Slash />
       </div>
-      {trailOf({ label: PAGES[page], href: `#/${page}` }, tail).map(({ label, href }, i) => {
+      {trailOf({ label: PAGES[page], href: homeOf(`#/${page}`) ?? `#/${page}` }, tail).map(({ label, href }, i) => {
         const tip = label.length > 24 ? label : undefined, text = <span className="block truncate">{short(label)}</span>;
         const fit = i ? "min-w-0" : "shrink-0";   // the page name is never shortened, the open item before the ones above it
         return (

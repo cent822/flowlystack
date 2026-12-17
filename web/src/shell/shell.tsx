@@ -1,7 +1,10 @@
 // The frame around every page: the sidebar, the top bar and the part that scrolls.
 import { type ReactNode, useEffect, useRef, useState } from "react";
+import { loadHotkeys } from "@/lib/hotkeys";
 import { useAddress } from "@/lib/route";
+import { useNarrow } from "./auto-hide";
 import { LeaveDialog } from "./leave-dialog";
+import { Palette } from "./palette";
 import { Sidebar } from "./sidebar";
 import { SignOutDialog } from "./sign-out";
 import { TopBar } from "./top-bar";
@@ -10,6 +13,8 @@ export function Shell({ children }: { children: ReactNode }) {
   const { page } = useAddress(), main = useRef<HTMLElement>(null);
   const [pinned, setPinned] = useState(false);   // for this visit only: every start is the strip again
   const [leaving, setLeaving] = useState(false), ask = () => setLeaving(true);
+  const [search, setSearch] = useState(false), closeSide = useRef(() => {}), narrow = useNarrow();
+  useEffect(() => { loadHotkeys(); }, []);
   useEffect(() => {   // another address starts at the top; a filter that only rewrites the address (replaceAddress) reports no hashchange and stays
     const top = () => { main.current?.scrollTo(0, 0); };
     addEventListener("hashchange", top);
@@ -17,11 +22,18 @@ export function Shell({ children }: { children: ReactNode }) {
   }, []);
   return (
     <div className="flex h-dvh overflow-hidden">
-      <Sidebar page={page} pinned={pinned} unpin={() => setPinned(false)} signOut={ask} />
+      <Sidebar page={page} pinned={pinned} unpin={() => setPinned(false)} signOut={ask} search={() => setSearch(true)} close={closeSide} />
       <div className="flex min-w-0 flex-1 flex-col">
         <TopBar pinned={pinned} setPinned={setPinned} signOut={ask} />
         <main ref={main} className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden">{children}</main>
       </div>
+      <Palette
+        open={search} setOpen={setSearch} pinned={pinned} setPinned={setPinned} signOut={ask}
+        chosen={({ mouse, left }) => {
+          closeSide.current();
+          if (mouse && left && narrow && pinned) setPinned(false);   // like a click on a page link; Enter leaves it open
+        }}
+      />
       <SignOutDialog open={leaving} onOpenChange={setLeaving} />
       <LeaveDialog />
     </div>

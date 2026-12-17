@@ -1,0 +1,118 @@
+// ⌘K: go to a page or run an action by its name. Not a search in prompts; the pages have their own.
+import { InfoIcon, LogOutIcon, MoonIcon, PanelLeftIcon, SettingsIcon, SparklesIcon, SunIcon } from "lucide-react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
+import { Command, CommandDialog, CommandDialogPopup, CommandEmpty, CommandFooter, CommandInput, CommandItem, CommandList, CommandPanel } from "@/components/ui/command";
+import { Kbd } from "@/components/ui/kbd";
+import { dialogOpen } from "@/lib/hotkeys";
+import { mayLeave } from "@/lib/leave";
+import { type Findable, rank } from "@/lib/rank";
+import { PAGES } from "@/lib/route";
+import { useSession } from "@/lib/session";
+import { setMode, useDark } from "@/lib/theme";
+import { NAV } from "./nav";
+
+/** `to` is the page an entry opens: unsaved edits are asked about first. An entry that stays on the page has `run` instead. */
+type Entry = Findable & { kind: "Page" | "Action"; icon: ReactNode } & ({ to: string; run?: undefined } | { run: () => void; to?: undefined });
+
+const pages: Entry[] = NAV.flatMap(({ title, items }) => items.map(({ id, icon, keywords }): Entry => ({
+  label: PAGES[id], where: title, keywords, kind: "Page", to: `#/${id}`,
+  icon: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" dangerouslySetInnerHTML={{ __html: icon }} />,
+})));
+const link = (label: string, where: string, to: string, keywords: string, icon: ReactNode = <SettingsIcon />): Entry => ({ label, where, to, keywords, icon, kind: "Action" });
+
+type Doing = { pinned: boolean; setPinned: (pinned: boolean) => void; signOut: () => void };
+/** Every entry in its fixed order. The actions of a page arrive with that page. */
+const entries = ({ pinned, setPinned, signOut }: Doing, login: boolean, dark: boolean): Entry[] => [
+  ...pages,
+  ...(login ? [{ label: "Sign out", where: "Account", keywords: "log out logout", kind: "Action", icon: <LogOutIcon />, run: signOut } satisfies Entry] : []),
+  { label: `Switch to ${dark ? "day" : "night"} mode`, where: "Settings", keywords: "theme dark light appearance day night", kind: "Action", icon: dark ? <SunIcon /> : <MoonIcon />, run: () => setMode(dark ? "light" : "dark") },
+  link("Settings", "Account", "#/settings", "preferences options configure account"),
+  link("Studio Assistant settings", "Settings", "#/settings/assistant", "assistant model ollama instructions temperature history"),
+  link("Knowledge settings", "Settings", "#/settings/knowledge", "knowledge embedding model collections index passages rag"),
+  link("Keyboard shortcuts", "Settings", "#/settings/keyboard", "hotkeys keys shortcut keyboard bindings"),
+  link("MCP settings", "Settings", "#/settings/mcp", "mcp agent agents token tokens claude code desktop cursor connect tools model context protocol"),
+  link("Connection settings", "Settings", "#/settings/connections", "ollama address url server connections lm studio llama.cpp vllm jan localai openai compatible endpoint hugging face runtime"),
+  link("What's new", "Account", "#/whatsnew", "release notes changelog version updates news", <SparklesIcon />),
+  link("About FlowlyStack", "Settings", "#/settings/about", "version about credits licence", <InfoIcon />),
+  { label: pinned ? "Unpin sidebar (auto-hide)" : "Pin sidebar open", where: "", keywords: "navigation menu toggle", kind: "Action", icon: <PanelLeftIcon />, run: () => setPinned(!pinned) },
+];
+
+/** `chosen` runs after a choice, also when the unsaved question was cancelled (`left` is false then). */
+type Props = Doing & { open: boolean; setOpen: (open: boolean) => void; chosen: (how: { mouse: boolean; left: boolean }) => void };
+
+export function Palette({ open, setOpen, chosen, ...doing }: Props) {
+  const was = useRef({ open: false, times: 0, focus: null as Element | null, picked: false }).current;
+  useEffect(() => {   // on every system both keys work, also while typing. A question on screen is answered first
+    const key = (e: KeyboardEvent) => {
+      if (!(e.metaKey || e.ctrlKey) || e.shiftKey || e.altKey || e.key.toLowerCase() !== "k") return;
+      e.preventDefault();
+      if (open) setOpen(false); else if (!dialogOpen()) setOpen(true);
+    };
+    addEventListener("keydown", key);
+    return () => removeEventListener("keydown", key);
+  }, [open, setOpen]);
+  if (open && !was.open) Object.assign(was, { times: was.times + 1, focus: document.activeElement, picked: false });   // before the search field takes the focus
+  was.open = open;
+  const back = () => (was.focus instanceof HTMLElement && was.focus !== document.body && was.focus.isConnected ? was.focus : null);
+
+  const choose = async (c: Entry, mouse: boolean) => {
+    if (!open) return;   // it is already fading out
+    was.picked = true;
+    flushSync(() => setOpen(false));
+    // The focus goes back first, so a question that follows returns it to the right place. Not into the sidebar: that would hold it open
+    const to = back();
+    if (to && !to.closest("aside")) to.focus({ preventScroll: true });
+    else (document.activeElement as HTMLElement | null)?.blur();
+    const left = !c.to || await mayLeave(c.to);
+    if (left) { if (c.to) location.hash = c.to; else c.run!(); }
+    chosen({ mouse, left });
+  };
+  return (
+    <CommandDialog open={open} onOpenChange={setOpen}>
+      <CommandDialogPopup aria-label="Command palette" finalFocus={() => (was.picked ? false : back() ?? true)}>
+        <Body key={was.times} doing={doing} choose={choose} />
+      </CommandDialogPopup>
+    </CommandDialog>
+  );
+}
+
+const keys = "flex items-center gap-1 [&>kbd]:bg-(--card)";
+/** New each time ⌘K opens: an empty field, and names that fit the state of the app. */
+function Body({ doing, choose }: { doing: Doing; choose: (c: Entry, mouse: boolean) => void }) {
+  const login = useSession().data!.enabled, dark = useDark();
+  const [all] = useState(() => entries(doing, login, dark)), [text, setText] = useState("");
+  return (
+    <Command items={rank(all, text)} mode="none" value={text} onValueChange={(v, { reason }) => { if (reason !== "item-press") setText(v); }} itemToStringValue={(c) => (c as Entry).label}>
+      <CommandInput
+        aria-label="Go to a page or run an action"
+        placeholder="Go to a page or run an action…"
+        spellCheck={false}
+        onKeyDown={(e) => {
+          if (e.key === "Tab") e.preventDefault();   // typing and the arrows work only here
+          // Home and End move the text cursor, not the choice. While an input method is at work its keys are its own
+          if (e.key === "Home" || e.key === "End" || e.nativeEvent.isComposing || e.keyCode === 229) e.preventBaseUIHandler();
+        }}
+      />
+      <CommandPanel>
+        <CommandEmpty>{`Nothing matches “${text.trim()}”.`}</CommandEmpty>
+        <CommandList>
+          {(c: Entry) => (
+            <CommandItem key={c.label + c.where} value={c} onClick={(e) => choose(c, e.detail > 0)} className="min-h-8 cursor-pointer gap-2.5 px-2.5 font-medium data-highlighted:bg-(--selected) pointer-coarse:min-h-11 sm:min-h-8 [&>svg]:size-4 [&>svg]:shrink-0 [&>svg]:text-(--soft)">
+              {c.icon}
+              <span className="truncate">{c.label}</span>
+              {c.where && <span className="small truncate">{c.where}</span>}
+              <span className="small ms-auto shrink-0">{c.kind}</span>
+            </CommandItem>
+          )}
+        </CommandList>
+      </CommandPanel>
+      {/* relative: above the tint that CossUI lays over the whole window, or the words look washed out */}
+      <CommandFooter className="relative justify-start gap-4 px-4 py-2.5 font-medium">
+        <span className={keys}><Kbd>↑</Kbd><Kbd>↓</Kbd> move</span>
+        <span className={keys}><Kbd>↵</Kbd> open</span>
+        <span className={keys}><Kbd>esc</Kbd> close</span>
+      </CommandFooter>
+    </Command>
+  );
+}

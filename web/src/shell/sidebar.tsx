@@ -1,5 +1,7 @@
 import { SearchIcon } from "lucide-react";
-import { useRef, useState } from "react";
+import { type RefObject, useRef, useState } from "react";
+import { Kbd } from "@/components/ui/kbd";
+import { label as keyLabel } from "@/lib/hotkeys";
 import { PAGES, type PageId } from "@/lib/route";
 import { cn } from "@/lib/utils";
 import { AccountMenu } from "./account-menu";
@@ -11,13 +13,13 @@ import { LOGO, LOGO_NAME, NAV } from "./nav";
 const row = "relative flex h-8.5 w-full shrink-0 items-center gap-2.5 rounded-lg px-2.5 text-left font-[450] text-(--soft) text-[15px] transition-colors duration-120 ease-(--ease) focus-visible:outline-2 focus-visible:outline-offset-2 pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-inset-y-[5px]";
 const label = "min-w-0 flex-1 overflow-hidden whitespace-nowrap";
 
-type Props = { page: PageId; pinned: boolean; unpin: () => void; signOut: () => void };
+type Props = { page: PageId; pinned: boolean; unpin: () => void; signOut: () => void; search: () => void; close: RefObject<() => void> };
 
-export function Sidebar({ page, pinned, unpin, signOut }: Props) {
+export function Sidebar({ page, pinned, unpin, signOut, search, close }: Props) {
   const side = useRef<HTMLElement>(null);
   const [menu, setMenu] = useState(false);
   const narrow = useNarrow();
-  const { peek, handlers } = useAutoHide({ side, pinned, unpin, menu, closeMenu: () => setMenu(false) });
+  const { peek, handlers } = useAutoHide({ side, pinned, unpin, menu, closeMenu: () => setMenu(false), close });
   const open = pinned || peek, over = peek || (pinned && narrow);
   const tip = (text: string) => (open ? undefined : text);   // the browser's own tooltip, only while the names are hidden
   const pace = open ? "duration-200" : "duration-120";       // it closes quicker than it opens
@@ -40,12 +42,10 @@ export function Sidebar({ page, pinned, unpin, signOut }: Props) {
             <svg viewBox="1.4 -23.4 171.5 30.2" className="h-5 w-28 shrink-0" fill="currentColor" role="img" aria-label="FlowlyStack"><path d={LOGO_NAME} /></svg>
           </div>
 
-          {/* Step 7 opens the palette from here: remove aria-disabled and the hint, show the ⌘K badge */}
-          <button type="button" className={cn(row, "cursor-not-allowed")} aria-label="Search" aria-disabled="true" aria-describedby="search-hint" title={tip("Search is not ready yet")}>
+          <button type="button" className={cn(row, "cursor-pointer hover:bg-(--hover) hover:text-(--text)")} aria-label="Search" aria-haspopup="dialog" aria-keyshortcuts="Meta+K Control+K" title={tip(`Go to a page or run an action (${keyLabel("mod+k")})`)} onClick={search}>
             <SearchIcon className="size-4.5 shrink-0" strokeWidth={1.75} />
             <span className={label}>Search</span>
-            {open && <span className="small whitespace-nowrap" aria-hidden="true">Not ready yet</span>}
-            <span id="search-hint" hidden>Search is not ready yet</span>
+            {open && <Kbd>{keyLabel("mod+k")}</Kbd>}
           </button>
 
           <nav aria-label="Pages">
