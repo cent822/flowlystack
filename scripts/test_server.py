@@ -5,6 +5,12 @@
     .venv/bin/python scripts/test_server.py --port 8381   another port
     .venv/bin/python scripts/test_server.py --empty       no account and no data: the first visit
 
+While it runs, from a second Terminal window (with the same --port, if you chose one), to see live updates:
+
+    .venv/bin/python scripts/test_server.py add-usage             one more made-up session
+    .venv/bin/python scripts/test_server.py add-prompt            one more Library prompt
+    .venv/bin/python scripts/test_server.py restart --away 10     away for 10 seconds, then back with the same data
+
 Everything lives in one new temporary folder, deleted on Ctrl+C: the home folder (so ~/.claude and ~/.codex are made-up ones), the
 prompts, the settings, the login and the caches. The server gets only the variables listed in server_env(), never yours (no API
 keys). Before it starts, guard() asks the backend itself where it would read and write, and stops if any place is outside that folder.
@@ -75,6 +81,18 @@ def guard(tmp: Path, env: dict) -> None:
                          % (", ".join(bad) or "flowlystack.config.json in this folder"))
 
 
+def add_usage(tmp: Path) -> None:
+    """One more session: one question, one answer, 2,000 tokens."""
+    now = datetime.now(timezone.utc)
+    sid, at = "test-session-added-%d" % time.time_ns(), now.isoformat().replace("+00:00", "Z")
+    base = {"sessionId": sid, "cwd": "/x/orchard", "version": "0.0.0", "entrypoint": "cli", "timestamp": at}
+    lines = [{**base, "type": "user", "uuid": sid + "-u", "message": {"role": "user", "content": "Made-up question"}},
+             {**base, "type": "assistant", "uuid": sid + "-a", "message": {"id": sid + "-m", "model": "claude-opus-5-5", "content": [],
+              "usage": {"input_tokens": 1200, "output_tokens": 800, "cache_read_input_tokens": 9000, "cache_creation_input_tokens": 0}}},
+             {"type": "custom-title", "sessionId": sid, "customTitle": "Session added at " + datetime.now().strftime("%H:%M:%S")}]
+    (tmp / "home" / ".claude" / "projects" / "orchard" / (sid + ".jsonl")).write_text("".join(json.dumps(x) + "\n" for x in lines))
+
+
 def write_usage(tmp: Path) -> None:
     """Two weeks of made-up Claude Code sessions, in the few fields backend/ingest.py reads."""
     now = datetime.now(timezone.utc)
@@ -99,11 +117,11 @@ def write_usage(tmp: Path) -> None:
         f.write_text("".join(json.dumps(x) + "\n" for x in lines))
 
 
-def write_library(env: dict) -> None:
+def write_library(env: dict, prompts=LIBRARY) -> None:
     """Library prompts through the app's own writer, run inside the throwaway environment."""
     code = ("import json, sys, time; from backend.promptstore import write_prompt\n"
             "for i, (text, project) in enumerate(json.load(sys.stdin)): write_prompt(text, time.time() - 7200 * (i + 1), 'test-%d' % i, '/x/' + project)")
-    subprocess.run([str(PYTHON), "-c", code], cwd=str(ROOT), env=env, check=True, input=json.dumps(LIBRARY).encode())
+    subprocess.run([str(PYTHON), "-c", code], cwd=str(ROOT), env=env, check=True, input=json.dumps(prompts).encode())
 
 
 def post(base: str, path: str, body: dict, cookie: str = ""):
@@ -124,8 +142,58 @@ def wait_for(base: str, server: subprocess.Popen) -> None:
     raise SystemExit("The test server did not answer within a minute.")
 
 
+def note(tmp: Path, port: int, starts: int) -> None:
+    """How the commands find this server: a small file in its own throwaway folder."""
+    (tmp / "server.new").write_text(json.dumps({"port": port, "pid": os.getpid(), "starts": starts}))
+    (tmp / "server.new").replace(tmp / "server.json")
+
+
+def running(port: int):
+    """The folder and the note of the test server on this port. Only folders that this script made are looked at."""
+    for f in Path(tempfile.gettempdir()).glob("flowlystack-test-*/server.json"):
+        try:
+            n = json.loads(f.read_text())
+            os.kill(n["pid"], 0)   # sends nothing: is it still there?
+        except (OSError, ValueError, KeyError):
+            continue
+        if n["port"] == port:
+            return f.parent, n
+    raise SystemExit("No test server is running on port %d. Start it first, or name its port with --port." % port)
+
+
+def command(name: str, port: int, away: float) -> None:
+    tmp, before = running(port)
+    env = server_env(tmp)
+    guard(tmp, env)
+    if name == "add-usage":
+        add_usage(tmp)
+        print("Added one session with 2,000 tokens. The page shows it after a few seconds.")
+    elif name == "add-prompt":
+        write_library(env, [("A made-up prompt, added at %s." % datetime.now().strftime("%H:%M:%S"), "orchard")])
+        print("Added one Library prompt. The page shows it after a few seconds.")
+    else:
+        (tmp / "restart.new").write_text(str(away))
+        (tmp / "restart.new").replace(tmp / "restart")
+        print("The test server goes away for %g seconds." % away, flush=True)
+        while running(port)[1]["starts"] == before["starts"]:
+            time.sleep(0.1)
+        print("It is back, with the same data.")
+
+
+def stop(server) -> None:
+    if server and server.poll() is None:
+        server.terminate()
+        try:
+            server.wait(10)
+        except subprocess.TimeoutExpired:
+            server.kill()
+            server.wait()
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description="A throwaway FlowlyStack with made-up data.")
+    ap.add_argument("command", nargs="?", choices=("add-usage", "add-prompt", "restart"), help="something to do with the test server that is running; without it one is started")
+    ap.add_argument("--away", type=float, default=0, help="for restart: how many seconds it stays away")
     ap.add_argument("--port", type=int, default=8380)
     ap.add_argument("--empty", action="store_true", help="no account and no data: the first visit")
     a = ap.parse_args()
@@ -133,6 +201,8 @@ def main() -> None:
         raise SystemExit("Choose a port from %d to %d: the others may belong to a real FlowlyStack." % (PORTS[0], PORTS[-1]))
     if not PYTHON.exists():
         raise SystemExit("No .venv in this folder yet:  uv venv --python 3.12 .venv && uv pip install --python .venv/bin/python -r pyproject.toml")
+    if a.command:
+        return command(a.command, a.port, a.away)
     with socket.socket() as s:
         if s.connect_ex(("127.0.0.1", a.port)) == 0:
             raise SystemExit("Port %d is already in use. Stop that program first or choose another port with --port." % a.port)
@@ -140,6 +210,10 @@ def main() -> None:
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))   # a plain `kill` cleans up too
     tmp = Path(tempfile.mkdtemp(prefix="flowlystack-test-"))
     server = None
+
+    def start() -> subprocess.Popen:
+        return subprocess.Popen([str(PYTHON), "-m", "uvicorn", "backend.main:app", "--host", "127.0.0.1", "--port", str(a.port),
+                                 "--timeout-graceful-shutdown", "1", "--log-level", "warning"], cwd=str(ROOT), env=env)
     try:
         for d in ("home", "prompts", "settings", "cache", "alias"):
             (tmp / d).mkdir()
@@ -148,27 +222,31 @@ def main() -> None:
         if not a.empty:
             write_usage(tmp)
             write_library(env)
-        server = subprocess.Popen([str(PYTHON), "-m", "uvicorn", "backend.main:app", "--host", "127.0.0.1", "--port", str(a.port),
-                                   "--timeout-graceful-shutdown", "1", "--log-level", "warning"], cwd=str(ROOT), env=env)
+        server = start()
         wait_for(base, server)
         if not a.empty:
             cookie = post(base, "/api/auth/signup", {"username": USER, "password": PASSWORD})
             for title, text, tags in STUDIO:
                 post(base, "/api/studio", {"title": title, "text": text, "tags": tags}, cookie)
+        note(tmp, a.port, 1)
         print("\nTest server: %s\n%s\nData folder: %s (deleted when this stops)\nStop it with Ctrl+C.\n"
               % (base, "No account yet: the page asks you to create one." if a.empty else "Log in with: %s / %s" % (USER, PASSWORD), tmp), flush=True)
-        server.wait()
+        starts, ask = 1, tmp / "restart"
+        while server.poll() is None:
+            if ask.exists():
+                away = float(ask.read_text())
+                ask.unlink()
+                stop(server)
+                time.sleep(away)
+                server, starts = start(), starts + 1
+                wait_for(base, server)
+                note(tmp, a.port, starts)
+            time.sleep(0.2)
         raise SystemExit("The test server stopped by itself.")
     except KeyboardInterrupt:
         pass
     finally:
-        if server and server.poll() is None:
-            server.terminate()
-            try:
-                server.wait(10)
-            except subprocess.TimeoutExpired:
-                server.kill()
-                server.wait()
+        stop(server)
         shutil.rmtree(tmp, ignore_errors=True)
         print("Stopped; the throwaway data is deleted.")
 

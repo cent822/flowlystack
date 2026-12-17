@@ -1,5 +1,5 @@
 import { PAGES, useAddress } from "@/lib/route";
-import { MadeUpPage, MadeUpShortcuts, MadeUpTests } from "./made-up";
+import { MadeUpLive, MadeUpPage, MadeUpShortcuts, MadeUpTests, MadeUpToasts } from "./made-up";
 import { Samples } from "./samples";
 
 /** Stands in for every page until its own stage. */
@@ -12,6 +12,8 @@ export function NotRebuilt() {
         <p className="font-[450] text-(--soft)">This page is not rebuilt yet. Use the released app for it.</p>
       </div>
       <MadeUpPage />
+      {page === "settings" && <MadeUpLive />}
+      {page === "settings" && <MadeUpToasts />}
       {page === "settings" && <MadeUpTests />}
       {page === "settings" && <MadeUpShortcuts />}
       {page === "settings" && <Samples />}

@@ -42,7 +42,7 @@ body{margin:0;background:var(--page);color:var(--text);font:400 15px/1.5 var(--f
 [data-slot$=dialog-backdrop]{background:var(--scrim);backdrop-filter:none}
 [data-slot$=dialog-popup]{box-shadow:var(--sh-lg)}[data-slot$=dialog-title]{font-size:17px;font-weight:600;line-height:1.35}
 [data-slot$=dialog-footer]{background:transparent;border-top:0}
-[data-slot=toast-popup]{border-radius:12px;box-shadow:var(--sh-md)}
+[data-slot=toast-popup]{border-radius:12px;box-shadow:var(--sh-md)}[data-slot=toast-title]{overflow-wrap:anywhere}[data-slot=toast-popup][data-type=error] [data-slot=toast-icon]>svg{color:var(--bad)}
 [data-slot=segmented-control],[data-slot=toggle-group]{background:var(--sunken)}
 .panel{background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:var(--sh-sm)}
 .hint{color:var(--soft);font-size:14px;font-weight:500}.small{color:var(--soft);font-size:13px;font-weight:500}.num{font-variant-numeric:tabular-nums}
@@ -51,7 +51,7 @@ body{margin:0;background:var(--page);color:var(--text);font:400 15px/1.5 var(--f
 @layer base{*,::before,::after{border-color:var(--line)}}
 [data-slot=segmented-control-item]{color:var(--soft)}[data-slot=segmented-control-item][data-pressed]{color:var(--text)}
 [data-slot=input-control][data-size=lg]{height:38px}[data-slot=input-control][data-size=lg]>input{height:36px;line-height:36px}
-[data-slot=toast-action]{background:var(--card);border-color:var(--line-strong);color:var(--text);height:26px;box-shadow:none}[data-slot=toast-action]:hover{background:var(--hover)}
+[data-slot=toast-action]{margin-inline-start:6px;background:var(--card);border-color:var(--line-strong);color:var(--text);height:26px;box-shadow:none}[data-slot=toast-action]:hover{background:var(--hover)}
 [data-slot=command-dialog-popup]{background:var(--card)}[data-slot=command-dialog-popup] [data-slot=input-control]{outline:none!important;background:transparent!important}
 [data-slot=button][aria-pressed=true]{background:var(--selected)!important}
 /* A field in a form has 15px text; below 640px CossUI's 16px stays, so phones do not zoom in */

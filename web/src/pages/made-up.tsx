@@ -1,14 +1,19 @@
-// TEMPORARY, all of this file until stage 0 step 9: made-up deeper pages, a filter, an unsaved text, a search field and two buttons, for trying
-// addresses, the breadcrumb, the unsaved question and the shortcuts, and for tests/address.mjs and tests/palette.mjs. The links and the fields are on the Settings page.
-import { useEffect, useState } from "react";
+// TEMPORARY, all of this file until stage 0 step 9: made-up deeper pages, a filter, an unsaved text, a search field, live numbers and buttons, for
+// trying addresses, the breadcrumb, the unsaved question, the shortcuts, live updates and toasts, and for tests/address.mjs, palette.mjs and live.mjs.
+// Everything but the made-up pages is on the Settings page.
+import { useQuery } from "@tanstack/react-query";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Kbd } from "@/components/ui/kbd";
 import { Textarea } from "@/components/ui/textarea";
+import { api } from "@/lib/api";
 import { type Crumb, collectionTail, documentTail, projectTail, setTail, useTail } from "@/lib/crumbs";
 import { useHotkeyLabel } from "@/lib/hotkeys";
 import { go, useLeave } from "@/lib/leave";
+import { useConnected } from "@/lib/live";
 import { type Address, replaceAddress, useAddress } from "@/lib/route";
+import { toast } from "@/lib/toast";
 
 const LONG = "A very long made-up name about a paper boat that sails around the koi pond and comes back before the evening";
 const NAMES: Record<string, string> = {
@@ -102,6 +107,57 @@ export function MadeUpShortcuts() {
         <Button variant="outline" data-hotkey="paneldone" onClick={() => setPressed((n) => ({ ...n, done: n.done + 1 }))}>Done<Kbd>{done}</Kbd></Button>
         <p className="hint num" role="status">{`New prompt pressed ${pressed.add} times, Done ${pressed.done} times`}</p>
       </div>
+    </section>
+  );
+}
+
+const head = "font-semibold text-[17px] leading-[1.35]";
+/** On the Settings page only: numbers that change by themselves. Hidden, they ask for nothing. */
+export function MadeUpLive() {
+  const connected = useConnected(), [shown, setShown] = useState(true);
+  return (
+    <section className="panel grid max-w-2xl gap-4 p-4" aria-label="Live numbers">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className={head}>For testing only: live numbers</h2>
+          <p className="hint" role="status">{connected ? "Connected to the server" : "Not connected. Trying again every 3 seconds"}</p>
+        </div>
+        <Button variant="outline" onClick={() => setShown(!shown)}>{shown ? "Hide the numbers" : "Show the numbers"}</Button>
+      </div>
+      {shown && <Numbers />}
+    </section>
+  );
+}
+function Numbers() {
+  const usage = useQuery({ queryKey: ["usage", "overview"], queryFn: () => api<{ tokens: { input: number; output: number }; sessions: { total: number } }>("overview") }).data;
+  const latest = useQuery({ queryKey: ["usage", "live", "sessions"], queryFn: () => api<{ title: string }[]>("sessions?limit=60") }).data;
+  const library = useQuery({ queryKey: ["library", "list"], queryFn: () => api<{ total: number }>("prompts") }).data;
+  const drawn = useRef(0);
+  drawn.current++;
+  const n = (v?: number) => v?.toLocaleString("en-US") ?? "Loading";
+  const rows = [["Tokens", n(usage && usage.tokens.input + usage.tokens.output)], ["Sessions", n(usage?.sessions.total)], ["Latest session", latest ? latest[0]?.title ?? "None" : "Loading"], ["Library prompts", n(library?.total)], ["Times drawn", n(drawn.current)]];
+  return <dl className="num grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1">{rows.map(([k, v]) => <div key={k} className="contents"><dt className="hint">{k}</dt><dd>{v}</dd></div>)}</dl>;
+}
+
+let undone = 0;
+/** On the Settings page only. */
+export function MadeUpToasts() {
+  const b = (name: string, show: () => void) => <Button variant="outline" onClick={show}>{name}</Button>;
+  return (
+    <section className="panel grid max-w-2xl gap-4 p-4" aria-label="Messages">
+      <div>
+        <h2 className={head}>For testing only: messages</h2>
+        <p className="hint">Nothing is really saved, moved or created.</p>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        {b("Worked", () => toast({ message: "Saved" }))}
+        {b("Failed", () => toast({ message: "Couldn't save. Check that FlowlyStack is running.", kind: "failed" }))}
+        {b("With Undo", () => toast({ message: `Moved “${NAMES["ps-tag"]}” to Trash`, action: "Undo", onAction: () => toast({ message: `Restored. Undo has run ${++undone} times` }) }))}
+        {b("With a page to open", () => toast({ message: "Prompt created", action: "Open in Studio", onAction: () => go("#/studio/ps-1") }))}
+        {b("A long one", () => toast({ message: `${LONG}. ${LONG}. ${LONG.slice(0, 80)}`, kind: "info", action: "Undo" }))}
+        {b("In 3 seconds", () => setTimeout(() => toast({ message: "Couldn't save. This one came 3 seconds later.", kind: "failed" }), 3000))}
+      </div>
+      <p className="hint">Use the last one to open ⌘K or a question first: the message then lies in front of it.</p>
     </section>
   );
 }

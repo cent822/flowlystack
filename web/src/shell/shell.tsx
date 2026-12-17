@@ -1,6 +1,9 @@
 // The frame around every page: the sidebar, the top bar and the part that scrolls.
+import { useQueryClient } from "@tanstack/react-query";
 import { type ReactNode, useEffect, useRef, useState } from "react";
+import { ToastProvider } from "@/components/ui/toast";
 import { loadHotkeys } from "@/lib/hotkeys";
+import { startLive } from "@/lib/live";
 import { useAddress } from "@/lib/route";
 import { useNarrow } from "./auto-hide";
 import { LeaveDialog } from "./leave-dialog";
@@ -14,7 +17,9 @@ export function Shell({ children }: { children: ReactNode }) {
   const [pinned, setPinned] = useState(false);   // for this visit only: every start is the strip again
   const [leaving, setLeaving] = useState(false), ask = () => setLeaving(true);
   const [search, setSearch] = useState(false), closeSide = useRef(() => {}), narrow = useNarrow();
+  const client = useQueryClient();
   useEffect(() => { loadHotkeys(); }, []);
+  useEffect(() => startLive(client), [client]);
   useEffect(() => {   // another address starts at the top; a filter that only rewrites the address (replaceAddress) reports no hashchange and stays
     const top = () => { main.current?.scrollTo(0, 0); };
     addEventListener("hashchange", top);
@@ -36,6 +41,7 @@ export function Shell({ children }: { children: ReactNode }) {
       />
       <SignOutDialog open={leaving} onOpenChange={setLeaving} />
       <LeaveDialog />
+      <ToastProvider position="bottom-center" />
     </div>
   );
 }

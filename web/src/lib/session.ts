@@ -25,6 +25,14 @@ async function read(): Promise<State> {
 
 export const useSession = () => useQuery({ queryKey: ["session"], queryFn: read, staleTime: Infinity });
 
+/** Asks the server again, for a page that is already open; goes to the login page when the session has ended. Throws when the server is away. */
+export async function stillSignedIn() {
+  const s = await api<State>("auth/state", { signal: AbortSignal.timeout(10_000) });
+  if (!s.enabled || s.signed_in) return true;
+  toLogin();
+  return false;
+}
+
 /** Ends this browser's session. Throws when the server could not be reached, so nobody believes they are signed out when they are not. */
 export async function signOut() {
   await api("auth/logout", { method: "POST" });

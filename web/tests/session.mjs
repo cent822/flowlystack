@@ -40,13 +40,13 @@ await check("a reload stays signed in, a new tab asks again", async () => {
 });
 await check("session ended elsewhere: the next call goes to the login page and comes back", async () => {
   const c = await window_(), p = await c.newPage();
-  await p.goto(URL_ + "#/settings"); await atLogin(p); await logIn(p); await signedInAs(p);
+  await p.goto(URL_ + "?static#/settings"); await atLogin(p); await logIn(p); await signedInAs(p);   // without the live stream, which notices it by itself (live.mjs)
   await c.request.post(URL_ + "api/auth/logout");
   await press(p, "Load again");
   await atLogin(p);
   expected401(2);   // the Library and Studio calls
   await logIn(p); await signedInAs(p);
-  return same(p.url(), URL_ + "#/settings");
+  return same(p.url(), URL_ + "?static#/settings");
 });
 await check("sign out asks first; Cancel stays; Sign out ends the session on the server", async () => {
   const c = await window_(), p = await c.newPage(), d = p.getByRole("alertdialog");
@@ -86,8 +86,8 @@ await check("login turned off: straight in, no Sign out", async () => {
   const c = await window_(), p = await c.newPage();
   await p.route("**/api/auth/state", (r) => r.fulfill({ json: { enabled: false, needs_setup: false, signed_in: true, username: "" } }));
   await p.route("**/api/about", (r) => r.fulfill({ json: { name: "FlowlyStack", version: "0.0.0" } }));
-  await p.route("**/api/settings", (r) => r.fulfill({ json: { sections: { hotkeys: {} } } }));   // the real server behind this fake still wants a login
-  await p.goto(URL_);
+  await p.route("**/api/settings", (r) => r.fulfill({ json: { sections: { hotkeys: {} } } }));   // the real server behind this fake still wants a login, so no live stream either
+  await p.goto(URL_ + "?static");
   await press(p, "Account and settings");
   await p.getByRole("menu").waitFor();
   return same([await p.getByText("Sign out").count(), await p.getByRole("button", { name: "Sign out" }).count(), await p.getByText("Signed in as").count(), await p.getByRole("menuitem").count()], [0, 0, 0, 4]);   // Settings, What's new, day / night, version
