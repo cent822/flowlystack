@@ -1,0 +1,177 @@
+#!/usr/bin/env python3
+"""A throwaway FlowlyStack to try things on: login on, a test account, made-up data. Nothing of yours is read or written.
+
+    .venv/bin/python scripts/test_server.py               http://127.0.0.1:8380 until Ctrl+C
+    .venv/bin/python scripts/test_server.py --port 8381   another port
+    .venv/bin/python scripts/test_server.py --empty       no account and no data: the first visit
+
+Everything lives in one new temporary folder, deleted on Ctrl+C: the home folder (so ~/.claude and ~/.codex are made-up ones), the
+prompts, the settings, the login and the caches. The server gets only the variables listed in server_env(), never yours (no API
+keys). Before it starts, guard() asks the backend itself where it would read and write, and stops if any place is outside that folder.
+Ollama, Meilisearch, the update check and link previews are switched off or point at an address where nothing answers.
+It listens on this computer only (127.0.0.1). Standard library only; the server needs the project's .venv."""
+import argparse
+import json
+import os
+import shutil
+import signal
+import socket
+import subprocess
+import sys
+import tempfile
+import time
+import urllib.error
+import urllib.request
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+PYTHON = ROOT / ".venv" / "bin" / "python"
+NOWHERE = "http://127.0.0.1:1"     # nothing listens there
+PORTS = range(8380, 8400)          # its own range, so it can never take the place of a real FlowlyStack
+USER, PASSWORD = "tester", "koi-pond-test"   # opens only a throwaway server on this computer
+
+LIBRARY = [
+    ("Explain what this function does, then list the edge cases it misses.", "orchard"),
+    ("Write a commit message for the staged changes. One line, then a short why.", "orchard"),
+    ("Find why the login test fails only on the second run.", "lighthouse"),
+    ("Turn these meeting notes into a short list of decisions.", "lighthouse"),
+    ("Compare these two layouts and recommend one, with one reason.", "paper-boat"),
+    ("Compare the three options below.\n\n- cost\n- time\n- risk\n\nEnd with one recommendation. <b>This tag must show as text.</b>", "paper-boat"),
+]
+STUDIO = [
+    ("Weekly report writer", "Write a weekly report for {{audience}}.\n\nKeep every number. Use short sentences.", ["writing"]),
+    ("Code review checklist", "Review the change below. Report only real problems, worst first.", ["code"]),
+    ("Plain language editor", "Rewrite the text below in plain language for {{reader}}.", ["writing", "editing"]),
+]
+
+
+def server_env(tmp: Path, **more) -> dict:
+    """The whole environment of the server: a short list, so nothing from the caller's own environment slips in."""
+    env = {k: os.environ[k] for k in ("PATH", "LANG", "LC_ALL", "TZ", "TMPDIR") if k in os.environ}
+    env.update({
+        "HOME": str(tmp / "home"), "CODEX_HOME": str(tmp / "home" / ".codex"),
+        "FLOWLYSTACK_PROMPTS_DIR": str(tmp / "prompts"), "FLOWLYSTACK_SETTINGS_DIR": str(tmp / "settings"),
+        "FLOWLYSTACK_DB": str(tmp / "cache" / "claude.db"), "FLOWLYSTACK_CODEX_DB": str(tmp / "cache" / "codex.db"),
+        "FLOWLYSTACK_OLLAMA_DB": str(tmp / "cache" / "ollama.db"), "FLOWLYSTACK_ALIAS_DIR": str(tmp / "alias"),
+        "FLOWLYSTACK_WEBUI_DIR": str(tmp / "no-webui"),
+        "FLOWLYSTACK_MEILI_URL": NOWHERE, "FLOWLYSTACK_OLLAMA_URL": NOWHERE,
+        "FLOWLYSTACK_UPDATE_CHECK": "off", "FLOWLYSTACK_LINK_PREVIEW": "off",
+        "PYTHONDONTWRITEBYTECODE": "1",
+    })
+    env.update(more)
+    return env
+
+
+def guard(tmp: Path, env: dict) -> None:
+    """Asks backend/config.py for every path it would use. Only the code itself may lie outside the temporary folder."""
+    code = ("import json; from pathlib import Path; from backend import config as c; "
+            "print(json.dumps({k: str(v) for k, v in vars(c).items() if isinstance(v, Path)}))")
+    paths = json.loads(subprocess.run([str(PYTHON), "-c", code], cwd=str(ROOT), env=env, check=True, stdout=subprocess.PIPE).stdout)
+    inside = tmp.resolve()
+    bad = [k for k, v in paths.items() if k not in ("ROOT", "FRONTEND_DIR") and inside not in Path(v).resolve().parents]
+    if bad or (ROOT / "flowlystack.config.json").exists():
+        raise SystemExit("Refusing to start: the server would use a place outside its throwaway folder (%s)."
+                         % (", ".join(bad) or "flowlystack.config.json in this folder"))
+
+
+def write_usage(tmp: Path) -> None:
+    """Two weeks of made-up Claude Code sessions, in the few fields backend/ingest.py reads."""
+    now = datetime.now(timezone.utc)
+    for day in range(14):
+        project = ("orchard", "lighthouse", "paper-boat")[day % 3]
+        sid, start = "test-session-%02d" % day, now - timedelta(days=day, hours=2)
+        base = {"sessionId": sid, "cwd": "/x/" + project, "version": "0.0.0", "entrypoint": "cli"}
+        lines = []
+        for turn in range(4 + day % 5):
+            at = (start + timedelta(minutes=6 * turn)).isoformat().replace("+00:00", "Z")
+            lines.append({**base, "type": "user", "uuid": "%s-u%d" % (sid, turn), "timestamp": at,
+                          "message": {"role": "user", "content": "Made-up question %d" % (turn + 1)}})
+            lines.append({**base, "type": "assistant", "uuid": "%s-a%d" % (sid, turn), "timestamp": at, "message": {
+                "id": "%s-m%d" % (sid, turn), "model": ("claude-opus-5-5", "claude-sonnet-5-5")[turn % 2],
+                "content": [{"type": "tool_use", "id": "%s-t%d" % (sid, turn), "name": ("Read", "Edit", "Bash")[turn % 3], "input": {}}],
+                "usage": {"input_tokens": 900 + 130 * turn, "output_tokens": 400 + 90 * day, "cache_read_input_tokens": 9000 + 4000 * turn,
+                          "cache_creation_input_tokens": 1500}}})
+        lines.append({"type": "custom-title", "sessionId": sid, "customTitle": "Made-up session %d" % (day + 1)})
+        lines.append({"type": "cost-state", "sessionId": sid, "totalCostUSD": round(0.4 + 0.15 * day, 2)})
+        f = tmp / "home" / ".claude" / "projects" / project / (sid + ".jsonl")
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_text("".join(json.dumps(x) + "\n" for x in lines))
+
+
+def write_library(env: dict) -> None:
+    """Library prompts through the app's own writer, run inside the throwaway environment."""
+    code = ("import json, sys, time; from backend.promptstore import write_prompt\n"
+            "for i, (text, project) in enumerate(json.load(sys.stdin)): write_prompt(text, time.time() - 7200 * (i + 1), 'test-%d' % i, '/x/' + project)")
+    subprocess.run([str(PYTHON), "-c", code], cwd=str(ROOT), env=env, check=True, input=json.dumps(LIBRARY).encode())
+
+
+def post(base: str, path: str, body: dict, cookie: str = ""):
+    req = urllib.request.Request(base + path, data=json.dumps(body).encode(), headers={"Content-Type": "application/json", "Cookie": cookie})
+    with urllib.request.urlopen(req, timeout=30) as r:
+        return (r.headers.get("Set-Cookie") or "").split(";")[0]
+
+
+def wait_for(base: str, server: subprocess.Popen) -> None:
+    for _ in range(240):
+        if server.poll() is not None:
+            raise SystemExit("The test server stopped while starting (see the messages above).")
+        try:
+            urllib.request.urlopen(base + "/api/auth/state", timeout=2).close()
+            return
+        except (urllib.error.URLError, OSError):
+            time.sleep(0.25)
+    raise SystemExit("The test server did not answer within a minute.")
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description="A throwaway FlowlyStack with made-up data.")
+    ap.add_argument("--port", type=int, default=8380)
+    ap.add_argument("--empty", action="store_true", help="no account and no data: the first visit")
+    a = ap.parse_args()
+    if a.port not in PORTS:
+        raise SystemExit("Choose a port from %d to %d: the others may belong to a real FlowlyStack." % (PORTS[0], PORTS[-1]))
+    if not PYTHON.exists():
+        raise SystemExit("No .venv in this folder yet:  uv venv --python 3.12 .venv && uv pip install --python .venv/bin/python -r pyproject.toml")
+    with socket.socket() as s:
+        if s.connect_ex(("127.0.0.1", a.port)) == 0:
+            raise SystemExit("Port %d is already in use. Stop that program first or choose another port with --port." % a.port)
+
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))   # a plain `kill` cleans up too
+    tmp = Path(tempfile.mkdtemp(prefix="flowlystack-test-"))
+    server = None
+    try:
+        for d in ("home", "prompts", "settings", "cache", "alias"):
+            (tmp / d).mkdir()
+        env, base = server_env(tmp), "http://127.0.0.1:%d" % a.port
+        guard(tmp, env)
+        if not a.empty:
+            write_usage(tmp)
+            write_library(env)
+        server = subprocess.Popen([str(PYTHON), "-m", "uvicorn", "backend.main:app", "--host", "127.0.0.1", "--port", str(a.port),
+                                   "--timeout-graceful-shutdown", "1", "--log-level", "warning"], cwd=str(ROOT), env=env)
+        wait_for(base, server)
+        if not a.empty:
+            cookie = post(base, "/api/auth/signup", {"username": USER, "password": PASSWORD})
+            for title, text, tags in STUDIO:
+                post(base, "/api/studio", {"title": title, "text": text, "tags": tags}, cookie)
+        print("\nTest server: %s\n%s\nData folder: %s (deleted when this stops)\nStop it with Ctrl+C.\n"
+              % (base, "No account yet: the page asks you to create one." if a.empty else "Log in with: %s / %s" % (USER, PASSWORD), tmp), flush=True)
+        server.wait()
+        raise SystemExit("The test server stopped by itself.")
+    except KeyboardInterrupt:
+        pass
+    finally:
+        if server and server.poll() is None:
+            server.terminate()
+            try:
+                server.wait(10)
+            except subprocess.TimeoutExpired:
+                server.kill()
+                server.wait()
+        shutil.rmtree(tmp, ignore_errors=True)
+        print("Stopped; the throwaway data is deleted.")
+
+
+if __name__ == "__main__":
+    main()
