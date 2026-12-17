@@ -33,3 +33,5 @@ const subscribe = (f: () => void) => {
   return () => void listeners.delete(f);
 };
 export const useMode = () => useSyncExternalStore(subscribe, mode);
+/** True while the screen is dark, whoever decided it: a choice or the computer. */
+export const useDark = () => useSyncExternalStore(subscribe, () => root.classList.contains("dark"));

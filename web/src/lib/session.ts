@@ -5,7 +5,8 @@ import { api, toLogin } from "./api";
 
 const TAB = "flowlystack-tab";   // written by the login page too
 
-type State = { enabled: boolean; signed_in: boolean; username: string };
+/** `avatar` is the version of the profile picture, or null without one. */
+type State = { enabled: boolean; signed_in: boolean; username: string; avatar?: number | null };
 
 const marked = () => {
   try { return sessionStorage.getItem(TAB) === "1"; } catch { return true; }   // storage is blocked: the cookie alone decides

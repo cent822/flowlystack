@@ -46,7 +46,7 @@ export async function signedIn(query = "", options = {}) {
   await context.addInitScript(() => { if (location.protocol === "http:") sessionStorage.setItem("flowlystack-tab", "1"); });   // not on the blank first page
   const page = await context.newPage();
   await page.goto(URL_ + query);
-  await page.getByRole("heading", { name: "FlowlyStack", exact: true }).waitFor();
+  await page.getByRole("navigation", { name: "Breadcrumb" }).waitFor();
   return page;
 }
 /** The browser itself reports every refused call. Takes exactly `n` of those 401 messages off the list; anything else stays a problem. */

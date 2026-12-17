@@ -2,7 +2,7 @@
 import { createHmac } from "node:crypto";
 import { BACKEND, PASSWORD, URL_, USER, check, expected401, press, problems, same, window_ } from "./setup.mjs";
 
-const signedInAs = (p) => p.getByRole("heading", { name: "Signed in as tester" }).waitFor();
+const signedInAs = (p) => p.getByRole("button", { name: "tester: account and settings" }).waitFor();
 const atLogin = (p) => p.waitForURL((u) => u.pathname === "/login");
 async function logIn(p, password = PASSWORD) {
   await p.locator("#u").fill(USER);
@@ -26,9 +26,10 @@ await check("wrong password is refused, the right one opens the app at the addre
   expected401(1);
   await logIn(p);
   await signedInAs(p);
+  const cookie = (await c.cookies())[0], back = p.url();
+  await p.goto(URL_ + "?x=1#/settings");
   await p.getByText("6 prompts in the Library, 3 in Prompt Studio").waitFor();
-  const cookie = (await c.cookies())[0];
-  return same([p.url(), cookie.httpOnly, cookie.sameSite], [URL_ + "?x=1#/prompts/abc", true, "Lax"]);
+  return same([back, cookie.httpOnly, cookie.sameSite], [URL_ + "?x=1#/prompts/abc", true, "Lax"]);
 });
 await check("a reload stays signed in, a new tab asks again", async () => {
   const c = await window_(), p = await c.newPage();
@@ -39,13 +40,13 @@ await check("a reload stays signed in, a new tab asks again", async () => {
 });
 await check("session ended elsewhere: the next call goes to the login page and comes back", async () => {
   const c = await window_(), p = await c.newPage();
-  await p.goto(URL_ + "#/trash"); await atLogin(p); await logIn(p); await signedInAs(p);
+  await p.goto(URL_ + "#/settings"); await atLogin(p); await logIn(p); await signedInAs(p);
   await c.request.post(URL_ + "api/auth/logout");
   await press(p, "Load again");
   await atLogin(p);
   expected401(2);   // the Library and Studio calls
   await logIn(p); await signedInAs(p);
-  return same(p.url(), URL_ + "#/trash");
+  return same(p.url(), URL_ + "#/settings");
 });
 await check("sign out asks first; Cancel stays; Sign out ends the session on the server", async () => {
   const c = await window_(), p = await c.newPage(), d = p.getByRole("alertdialog");
@@ -84,10 +85,11 @@ await check("server away at the start: a clear message, and Try again works", as
 await check("login turned off: straight in, no Sign out", async () => {
   const c = await window_(), p = await c.newPage();
   await p.route("**/api/auth/state", (r) => r.fulfill({ json: { enabled: false, needs_setup: false, signed_in: true, username: "" } }));
-  await p.route(/\/api\/(prompts|studio)$/, (r) => r.fulfill({ json: { items: [] } }));
+  await p.route("**/api/about", (r) => r.fulfill({ json: { name: "FlowlyStack", version: "0.0.0" } }));
   await p.goto(URL_);
-  await p.getByRole("heading", { name: "Login is turned off" }).waitFor();
-  return same(await p.getByRole("button", { name: "Sign out" }).count(), 0);
+  await press(p, "Account and settings");
+  await p.getByRole("menu").waitFor();
+  return same([await p.getByText("Sign out").count(), await p.getByRole("button", { name: "Sign out" }).count(), await p.getByText("Signed in as").count(), await p.getByRole("menuitem").count()], [0, 0, 0, 4]);   // Settings, What's new, day / night, version
 });
 await check("the Origin rule holds through the pass-through: ours is accepted, every other one gets 403", async () => {
   const c = await window_(), got = [];

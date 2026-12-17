@@ -1,6 +1,8 @@
 // The look: day and night, fonts, sizes, window sizes. Signed in, so the page itself is on screen.
-import { URL_, browser, check, press, same, signedIn as open } from "./setup.mjs";
+import { URL_, browser, check, press, same, signedIn } from "./setup.mjs";
 
+const SETTINGS = "#/settings";   // the samples are there until stage 0 step 9
+const open = (query = "", options) => signedIn(query + SETTINGS, options);
 const pageColour = (p) => p.evaluate(() => getComputedStyle(document.body).backgroundColor);
 const DAY = "rgb(246, 247, 247)", NIGHT = "rgb(25, 27, 28)";
 
@@ -43,9 +45,10 @@ await check("sizes: button 32px, field 38px with 15px text, chip 22px; no text u
   const smoothing = await p.evaluate(() => getComputedStyle(document.body).webkitFontSmoothing);
   return same([await h(p.getByRole("button", { name: "Main", exact: true })), await h(p.locator("[data-slot=input-control]")), await p.getByLabel("A field").evaluate((e) => getComputedStyle(e).fontSize), await h(p.locator("[data-slot=badge]").first()), small, smoothing], [32, 38, "15px", 22, 0, "auto"]);
 });
-await check("keyboard: Tab reaches the choice with a visible ring, Space picks it", async () => {
+await check("keyboard: Tab moves to the next choice with a visible ring, Space picks it", async () => {
   const p = await open();
-  for (let i = 0; i < 3; i++) await p.keyboard.press("Tab");
+  await p.getByRole("button", { name: "Day", exact: true }).focus();
+  await p.keyboard.press("Tab");
   const ring = await p.evaluate(() => { const s = getComputedStyle(document.activeElement); return s.outlineStyle !== "none" && parseFloat(s.outlineWidth) >= 2; });
   await p.keyboard.press("Space");
   return same([ring, await pageColour(p)], [true, NIGHT]);
