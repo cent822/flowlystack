@@ -1,4 +1,4 @@
-// TEMPORARY, all of this file until stage 0 step 9: made-up deeper pages, a filter, an unsaved text, a search field, live numbers and buttons, for
+// Only in the test build: made-up deeper pages, a filter, an unsaved text, a search field, live numbers and buttons, for
 // trying addresses, the breadcrumb, the unsaved question, the shortcuts, live updates and toasts, and for tests/address.mjs, palette.mjs and live.mjs.
 // Everything but the made-up pages is on the Settings page.
 import { useQuery } from "@tanstack/react-query";
@@ -67,7 +67,7 @@ export function MadeUpTests() {
     <section className="panel grid max-w-2xl gap-4 p-4" aria-label="Addresses and unsaved text">
       <div>
         <h2 className="font-semibold text-[17px] leading-[1.35]">For testing only: addresses and unsaved text</h2>
-        <p className="hint">This part goes away at the end of the foundation. Every name is made up.</p>
+        <p className="hint">Only in the test build. Every name is made up.</p>
       </div>
       <ul className="grid gap-x-4 gap-y-1 sm:grid-cols-2">
         {LINKS.map(([name, to]) => <li key={to}><a className="text-(--link) underline" href={to}>{name}</a></li>)}
@@ -96,7 +96,7 @@ export function MadeUpShortcuts() {
     <section className="panel grid max-w-2xl gap-4 p-4" aria-label="Shortcuts">
       <div>
         <h2 className="font-semibold text-[17px] leading-[1.35]">For testing only: shortcuts</h2>
-        <p className="hint">This part goes away at the end of the foundation. The keys work from anywhere on this page.</p>
+        <p className="hint">Only in the test build. The keys work from anywhere on this page.</p>
       </div>
       <div className="flex flex-wrap items-center gap-2">
         <Input type="search" data-search="" className="max-w-85" aria-label="Test search" title={`Search (${search})`} placeholder="Search" defaultValue="koi pond" />

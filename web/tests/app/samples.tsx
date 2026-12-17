@@ -1,4 +1,4 @@
-// TEMPORARY, on the Settings page until stage 0 step 9: the Day / Night / System choice and samples of the look, for trying and for tests/.
+// Only in the test build, on its Settings page: the Day / Night / System choice and samples of the look, for trying and for tests/.
 import { useQuery } from "@tanstack/react-query";
 import { MoonIcon, RefreshCwIcon, SunIcon, SunMoonIcon } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -29,7 +29,7 @@ export function Samples() {
       <section className="panel grid gap-4 p-4">
         <div>
           <h2 className="font-semibold text-[17px] leading-[1.35]">For testing only</h2>
-          <p className="hint">This part goes away at the end of the foundation.</p>
+          <p className="hint">Only in the test build.</p>
         </div>
         <SegmentedControl size="sm" role="group" aria-label="Day or night" className="justify-self-start">
           {MODES.map(({ id, label, icon: Icon }) => (

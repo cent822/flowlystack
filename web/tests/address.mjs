@@ -1,6 +1,6 @@
 // Addresses, the breadcrumb and the unsaved question. L1 to L20 are the lines of the agreed list for this step.
-// The made-up pages and fields are in src/pages/made-up.tsx and go away with it (stage 0 step 9); real pages take over from there.
-import { PASSWORD, URL_, USER, check, expected401, press, same, signedIn } from "./setup.mjs";
+// All on the test build: the made-up pages and fields are in tests/app/made-up.tsx, until real pages have them.
+import { PASSWORD, TEST_URL as URL_, USER, check, expected401, press, same, signedInTest as signedIn } from "./setup.mjs";
 
 const bar = (p) => p.getByRole("navigation", { name: "Breadcrumb" });
 /** The visible parts: "name" where you are, "name > address" for a link, "name v" for a menu. */

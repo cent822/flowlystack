@@ -1,6 +1,6 @@
 // ⌘K, the Search button, the shortcuts, Esc and Back to main page. The numbers are the lines of the agreed list for this step.
-// The test search field and buttons are in src/pages/made-up.tsx and go away with it (stage 0 step 9); real pages take over from there.
-import { URL_, check, press, problems, same, signedIn } from "./setup.mjs";
+// All on the test build: the test search field and buttons are in tests/app/made-up.tsx, until real pages have them.
+import { TEST_URL as URL_, check, press, problems, same, signedInTest as signedIn } from "./setup.mjs";
 
 const PAGES = ["Dashboard", "Prompt Library", "Prompt Studio", "Linkshell", "Trash", "Collections", "Gallery", "Lattice"];
 const ACTIONS = ["Sign out", "Switch to night mode", "Settings", "Studio Assistant settings", "Knowledge settings", "Keyboard shortcuts", "MCP settings", "Connection settings", "What's new", "About FlowlyStack", "Pin sidebar open"];

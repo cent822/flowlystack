@@ -16,3 +16,4 @@ flowlystack.config.json
 # The React frontend: installed packages and built files
 web/node_modules/
 web/dist/
+web/dist-test/

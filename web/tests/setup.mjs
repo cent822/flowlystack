@@ -1,16 +1,17 @@
-// Starts what the browser checks need: a throwaway FlowlyStack with made-up data (scripts/test_server.py, port 8381), the built app
-// in front of it (port 5181), and a headless browser.
+// Starts what the browser checks need: a throwaway FlowlyStack with made-up data (scripts/test_server.py, port 8381), two builds of the app
+// in front of it, and a headless browser. The real build (dist, port 5181) is what users get. The test build (dist-test, port 5184) is the same
+// app with the test parts of tests/app/ on its pages, for the checks that need something to press, type or leave.
 import { spawn } from "node:child_process";
 import { chromium } from "playwright-core";
 
-export const URL_ = "http://127.0.0.1:5181/";
+export const URL_ = "http://127.0.0.1:5181/", TEST_URL = "http://127.0.0.1:5184/";
 export const BACKEND = "http://127.0.0.1:8381";
 export const USER = "tester", PASSWORD = "koi-pond-test";
 const children = [];
 process.on("exit", () => children.forEach((c) => c.kill()));   // the test server deletes its data when it is stopped
 
-/** One throwaway server and the built app in front of it. */
-export async function serve(backendPort, webPort) {
+/** One throwaway server. */
+export async function serveBackend(backendPort) {
   const backend = spawn("../.venv/bin/python", ["-u", "../scripts/test_server.py", "--port", String(backendPort)], { stdio: ["ignore", "pipe", "inherit"] });
   children.push(backend);
   await new Promise((ready, fail) => {
@@ -18,14 +19,19 @@ export async function serve(backendPort, webPort) {
     backend.stdout.on("data", (d) => { text += d; if (text.includes("Stop it with")) ready(); });
     backend.on("exit", () => fail(new Error("The throwaway test server did not start.")));
   });
-  const preview = spawn(process.execPath, ["node_modules/vite/bin/vite.js", "preview", "--port", String(webPort), "--mode", `test-${webPort}`], { stdio: ["ignore", "ignore", "ignore"], env: { ...process.env, FLOWLYSTACK_TEST_PORT: String(backendPort) } });
+}
+/** One of the two builds, in front of a throwaway server. */
+export async function serveApp(backendPort, webPort, testBuild) {
+  const preview = spawn(process.execPath, ["node_modules/vite/bin/vite.js", "preview", ...(testBuild ? ["--config", "tests/app/vite.config.ts"] : []), "--port", String(webPort), "--mode", `test-${webPort}`], { stdio: ["ignore", "ignore", "ignore"], env: { ...process.env, FLOWLYSTACK_TEST_PORT: String(backendPort) } });
   children.push(preview);
   for (let i = 0; !(await fetch(`http://127.0.0.1:${webPort}/`).then((r) => r.ok, () => false)); i++) {
     if (preview.exitCode !== null || i > 100) throw new Error(`The preview server did not start. Is port ${webPort} in use?`);
     await new Promise((r) => setTimeout(r, 100));
   }
 }
-await serve(8381, 5181);
+await serveBackend(8381);
+await serveApp(8381, 5181, false);
+await serveApp(8381, 5184, true);
 
 export const browser = await chromium.launch();
 export const problems = [], outside = [];
@@ -38,7 +44,7 @@ export async function window_(options = {}) {
   context.on("page", (page) => {
     page.on("console", (m) => { if (["error", "warning"].includes(m.type())) problems.push(m.text()); });
     page.on("pageerror", (e) => problems.push(String(e)));
-    page.on("request", (r) => { if (!/^http:\/\/127\.0\.0\.1:518[1-3]\//.test(r.url()) && !/^(data|blob):/.test(r.url())) outside.push(r.url()); });
+    page.on("request", (r) => { if (!/^http:\/\/127\.0\.0\.1:518[1-4]\//.test(r.url()) && !/^(data|blob):/.test(r.url())) outside.push(r.url()); });
   });
   return context;
 }
@@ -53,6 +59,8 @@ export async function signedIn(query = "", options = {}, base = URL_) {
   await page.getByRole("navigation", { name: "Breadcrumb" }).waitFor();
   return page;
 }
+/** The same on the test build. */
+export const signedInTest = (query, options) => signedIn(query, options, TEST_URL);
 /** The browser itself reports every refused or failed call. Runs `f` and takes those messages off the list; anything else stays a problem. */
 export async function noisy(f) {
   const from = problems.length;

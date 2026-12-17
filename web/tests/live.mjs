@@ -1,12 +1,13 @@
 // Live updates and toasts. The numbers are the lines of the agreed list for this step. It has its own throwaway server (8382, the app on 5182),
 // because it adds data and restarts it, and a small proxy (5183) that answers 502 while that server is away, as a real one does.
-// The numbers and buttons it uses are in src/pages/made-up.tsx and go away with it (stage 0 step 9); real pages take over from there.
+// All on the test build: the numbers and buttons it uses are in tests/app/made-up.tsx, until real pages have them.
 import { execFile } from "node:child_process";
 import http from "node:http";
 import { promisify } from "node:util";
-import { check, noisy, press, same, serve, signedIn } from "./setup.mjs";
+import { check, noisy, press, same, serveApp, serveBackend, signedIn } from "./setup.mjs";
 
-await serve(8382, 5182);
+await serveBackend(8382);
+await serveApp(8382, 5182, true);
 const APP = "http://127.0.0.1:5182/", PROXY = "http://127.0.0.1:5183/";
 const proxy = http.createServer((q, r) => {
   const to = http.request({ host: "127.0.0.1", port: /^\/(api|login|css|js|fonts)\b/.test(q.url) ? 8382 : 5182, path: q.url, method: q.method, headers: q.headers }, (a) => { r.writeHead(a.statusCode, a.headers); a.pipe(r); a.on("error", () => r.destroy()); a.on("aborted", () => r.destroy()); });
