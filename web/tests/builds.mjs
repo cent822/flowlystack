@@ -9,7 +9,7 @@ const WORDS = ["For testing only", "Only in the test build", "Feed the koi", "Ga
 const found = (text) => WORDS.filter((w) => text.includes(w));
 
 await check("the real build holds no word of the test parts, the test build holds them all", () => same([found(all("dist")), found(all("dist-test"))], [[], WORDS]));
-const BUILT = ["trash"];   // these have their own checks; each stage adds its pages
+const BUILT = ["trash", "whatsnew"];   // these have their own checks; each stage adds its pages
 await check("the real build: every page that is not rebuilt shows its name, says so, and nothing else; a rebuilt one does not say it", async () => {
   const p = await signedIn(), out = [];
   for (const id of BUILT) { await p.goto(`${URL_}#/${id}`); await p.getByRole("heading", { level: 1, name: PAGES[id], exact: true }).waitFor(); if (await p.getByText("not rebuilt yet").count()) out.push(id); }

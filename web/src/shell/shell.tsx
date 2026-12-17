@@ -8,6 +8,7 @@ import { useAddress } from "@/lib/route";
 import { useNarrow } from "./auto-hide";
 import { LeaveDialog } from "./leave-dialog";
 import { Palette } from "./palette";
+import { useScrollKeys } from "./scroll-keys";
 import { Sidebar } from "./sidebar";
 import { SignOutDialog } from "./sign-out";
 import { TopBar } from "./top-bar";
@@ -20,6 +21,7 @@ export function Shell({ children }: { children: ReactNode }) {
   const client = useQueryClient();
   useEffect(() => { loadHotkeys(); }, []);
   useEffect(() => startLive(client), [client]);
+  useScrollKeys(main);
   useEffect(() => {   // another address starts at the top; a filter that only rewrites the address (replaceAddress) reports no hashchange and stays
     const top = () => { main.current?.scrollTo(0, 0); };
     addEventListener("hashchange", top);
