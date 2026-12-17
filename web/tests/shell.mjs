@@ -7,7 +7,7 @@ const state = (p) => p.locator("aside").getAttribute("data-state");   // also wh
 const until = (p, want, timeout = 2000) => p.waitForFunction((s) => document.querySelector("aside").dataset.state === s, want, { timeout });
 const account = (p) => p.getByRole("button", { name: /account and settings/i });
 const menu = (p) => p.getByRole("menu");
-const shown = (p) => p.getByRole("navigation", { name: "Breadcrumb" }).innerText();
+const shown = (p) => p.getByRole("navigation", { name: "Breadcrumb" }).locator("[aria-current=page]").innerText();   // the last part: where you are
 const box = (l) => l.boundingBox();
 const settled = (p) => p.waitForFunction(() => document.getAnimations().every((a) => a.playState !== "running"));
 const FAR = [1200, 400];   // in the page, away from the sidebar
@@ -43,7 +43,7 @@ await check("an empty or unknown address opens the Dashboard and stays as it is;
   await p.goto(URL_ + "#/trash"); got.push(await shown(p));
   await p.goBack(); got.push(await shown(p));
   await p.goForward(); got.push(await shown(p));
-  return same(got, ["Dashboard", "#/nothing", "Dashboard", "Dashboard", "Prompt Studio", "Trash", "Prompt Studio", "Trash"]);
+  return same(got, ["Dashboard", "#/nothing", "Dashboard", "Dashboard", "Garden calendar", "Trash", "Garden calendar", "Trash"]);
 });
 await check("Cmd or Ctrl and a click opens another tab, this one stays", async () => {
   const p = await signedIn();

@@ -9,7 +9,8 @@ export function SignOutDialog({ open, onOpenChange }: { open: boolean; onOpenCha
   const leave = async () => {
     setBusy(true);
     setError(false);
-    try { await signOut(); } catch { setError(true); setBusy(false); }
+    try { await signOut(); onOpenChange(false); } catch { setError(true); }   // closes by itself: with something unsaved the browser asks, and the user may stay
+    setBusy(false);
   };
   return (
     <Dialog open={open} onOpenChange={(v) => { onOpenChange(v); setError(false); }}>

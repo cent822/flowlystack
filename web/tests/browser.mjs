@@ -4,6 +4,7 @@ import { check, count, outside, problems, same, stop } from "./setup.mjs";
 
 await import("./look.mjs");
 await import("./shell.mjs");
+await import("./address.mjs");
 await import("./session.mjs");
 await check("no console problems", () => same(problems, []));
 await check("no outside requests", () => same(outside, []));

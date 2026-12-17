@@ -1,0 +1,83 @@
+// TEMPORARY, all of this file until stage 0 step 9: made-up deeper pages, a filter and an unsaved text, for trying addresses, the
+// breadcrumb and the unsaved question, and for tests/address.mjs. The links and the fields are on the Settings page.
+import { useEffect, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { type Crumb, collectionTail, documentTail, projectTail, setTail, useTail } from "@/lib/crumbs";
+import { go, useLeave } from "@/lib/leave";
+import { type Address, replaceAddress, useAddress } from "@/lib/route";
+
+const LONG = "A very long made-up name about a paper boat that sails around the koi pond and comes back before the evening";
+const NAMES: Record<string, string> = {
+  "pl-1": "Feed the koi", "ps-1": "Garden calendar", "ps-long": LONG, "ps-tag": "A boat with a <b>bold</b> sail", new: "New prompt",
+  "col-1": "Pond notes", "doc-1": "Water plants.pdf", "doc-long": LONG + ".pdf", "ls-1": "Paper boat", pulse: "Pulse", keyboard: "Keyboard", about: "About",
+};
+const SLOW = "ps-slow", SLOW_NAME = "A name that came late";
+const LINKS: [string, string][] = [
+  ["A Library prompt", "#/prompts/pl-1"], ["A Studio prompt", "#/studio/ps-1?from=list"], ["A new prompt", "#/studio/new"],
+  ["A very long name", "#/studio/ps-long"], ["A name with <b> in it", "#/studio/ps-tag"], ["A name that comes 2 seconds late", `#/studio/${SLOW}`],
+  ["An id with / ? % and spaces", `#/studio/${encodeURIComponent("a/b?c 100% d")}`], ["A broken %", "#/studio/50%-off?q=50%"],
+  ["A collection", "#/collections/col-1"], ["A document", "#/collections/col-1/documents/doc-1"], ["A document with a long name", "#/collections/col-1/documents/doc-long?page=2"],
+  ["A project", "#/linkshell/ls-1"], ["Follow", "#/linkshell/ls-1/follow"], ["Outline", "#/linkshell/ls-1/outline"],
+  ["A chart", "#/gallery/pulse?source=documents"], ["A Settings section", "#/settings/keyboard"], ["An unknown address", "#/nothing/here?x=1"],
+];
+
+function tailFor({ page, parts: [id, second, third] }: Address): Crumb[] {
+  if (!id || id === SLOW) return [];
+  const it = { id, name: NAMES[id] ?? id };
+  if (page === "collections") return third ? documentTail(it, NAMES[third] ?? third) : collectionTail(it);
+  return page === "linkshell" ? projectTail(it, second) : [{ label: it.name }];
+}
+
+/** On every page: names what is open, and shows what the page got from its address. */
+export function MadeUpPage() {
+  const address = useAddress(), { path, parts, query } = address;
+  useTail(tailFor(address));
+  useEffect(() => { if (parts[0] === SLOW) setTimeout(() => setTail(path, [{ label: SLOW_NAME }]), 2000); }, [path]);   // on purpose not stopped when the page is left
+  const rows = [...parts.map((p, i) => [`Part ${i + 1}`, p]), ...[...query].map(([k, v]) => [`Query ${k}`, v])];
+  if (!rows.length) return null;
+  return (
+    <section className="panel grid max-w-2xl gap-2 p-4" aria-label="What this page got from its address">
+      <h2 className="font-semibold text-[17px] leading-[1.35]">For testing only: what this page got from its address</h2>
+      <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1">
+        {rows.map(([k, v], i) => <div key={i} className="contents"><dt className="hint">{k}</dt><dd className="[overflow-wrap:anywhere]">{v}</dd></div>)}
+      </dl>
+      <a className="hint justify-self-start underline" href="#/settings">Back to the test links</a>
+    </section>
+  );
+}
+
+/** On the Settings page only. */
+export function MadeUpTests() {
+  const { path, query } = useAddress(), [text, setText] = useState(""), [own, setOwn] = useState(false);
+  useLeave({
+    dirty: (to) => text !== "" && !to.startsWith("#/gallery"),
+    ask: () => (own ? { title: "Leave this block?", message: "A block has text that is not saved. Leave and discard it?" } : {}),
+    discard: () => setText(""),
+  });
+  return (
+    <section className="panel grid max-w-2xl gap-4 p-4" aria-label="Addresses and unsaved text">
+      <div>
+        <h2 className="font-semibold text-[17px] leading-[1.35]">For testing only: addresses and unsaved text</h2>
+        <p className="hint">This part goes away at the end of the foundation. Every name is made up.</p>
+      </div>
+      <ul className="grid gap-x-4 gap-y-1 sm:grid-cols-2">
+        {LINKS.map(([name, to]) => <li key={to}><a className="text-(--link) underline" href={to}>{name}</a></li>)}
+      </ul>
+      <label className="grid gap-1.5">
+        <span className="font-medium text-sm">Filter, written into the address</span>
+        <Input size="lg" value={query.get("q") ?? ""} onChange={(e) => replaceAddress(path + (e.target.value ? "?" + new URLSearchParams({ q: e.target.value }) : ""))} />
+      </label>
+      <label className="grid gap-1.5">
+        <span className="font-medium text-sm">Unsaved text</span>
+        <Textarea value={text} onChange={(e) => setText(e.target.value)} placeholder="Type here, then try to leave" />
+      </label>
+      <p className="hint">{text ? "Unsaved. Leaving asks first, except for the Gallery, which is let through as a test." : "Nothing unsaved."}</p>
+      <div className="flex flex-wrap gap-2">
+        <Button variant="outline" aria-pressed={own} onClick={() => setOwn(!own)}>Use the page's own words</Button>
+        <Button variant="outline" onClick={() => go("#/trash")}>Go to Trash by code</Button>
+      </div>
+    </section>
+  );
+}

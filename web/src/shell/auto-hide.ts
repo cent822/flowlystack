@@ -39,6 +39,7 @@ export function useAutoHide(options: Options) {
     const tap = (e: MouseEvent) => {
       const at = e.target as Element;
       if (!small.matches || !now.pinned || at.closest("[data-pin],[data-slot=menu-popup]")) return;
+      if (e.defaultPrevented || at.closest("[data-slot=dialog-viewport]:has([data-leave])")) return;   // the unsaved question: Cancel leaves everything as it was
       if (!now.side.current?.contains(at) || at.closest("a")) now.unpin();
     };
     document.addEventListener("click", tap);
