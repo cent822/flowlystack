@@ -1,4 +1,4 @@
-// Only in the test build, on its Settings page: the Day / Night / System choice and samples of the look, for trying and for tests/.
+// Only in the test build, on its Linkshell page: the Day / Night / System choice and samples of the look, for trying and for tests/.
 import { useQuery } from "@tanstack/react-query";
 import { MoonIcon, RefreshCwIcon, SunIcon, SunMoonIcon } from "lucide-react";
 import { Badge } from "@/components/ui/badge";

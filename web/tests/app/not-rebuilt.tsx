@@ -12,11 +12,11 @@ export function NotRebuilt() {
       <Page />
       <div className="grid gap-6 px-6 pb-6 max-sm:px-4 max-sm:pb-4">
         <MadeUpPage />
-        {page === "settings" && <MadeUpLive />}
-        {page === "settings" && <MadeUpToasts />}
-        {page === "settings" && <MadeUpTests />}
-        {page === "settings" && <MadeUpShortcuts />}
-        {page === "settings" && <Samples />}
+        {page === "linkshell" && <MadeUpLive />}
+        {page === "linkshell" && <MadeUpToasts />}
+        {page === "linkshell" && <MadeUpTests />}
+        {page === "linkshell" && <MadeUpShortcuts />}
+        {page === "linkshell" && <Samples />}
       </div>
     </>
   );

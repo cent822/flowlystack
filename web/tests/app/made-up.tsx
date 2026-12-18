@@ -1,6 +1,6 @@
 // Only in the test build: made-up deeper pages, a filter, an unsaved text, a search field, live numbers and buttons, for
 // trying addresses, the breadcrumb, the unsaved question, the shortcuts, live updates and toasts, and for tests/address.mjs, palette.mjs and live.mjs.
-// Everything but the made-up pages is on the Settings page.
+// Everything but the made-up pages is on the Linkshell page (#/linkshell and deeper), the page that is rebuilt last.
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -27,7 +27,7 @@ const LINKS: [string, string][] = [
   ["An id with / ? % and spaces", `#/studio/${encodeURIComponent("a/b?c 100% d")}`], ["A broken %", "#/studio/50%-off?q=50%"],
   ["A collection", "#/collections/col-1"], ["A document", "#/collections/col-1/documents/doc-1"], ["A document with a long name", "#/collections/col-1/documents/doc-long?page=2"],
   ["A project", "#/linkshell/ls-1"], ["Follow", "#/linkshell/ls-1/follow"], ["Outline", "#/linkshell/ls-1/outline"],
-  ["A chart", "#/gallery/pulse?source=documents"], ["A Settings section", "#/settings/keyboard"], ["An unknown address", "#/nothing/here?x=1"],
+  ["A chart", "#/gallery/pulse?source=documents"], ["An unknown address", "#/nothing/here?x=1"],
 ];
 
 function tailFor({ page, parts: [id, second, third] }: Address): Crumb[] {
@@ -50,12 +50,12 @@ export function MadeUpPage() {
       <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1">
         {rows.map(([k, v], i) => <div key={i} className="contents"><dt className="hint">{k}</dt><dd className="[overflow-wrap:anywhere]">{v}</dd></div>)}
       </dl>
-      <a className="hint justify-self-start underline" href="#/settings">Back to the test links</a>
+      <a className="hint justify-self-start underline" href="#/linkshell">Back to the test links</a>
     </section>
   );
 }
 
-/** On the Settings page only. */
+/** On the Linkshell page only. */
 export function MadeUpTests() {
   const { path, query } = useAddress(), [text, setText] = useState(""), [own, setOwn] = useState(false);
   useLeave({
@@ -89,7 +89,7 @@ export function MadeUpTests() {
   );
 }
 
-/** On the Settings page only: what the Search, New prompt and Done keys work on until real pages have these parts. */
+/** On the Linkshell page only: what the Search, New prompt and Done keys work on until real pages have these parts. */
 export function MadeUpShortcuts() {
   const search = useHotkeyLabel("search"), add = useHotkeyLabel("new"), done = useHotkeyLabel("paneldone"), [pressed, setPressed] = useState({ add: 0, done: 0 });
   return (
@@ -112,7 +112,7 @@ export function MadeUpShortcuts() {
 }
 
 const head = "font-semibold text-[17px] leading-[1.35]";
-/** On the Settings page only: numbers that change by themselves. Hidden, they ask for nothing. */
+/** On the Linkshell page only: numbers that change by themselves. Hidden, they ask for nothing. */
 export function MadeUpLive() {
   const connected = useConnected(), [shown, setShown] = useState(true);
   return (
@@ -140,7 +140,7 @@ function Numbers() {
 }
 
 let undone = 0;
-/** On the Settings page only. */
+/** On the Linkshell page only. */
 export function MadeUpToasts() {
   const b = (name: string, show: () => void) => <Button variant="outline" onClick={show}>{name}</Button>;
   return (

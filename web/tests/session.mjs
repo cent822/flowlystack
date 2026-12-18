@@ -27,7 +27,7 @@ await check("wrong password is refused, the right one opens the app at the addre
   await logIn(p);
   await signedInAs(p);
   const cookie = (await c.cookies())[0], back = p.url();
-  await p.goto(TEST_URL + "?x=1#/settings");
+  await p.goto(TEST_URL + "?x=1#/linkshell");
   await p.getByText("6 prompts in the Library, 3 in Prompt Studio").waitFor();
   return same([back, cookie.httpOnly, cookie.sameSite], [TEST_URL + "?x=1#/prompts/abc", true, "Lax"]);
 });
@@ -40,13 +40,13 @@ await check("a reload stays signed in, a new tab asks again", async () => {
 });
 await check("session ended elsewhere: the next call goes to the login page and comes back", async () => {
   const c = await window_(), p = await c.newPage();
-  await p.goto(TEST_URL + "?static#/settings"); await atLogin(p); await logIn(p); await signedInAs(p);   // without the live stream, which notices it by itself (live.mjs)
+  await p.goto(TEST_URL + "?static#/linkshell"); await atLogin(p); await logIn(p); await signedInAs(p);   // without the live stream, which notices it by itself (live.mjs)
   await c.request.post(TEST_URL + "api/auth/logout");
   await press(p, "Load again");
   await atLogin(p);
   expected401(2);   // the Library and Studio calls
   await logIn(p); await signedInAs(p);
-  return same(p.url(), TEST_URL + "?static#/settings");
+  return same(p.url(), TEST_URL + "?static#/linkshell");
 });
 await check("sign out asks first; Cancel stays; Sign out ends the session on the server", async () => {
   const c = await window_(), p = await c.newPage(), d = p.getByRole("alertdialog");

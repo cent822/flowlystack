@@ -63,7 +63,7 @@ await check("7.3 T3 the button shows ⌘K on a Mac, Ctrl+K on Windows and Linux,
 });
 await check("7.4 7.5 ⌘K and Ctrl+K open and close it, from a page and from a field, on a Mac and elsewhere; ⌘⇧K and ⌘⌥K do not", async () => {
   const out = [];
-  for (const p of [await signedIn("#/settings"), await elsewhere("Win32", "#/settings")]) for (const field of [false, true]) {
+  for (const p of [await signedIn("#/linkshell"), await elsewhere("Win32", "#/linkshell")]) for (const field of [false, true]) {
     if (field) await unsaved(p).click();
     for (const key of ["Meta+k", "Control+k"]) { await show(p, key); await p.keyboard.press(key); await closed(p); }
     for (const key of ["Meta+Shift+k", "Meta+Alt+k", "Control+Shift+k", "Control+Alt+k"]) await p.keyboard.press(key);
@@ -72,7 +72,7 @@ await check("7.4 7.5 ⌘K and Ctrl+K open and close it, from a page and from a f
   return same(out, [0, 0, 0, 0]);
 });
 await check("7.6 Esc and a click outside close it, and the focus goes back to where it was", async () => {
-  const p = await signedIn("#/settings"), out = [], at = () => unsaved(p).evaluate((e) => e === document.activeElement);
+  const p = await signedIn("#/linkshell"), out = [], at = () => unsaved(p).evaluate((e) => e === document.activeElement);
   await unsaved(p).click();
   await show(p); await p.keyboard.press("Escape"); await closed(p); out.push(await at());
   await show(p); await p.mouse.click(1500, 850); await closed(p); out.push(await at());
@@ -190,12 +190,12 @@ await check("7.21 every entry does what it says, by Enter and by click", async (
   return same(out, [true, "pinned"]);
 });
 await check("7.22 unsaved text: a page asks first; day or night, pin and sign out do not ask that question", async () => {
-  const p = await signedIn("#/settings"), out = []; await unsaved(p).fill("words to keep");
+  const p = await signedIn("#/linkshell"), out = []; await unsaved(p).fill("words to keep");
   for (const how of ["Enter", "click"]) { await choose(p, "trash", how); await question(p).waitFor(); out.push(await question(p).getByRole("heading").innerText()); await answer(p, "Cancel"); out.push(hash(p), await unsaved(p).inputValue(), await unsaved(p).evaluate((e) => e === document.activeElement)); }
   await choose(p, "night mode"); out.push(await question(p).count(), await dark(p)); await choose(p, "pin sidebar"); out.push(await question(p).count(), await state(p));
   await choose(p, "sign out"); out.push(await question(p).getByRole("heading").innerText()); await answer(p, "Cancel"); out.push(await unsaved(p).inputValue());
   await choose(p, "trash"); await answer(p, "Discard"); await until(p, "#/trash");
-  return same(out, ["Unsaved changes", "#/settings", "words to keep", true, "Unsaved changes", "#/settings", "words to keep", true, 0, true, 0, "pinned", "Sign out?", "words to keep"]);
+  return same(out, ["Unsaved changes", "#/linkshell", "words to keep", true, "Unsaved changes", "#/linkshell", "words to keep", true, 0, true, 0, "pinned", "Sign out?", "words to keep"]);
 });
 await check("7.23 Sign out asks first, and Enter there signs out; the entry is missing when login is off (faked answer)", async () => {
   const p = await signedIn(), out = [];
@@ -222,13 +222,13 @@ await check("7.25 closing it with Esc leaves the hover sidebar open", async () =
 await check("7.26 a pinned sidebar stays pinned; in a narrow window Enter leaves it open and a mouse click closes it, but not when the question is cancelled", async () => {
   const out = [];
   for (const width of [1400, 800]) for (const how of ["Enter", "click"]) { const p = await signedIn("", { viewport: { width, height: 800 } }); await press(p, "Pin sidebar open"); await settled(p); await choose(p, "gallery", how); await p.waitForTimeout(300); out.push(await state(p)); }
-  const p = await signedIn("#/settings", { viewport: { width: 800, height: 800 } }); await unsaved(p).fill("x");
+  const p = await signedIn("#/linkshell", { viewport: { width: 800, height: 800 } }); await unsaved(p).fill("x");
   await choose(p, "pin sidebar", "click"); out.push(await state(p));
   await choose(p, "trash", "click"); await answer(p, "Cancel"); out.push(await state(p)); await choose(p, "trash", "click"); await answer(p, "Discard"); await stateIs(p, "strip");
   return same(out, ["pinned", "pinned", "pinned", "strip", "pinned", "pinned"]);
 });
 await check("T2 it does not open over a question: unsaved changes, sign out", async () => {
-  const p = await signedIn("#/settings"), out = []; await unsaved(p).fill("x");
+  const p = await signedIn("#/linkshell"), out = []; await unsaved(p).fill("x");
   await press(p, "Go to Trash by code"); await question(p).waitFor(); for (const key of ["Meta+k", "Control+k"]) await p.keyboard.press(key); await p.waitForTimeout(200); out.push(await cp(p).count(), await question(p).count()); await answer(p, "Cancel");
   await press(p, "Sign out"); await question(p).waitFor(); await p.keyboard.press("Meta+k"); await p.waitForTimeout(200); out.push(await cp(p).count()); await answer(p, "Cancel");
   await show(p);
@@ -237,13 +237,13 @@ await check("T2 it does not open over a question: unsaved changes, sign out", as
 
 // ---- shortcuts
 await check("7.27 the defaults count when Settings cannot be read", async () => {
-  const p = await signedIn("#/settings"); await p.route("**/api/settings", (r) => r.fulfill({ status: 500, json: {} })); await p.reload(); await find(p).waitFor();
+  const p = await signedIn("#/linkshell"); await p.route("**/api/settings", (r) => r.fulfill({ status: 500, json: {} })); await p.reload(); await find(p).waitFor();
   await p.keyboard.press("Meta+Shift+s"); const out = [await active(p), await p.getByRole("region", { name: "Shortcuts" }).locator("kbd").allInnerTexts()];
   const i = problems.findIndex((m) => m.includes("status of 500")); if (i < 0) return "the failure was not seen"; problems.splice(i, 1);
   return same(out, ["Test search", ["⌘⇧S", "⌘⌥N", "⌘⌥O"]]);
 });
 await check("7.28 a key changed in the released app counts here after a reload, also on the badges, not before", async () => {
-  const p = await signedIn("#/settings"), out = [], kbd = p.getByRole("region", { name: "Shortcuts" }).locator("kbd").first();
+  const p = await signedIn("#/linkshell"), out = [], kbd = p.getByRole("region", { name: "Shortcuts" }).locator("kbd").first();
   const set = async (search) => { const r = await p.context().request.put(URL_ + "api/settings/hotkeys", { data: { search }, headers: { Origin: URL_.slice(0, -1) } }); if (!r.ok()) throw new Error("not saved: " + r.status() + " " + await r.text()); };
   try {
     await set("mod+shift+y"); await p.keyboard.press("Meta+Shift+y"); out.push(await active(p), await kbd.innerText());
@@ -252,34 +252,34 @@ await check("7.28 a key changed in the released app counts here after a reload, 
   return same(out, ["nothing", "⌘⇧S", "nothing", "Test search"]);
 });
 await check("7.29 it looks at the place of the key: Option's characters and another keyboard layout change nothing", async () => {
-  const p = await signedIn("#/settings"), key = (key, code, more) => send(p, { key, code, metaKey: true, ...more });
+  const p = await signedIn("#/linkshell"), key = (key, code, more) => send(p, { key, code, metaKey: true, ...more });
   const out = [await key("˜", "KeyN", { altKey: true }), await key("ы", "KeyS", { shiftKey: true }), await active(p), await key("s", "KeyD", { shiftKey: true }), await key("ø", "NumpadEnter"), await pressed(p)];
   return same(out, [true, true, "Test search", false, false, "New prompt pressed 1 times, Done 0 times"]);
 });
 await check("7.30 7.31 on a Mac only ⌘ counts, elsewhere only Ctrl; shown as ⌘⇧S or Ctrl+Shift+S, on buttons and in fields", async () => {
   const out = [];
-  for (const p of [await signedIn("#/settings"), await elsewhere("Win32", "#/settings")]) {
+  for (const p of [await signedIn("#/linkshell"), await elsewhere("Win32", "#/linkshell")]) {
     await find(p).waitFor(); for (const key of ["Control+Shift+s", "Meta+Shift+s", "Control+Meta+Shift+s"]) { await p.keyboard.press(key); out.push(await active(p) === "Test search"); await p.evaluate(() => document.activeElement.blur()); }
     out.push(await find(p).getAttribute("title"), await p.getByRole("region", { name: "Shortcuts" }).locator("kbd").allInnerTexts());
   }
   return same(out, [false, true, false, "Search (⌘⇧S)", ["⌘⇧S", "⌘⌥N", "⌘⌥O"], true, false, false, "Search (Ctrl+Shift+S)", ["Ctrl+Shift+S", "Ctrl+Alt+N", "Ctrl+Alt+O"]]);
 });
 await check("7.32 they do nothing while a question or ⌘K is open, and do work while typing in a field", async () => {
-  const p = await signedIn("#/settings"), out = [], all = async () => { for (const key of ["Meta+Alt+n", "Meta+Shift+s", "Meta+Shift+b"]) await p.keyboard.press(key); await p.waitForTimeout(100); out.push(await pressed(p), hash(p)); };
+  const p = await signedIn("#/linkshell/ls-1"), out = [], all = async () => { for (const key of ["Meta+Alt+n", "Meta+Shift+s", "Meta+Shift+b"]) await p.keyboard.press(key); await p.waitForTimeout(100); out.push(await pressed(p), hash(p)); };
   await show(p); await all(); await p.keyboard.press("Escape"); await closed(p);
   await press(p, "Sign out"); await question(p).waitFor(); await all(); await answer(p, "Cancel");
   await unsaved(p).click(); await p.keyboard.press("Meta+Alt+n"); out.push(await pressed(p), await unsaved(p).inputValue()); await p.keyboard.press("Meta+Shift+s"); out.push(await active(p));
   const none = "New prompt pressed 0 times, Done 0 times";
-  return same(out, [none, "#/settings", none, "#/settings", "New prompt pressed 1 times, Done 0 times", "", "Test search"]);
+  return same(out, [none, "#/linkshell/ls-1", none, "#/linkshell/ls-1", "New prompt pressed 1 times, Done 0 times", "", "Test search"]);
 });
 await check("7.33 the Search key puts the cursor in the page's search field and selects its text; nothing on a page without one", async () => {
-  const p = await signedIn("#/settings"), out = [];
+  const p = await signedIn("#/linkshell"), out = [];
   await p.keyboard.press("Meta+Shift+s"); out.push(await find(p).evaluate((e) => [e === document.activeElement, e.value.slice(e.selectionStart, e.selectionEnd)]));
   await go(p, "#/trash"); await p.getByRole("heading", { level: 1, name: "Trash" }).waitFor(); await p.keyboard.press("Meta+Shift+s"); out.push(await active(p), hash(p));
   return same(out, [[true, "koi pond"], "nothing", "#/trash"]);
 });
 await check("7.34 the button keys press the visible button; nothing when it is turned off, hidden or not there", async () => {
-  const p = await signedIn("#/settings"), out = [], both = async () => { await p.keyboard.press("Meta+Alt+n"); await p.keyboard.press("Meta+Alt+o"); out.push(await pressed(p)); };
+  const p = await signedIn("#/linkshell"), out = [], both = async () => { await p.keyboard.press("Meta+Alt+n"); await p.keyboard.press("Meta+Alt+o"); out.push(await pressed(p)); };
   const set = (f) => p.locator("[data-hotkey]").evaluateAll((l, code) => l.forEach((b) => new Function("b", code)(b)), f);
   await both(); await set("b.disabled = true"); await both(); await set("b.disabled = false; b.style.display = 'none'"); await both(); await set("b.style.display = ''"); await both();
   await set("if (b.dataset.hotkey === 'new') b.dataset.hotkey = 'note'"); await p.keyboard.press("Meta+Shift+e"); out.push(await pressed(p));   // + Note
@@ -292,7 +292,7 @@ await check("7.34 the button keys press the visible button; nothing when it is t
 
 // ---- Esc
 await check("7.35 Esc lets go of a focused field or button; in a search field Chrome also clears the text", async () => {
-  const p = await signedIn("#/settings"), out = [];
+  const p = await signedIn("#/linkshell"), out = [];
   await unsaved(p).fill("stays"); await p.keyboard.press("Escape"); out.push(await active(p), await unsaved(p).inputValue());
   await p.getByRole("button", { name: "Standard", exact: true }).focus(); await p.keyboard.press("Escape"); out.push(await active(p));
   await find(p).focus(); await p.keyboard.press("Escape"); out.push(await active(p), await find(p).inputValue());
@@ -347,10 +347,10 @@ await check("7.41 on What's new and unknown addresses it does nothing", async ()
   return same(out, [true, true, true, true]);
 });
 await check("7.42 unsaved text: it asks first, also while the cursor is in the text", async () => {
-  const p = await signedIn("#/gallery"), out = []; await go(p, "#/trash"); await go(p, "#/settings"); await unsaved(p).fill("words to keep");
+  const p = await signedIn("#/linkshell/ls-1/follow"), out = []; await unsaved(p).fill("words to keep");
   await back(p); await question(p).waitFor(); await answer(p, "Cancel"); out.push(hash(p), await unsaved(p).inputValue());
-  await back(p); await answer(p, "Discard"); await until(p, "#/trash");
-  return same(out, ["#/settings", "words to keep"]);
+  await back(p); await answer(p, "Discard"); await until(p, "#/linkshell");
+  return same(out, ["#/linkshell/ls-1/follow", "words to keep"]);
 });
 await check("7.43 the page name in the breadcrumb and the key give the same result on every page with something to open in it; on Settings each does its own", async () => {
   const p = await signedIn(), out = [], name = () => p.getByRole("navigation", { name: "Breadcrumb" }).getByRole("link").first();
@@ -360,7 +360,7 @@ await check("7.43 the page name in the breadcrumb and the key give the same resu
 });
 
 if (process.env.SHOTS) for (const [width, height] of [[1600, 900], [1180, 560], [400, 850]]) for (const colorScheme of ["light", "dark"]) {
-  const p = await signedIn("#/settings", { viewport: { width, height }, colorScheme }), shot = (name) => p.screenshot({ path: `${process.env.SHOTS}/palette-${width}-${colorScheme}-${name}.png` });
+  const p = await signedIn("#/linkshell", { viewport: { width, height }, colorScheme }), shot = (name) => p.screenshot({ path: `${process.env.SHOTS}/palette-${width}-${colorScheme}-${name}.png` });
   await hover(p); await shot("side"); await p.mouse.move(width - 10, 300); await stateIs(p, "strip");
   await show(p); await shot("all"); await type(p, "set"); await p.keyboard.press("ArrowDown"); await shot("found"); await type(p, "zzz"); await shot("none"); await p.keyboard.press("Escape"); await closed(p);
   await find(p).scrollIntoViewIfNeeded(); await p.keyboard.press("Meta+Shift+s"); await shot("field");

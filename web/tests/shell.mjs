@@ -156,9 +156,9 @@ await check("860 wide and less: a pinned sidebar lies over the page; 861: beside
   return same(got, [[232, "0"], [56, "1"], [56, "1"]]);
 });
 await check("narrow and pinned: a page link closes it; a click outside closes it and reaches what is under it", async () => {
-  const p = await signedInTest("#/settings", narrow), got = [];
+  const p = await signedInTest("#/linkshell", narrow), got = [];
   await pin(p); await side(p).getByRole("link", { name: "Trash" }).click(); await until(p, "strip"); await p.getByRole("heading", { level: 1, name: "Trash" }).waitFor(); got.push(await shown(p));
-  await p.goto(TEST_URL + "#/settings"); await p.mouse.move(700, 600); await pin(p); await settled(p);
+  await p.goto(TEST_URL + "#/linkshell"); await p.mouse.move(700, 600); await pin(p); await settled(p);
   await p.getByRole("button", { name: "Night", exact: true }).click(); await until(p, "strip");
   got.push(await p.evaluate(() => document.documentElement.classList.contains("dark")));
   return same(got, ["Trash", true]);
@@ -262,10 +262,10 @@ await check("day and night: one button and the menu agree, the choice is kept, a
   return same(got, ["Switch to night mode", "Switch to night mode", "light", "Switch to day mode", "dark"]);
 });
 await check("the page scrolls under the top bar; another page starts at the top", async () => {
-  const p = await signedInTest("#/settings", { viewport: { width: 1180, height: 560 } }), y = () => p.locator("main").evaluate((e) => e.scrollTop);
+  const p = await signedInTest("#/linkshell", { viewport: { width: 1180, height: 560 } }), y = () => p.locator("main").evaluate((e) => e.scrollTop);
   await p.mouse.move(600, 400); await p.mouse.wheel(0, 300); await p.waitForFunction(() => document.querySelector("main").scrollTop > 50);
   const bar = await box(p.locator("header"));
-  await p.goto(TEST_URL + "#/trash"); await p.goto(TEST_URL + "#/settings"); await p.getByRole("heading", { level: 1, name: "Settings" }).waitFor();
+  await p.goto(TEST_URL + "#/trash"); await p.goto(TEST_URL + "#/linkshell"); await p.getByRole("heading", { level: 1, name: "Linkshell" }).waitFor();
   return same([bar.y, bar.height, await y()], [0, 52, 0]);
 });
 await check("sign out, from the top bar and the menu: Enter would sign out, Cancel, Esc and a click outside do not", async () => {

@@ -20,7 +20,7 @@ await check("the real build: every page that is not rebuilt shows its name, says
   }
   return same(out, []);
 });
-await check("the test build has its test parts on Settings", async () => {
-  const p = await signedInTest("#/settings");
+await check("the test build has its test parts on Linkshell", async () => {
+  const p = await signedInTest("#/linkshell");
   return same(await p.getByRole("heading", { level: 2, name: /^For testing only/ }).count(), 5);
 });
