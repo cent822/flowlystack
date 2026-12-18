@@ -57,7 +57,7 @@ export function focusTags() {
   return !!button;
 }
 
-const BUTTONS: Hotkey[] = ["note", "new", "paneldone", "lsdone", "lscopy"];   // each presses the visible button that carries its name
+const BUTTONS: Hotkey[] = ["save", "note", "new", "paneldone", "lsdone", "lscopy"];   // each presses the visible button that carries its name
 addEventListener("keydown", (e) => {
   if (e.defaultPrevented || dialogOpen()) return;
   if (matches(e, "back")) {

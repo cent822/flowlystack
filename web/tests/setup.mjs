@@ -59,6 +59,18 @@ export async function signedIn(query = "", options = {}, base = URL_) {
   await page.getByRole("navigation", { name: "Breadcrumb" }).waitFor();
   return page;
 }
+/** A Library prompt of the shared server, for checks that need something real to leave unsaved: its address, and its text field (by its
+ *  label: behind a question it has no role). */
+export const aPrompt = async (p) => "#/prompts/" + (await (await p.context().request.get(new URL("api/prompts?page_size=1", p.url()).href)).json()).items[0].id;
+export const promptText = (p) => p.locator('textarea[aria-label="Prompt text"]');
+/** Opens that prompt and types into it; says where that was and what the text had been. */
+export async function edited(p, words = "words to keep") {
+  const at = await aPrompt(p);
+  await p.evaluate((h) => { location.hash = h; }, at);
+  const was = await promptText(p).inputValue();
+  await promptText(p).fill(words);
+  return { at, was };
+}
 /** The same on the test build. */
 export const signedInTest = (query, options) => signedIn(query, options, TEST_URL);
 /** The browser itself reports every refused or failed call. Runs `f` and takes those messages off the list; anything else stays a problem. */
@@ -80,7 +92,13 @@ export async function stop() {
 export async function check(name, run) {
   let result;
   try { result = await run(); } catch (e) { result = String(e).split("\n").slice(0, 6).join(" "); }
-  for (const c of browser.contexts()) await c.close().catch(() => {});   // an open page keeps a live connection and goes on asking the server
+  // An open page keeps a live connection and goes on asking the server. Faked answers are let go of first: one that is still being
+  // made when its window closes would throw with nobody listening, and end the whole run.
+  for (const c of browser.contexts()) {
+    for (const p of c.pages()) await p.unrouteAll({ behavior: "ignoreErrors" }).catch(() => {});
+    await c.unrouteAll({ behavior: "ignoreErrors" }).catch(() => {});
+    await c.close().catch(() => {});
+  }
   const pass = result === undefined || result === true;
   pass ? count.ok++ : count.bad++;
   console.log(`${pass ? "ok  " : "FAIL"} ${name}${pass ? "" : "  -> " + JSON.stringify(result)}`);

@@ -58,6 +58,7 @@ code,pre{font-variant-ligatures:none}/* "--" and "://" are shown as they are typ
 [data-slot=toast-action]{margin-inline-start:6px;background:var(--card);border-color:var(--line-strong);color:var(--text);height:26px;box-shadow:none}[data-slot=toast-action]:hover{background:var(--hover)}
 [data-slot=command-dialog-popup]{background:var(--card)}[data-slot=command-dialog-popup] [data-slot=input-control]{outline:none!important;background:transparent!important}
 [data-slot=button][aria-pressed=true]{background:var(--selected)!important}
+[data-slot=button][data-star][aria-pressed=true]:not(:hover){background:transparent!important}/* the filled star says it */
 /* Delete buttons: the danger tint and edge on hover; the filled one gets 8% darker */
 [data-slot=button].text-destructive-foreground:hover:not(:disabled){background:var(--bad-bg);border-color:var(--bad)}
 [data-slot=button].bg-destructive:hover:not(:disabled){background:color-mix(in srgb,var(--destructive) 92%,#000);border-color:transparent}

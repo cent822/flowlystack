@@ -203,7 +203,13 @@ await check("1.14 sample content: Add asks and lists what comes, then the line a
 });
 await check("1.14 ⌘K offers the action that fits, and it asks the same question", async () => {
   const p = await open("#/trash"), names = () => p.getByRole("option").locator("span:first-of-type").allInnerTexts(), out = [];
-  await p.keyboard.press("Meta+k"); await p.getByRole("combobox").fill("sample"); out.push(await names()); await p.keyboard.press("Enter");
+  // ⌘K takes the sample status as it is when it opens, so right after the start it may not offer the action yet: open it again until it does
+  for (let i = 0; ; i++) {
+    await p.keyboard.press("Meta+k"); await p.getByRole("combobox").fill("sample");
+    if (await p.getByRole("option").count() || i > 40) break;
+    await p.keyboard.press("Escape"); await p.getByRole("combobox").waitFor({ state: "detached" }); await wait(100);
+  }
+  out.push(await names()); await p.keyboard.press("Enter");
   await question(p).waitFor(); out.push(await question(p).getByRole("heading").innerText()); await answer(p, "Cancel");
   return same(out, [["Add sample content"], "Add sample content?"]);
 });

@@ -1,6 +1,7 @@
 // Which page is open. The address after # decides: "#/studio/ps-1a2b?x=1" opens Prompt Studio, the rest belongs to the page itself.
 // An empty or unknown address opens the Dashboard and is left as it is.
 import { useMemo, useSyncExternalStore } from "react";
+import { addressReplaced, heldHash } from "./leave";
 
 export const PAGES = {
   dashboard: "Dashboard",
@@ -38,7 +39,7 @@ const subscribe = (f: () => void) => {
   replaced.add(f);
   return () => { removeEventListener("hashchange", f); replaced.delete(f); };
 };
-export const useHash = () => useSyncExternalStore(subscribe, () => location.hash);
+export const useHash = () => useSyncExternalStore(subscribe, () => heldHash() ?? location.hash);
 export function useAddress() {
   const hash = useHash();
   return useMemo(() => readAddress(hash), [hash]);
@@ -47,5 +48,6 @@ export function useAddress() {
 /** Changes the address of the page you are on, for the search, filters and sort of a list: no extra Back step, no page change, no jump to the top. */
 export function replaceAddress(to: string) {
   history.replaceState(history.state, "", to);   // the browser reports no hashchange for this
+  addressReplaced();
   replaced.forEach((f) => f());
 }

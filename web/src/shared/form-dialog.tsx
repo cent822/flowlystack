@@ -20,12 +20,14 @@ type Props = {
   submit: () => Promise<void> | void;
   /** Why it did not work: shown above the buttons, read out at once. */
   error?: string;
+  /** For long content: 720px instead of 480. */
+  wide?: boolean;
   /** More buttons, on the left of the row (Copy, Download). */
   extra?: ReactNode;
   children?: ReactNode;
 };
 
-export function FormDialog({ open, onCancel, onGone, title, intro, confirm, cancel = "Cancel", submit, error, extra, children }: Props) {
+export function FormDialog({ open, onCancel, onGone, title, intro, confirm, cancel = "Cancel", submit, error, extra, wide, children }: Props) {
   const [busy, setBusy] = useState(false), from = useRef<HTMLElement | null>(null), running = useRef(false);
   useEffect(() => { if (open) from.current = document.activeElement as HTMLElement; }, [open]);
   const run = async () => {
@@ -43,7 +45,7 @@ export function FormDialog({ open, onCancel, onGone, title, intro, confirm, canc
       onOpenChangeComplete={(v) => { if (!v) onGone?.(); }}
     >
       <DialogPopup
-        className="max-w-120" showCloseButton={false}
+        className={wide ? "max-w-180" : "max-w-120"} showCloseButton={false}
         finalFocus={() => (from.current?.isConnected ? from.current : document.getElementById("set-title") ?? true)}   // the button that was used; the section title when it is gone (S2)
       >
         <form

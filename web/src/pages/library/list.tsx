@@ -4,6 +4,7 @@ import { ArrowDownIcon, ArrowUpIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { ApiError, api } from "@/lib/api";
+import { rememberList } from "@/lib/backhome";
 import { readAddress, replaceAddress, useAddress } from "@/lib/route";
 import { toast } from "@/lib/toast";
 import { refreshTrash } from "@/lib/trash";
@@ -25,6 +26,9 @@ export default function Library() {
   const [plain, setPlain] = useState(false), f: Filters = { ...filters, chosen: filters.chosen || plain };
   const set = (patch: Partial<Filters>) => replaceAddress(listAddress({ ...now(), chosen: now().chosen || plain, page: 1, ...patch }));
 
+  // Not when it is drawn once with a prompt's address, just before the editor takes its place: that would forget the filters
+  const address = listAddress(f), here = useAddress().parts.length === 0;
+  useEffect(() => { if (here) rememberList(address); }, [address, here]);
   // The list. Each address has its own answer, so a slow, older one never replaces a newer one; the old rows stay meanwhile.
   const path = listPath(f);
   const list = useQuery({ queryKey: ["library", "list", path], queryFn: ({ signal }) => api<List>(path, { signal }), placeholderData: keepPreviousData });

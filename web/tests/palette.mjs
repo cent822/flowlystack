@@ -1,6 +1,6 @@
 // ⌘K, the Search button, the shortcuts, Esc and Back to main page. The numbers are the lines of the agreed list for this step.
 // All on the test build: the test buttons are in tests/app/made-up.tsx, until real pages have them; the search field is the Library's.
-import { TEST_URL as URL_, check, press, problems, same, signedInTest as signedIn } from "./setup.mjs";
+import { TEST_URL as URL_, check, press, problems, same, signedInTest as signedIn, aPrompt, edited, promptText as text } from "./setup.mjs";
 
 const PAGES = ["Dashboard", "Prompt Library", "Prompt Studio", "Linkshell", "Trash", "Collections", "Gallery", "Lattice"];
 const ACTIONS = ["Tags", "Sign out", "Add sample content", "Switch to night mode", "Settings", "Studio Assistant settings", "Knowledge settings", "Keyboard shortcuts", "MCP settings", "Connection settings", "What's new", "About FlowlyStack", "Capture setup", "Pin sidebar open"];
@@ -75,8 +75,8 @@ await check("7.4 7.5 ⌘K and Ctrl+K open and close it, from a page and from a f
   return same(out, [0, 0, 0, 0]);
 });
 await check("7.6 Esc and a click outside close it, and the focus goes back to where it was", async () => {
-  const p = await signedIn("#/linkshell"), out = [], at = () => unsaved(p).evaluate((e) => e === document.activeElement);
-  await unsaved(p).click();
+  const p = await signedIn(), out = [], at = () => text(p).evaluate((e) => e === document.activeElement);
+  await edited(p); await text(p).click();
   await show(p); await p.keyboard.press("Escape"); await closed(p); out.push(await at());
   await show(p); await p.mouse.click(1500, 850); await closed(p); out.push(await at());
   await show(p); await type(p, "words"); await p.keyboard.press("Escape"); await closed(p); out.push(await at());   // with text in it, one Esc is enough too
@@ -194,12 +194,12 @@ await check("7.21 every entry does what it says, by Enter and by click", async (
   return same(out, [true, "pinned"]);
 });
 await check("7.22 unsaved text: a page asks first; day or night, pin and sign out do not ask that question", async () => {
-  const p = await signedIn("#/linkshell"), out = []; await unsaved(p).fill("words to keep");
-  for (const how of ["Enter", "click"]) { await choose(p, "trash", how); await question(p).waitFor(); out.push(await question(p).getByRole("heading").innerText()); await answer(p, "Cancel"); out.push(hash(p), await unsaved(p).inputValue(), await unsaved(p).evaluate((e) => e === document.activeElement)); }
+  const p = await signedIn(), out = []; const { at } = await edited(p);
+  for (const how of ["Enter", "click"]) { await choose(p, "trash", how); await question(p).waitFor(); out.push(await question(p).getByRole("heading").innerText()); await answer(p, "Cancel"); out.push(hash(p) === at, await text(p).inputValue(), await text(p).evaluate((e) => e === document.activeElement)); }
   await choose(p, "night mode"); out.push(await question(p).count(), await dark(p)); await choose(p, "pin sidebar"); out.push(await question(p).count(), await state(p));
-  await choose(p, "sign out"); out.push(await question(p).getByRole("heading").innerText()); await answer(p, "Cancel"); out.push(await unsaved(p).inputValue());
+  await choose(p, "sign out"); out.push(await question(p).getByRole("heading").innerText()); await answer(p, "Cancel"); out.push(await text(p).inputValue());
   await choose(p, "trash"); await answer(p, "Discard"); await until(p, "#/trash");
-  return same(out, ["Unsaved changes", "#/linkshell", "words to keep", true, "Unsaved changes", "#/linkshell", "words to keep", true, 0, true, 0, "pinned", "Sign out?", "words to keep"]);
+  return same(out, ["Unsaved changes", true, "words to keep", true, "Unsaved changes", true, "words to keep", true, 0, true, 0, "pinned", "Sign out?", "words to keep"]);
 });
 await check("7.23 Sign out asks first, and Enter there signs out; the entry is missing when login is off (faked answer)", async () => {
   const p = await signedIn(), out = [];
@@ -226,7 +226,7 @@ await check("7.25 closing it with Esc leaves the hover sidebar open", async () =
 await check("7.26 a pinned sidebar stays pinned; in a narrow window Enter leaves it open and a mouse click closes it, but not when the question is cancelled", async () => {
   const out = [];
   for (const width of [1400, 800]) for (const how of ["Enter", "click"]) { const p = await signedIn("", { viewport: { width, height: 800 } }); await press(p, "Pin sidebar open"); await settled(p); await choose(p, "gallery", how); await p.waitForTimeout(300); out.push(await state(p)); }
-  const p = await signedIn("#/linkshell", { viewport: { width: 800, height: 800 } }); await unsaved(p).fill("x");
+  const p = await signedIn("", { viewport: { width: 800, height: 800 } }); await edited(p, "x");
   await choose(p, "pin sidebar", "click"); out.push(await state(p));
   await choose(p, "trash", "click"); await answer(p, "Cancel"); out.push(await state(p)); await choose(p, "trash", "click"); await answer(p, "Discard"); await stateIs(p, "strip");
   return same(out, ["pinned", "pinned", "pinned", "strip", "pinned", "pinned"]);
@@ -301,7 +301,7 @@ await check("7.35 Esc lets go of a focused field or button; in a search field Ch
   const p = await signedIn("#/linkshell"), out = [];
   await unsaved(p).fill("stays"); await p.keyboard.press("Escape"); out.push(await active(p), await unsaved(p).inputValue());
   await p.getByRole("button", { name: "Standard", exact: true }).focus(); await p.keyboard.press("Escape"); out.push(await active(p));
-  await go(p, "#/prompts"); await find(p).fill("koi"); await p.keyboard.press("Escape"); out.push(await active(p), await find(p).inputValue());
+  await unsaved(p).fill(""); await go(p, "#/prompts"); await find(p).fill("koi"); await p.keyboard.press("Escape"); out.push(await active(p), await find(p).inputValue());
   return same(out, ["nothing", "stays", "nothing", "nothing", ""]);
 });
 await check("7.36 C15 in the sidebar: after Tab, Esc lets go of the link and the sidebar closes", async () => {
@@ -334,7 +334,8 @@ await check("⌘K over an open menu, as in the released app: the account menu cl
 const back = (p) => p.keyboard.press("Meta+Shift+b");
 await check("7.38 7.39 from any depth to the main page, never one level up; on a main page, also with filters, nothing, and the browser does not get the key", async () => {
   const p = await signedIn(), out = [];   // the cases of scripts/check_backhome.mjs
-  const deep = { "#/prompts/2026-12-01T10-00-00-abc": "#/prompts", "#/studio/ps-166b2928d9cc": "#/studio", "#/studio/new": "#/studio", "#/collections/co-1a2b/chat": "#/collections", "#/collections/co-1a2b/documents": "#/collections", "#/collections/co-1a2b/documents/doc-9z": "#/collections", "#/linkshell/ls-42": "#/linkshell", "#/linkshell/ls-42/follow": "#/linkshell", "#/linkshell/ls-42/outline": "#/linkshell", "#/gallery/pulse?source=documents": "#/gallery" };
+  const deep = { "#/studio/ps-166b2928d9cc": "#/studio", "#/studio/new": "#/studio", "#/collections/co-1a2b/chat": "#/collections", "#/collections/co-1a2b/documents": "#/collections", "#/collections/co-1a2b/documents/doc-9z": "#/collections", "#/linkshell/ls-42": "#/linkshell", "#/linkshell/ls-42/follow": "#/linkshell", "#/linkshell/ls-42/outline": "#/linkshell", "#/gallery/pulse?source=documents": "#/gallery" };
+  deep[await aPrompt(p)] = "#/prompts";
   for (const [from, to] of Object.entries(deep)) { await go(p, from); await back(p); await p.waitForTimeout(40); if (hash(p) !== to) out.push([from, hash(p)]); }
   for (const h of [...PAGES.keys()].map((i) => "#/" + ["dashboard", "prompts", "studio", "linkshell", "trash", "collections", "gallery", "lattice"][i]).concat("#/studio?q=video&status=draft&page=2", "#/prompts?tag=deploy", "#/linkshell?q=plan", "#/dashboard?source=codex", "#/gallery?source=documents", "#/studio/")) {
     await go(p, h); const n = await p.evaluate(() => history.length), taken = await send(p, { key: "b", code: "KeyB", metaKey: true, shiftKey: true }); await p.waitForTimeout(20); if (hash(p) !== h || !taken || await p.evaluate(() => history.length) !== n) out.push([h, hash(p), taken]);
@@ -353,15 +354,15 @@ await check("7.41 on What's new and unknown addresses it does nothing", async ()
   return same(out, [true, true, true, true]);
 });
 await check("7.42 unsaved text: it asks first, also while the cursor is in the text", async () => {
-  const p = await signedIn("#/linkshell/ls-1/follow"), out = []; await unsaved(p).fill("words to keep");
-  await back(p); await question(p).waitFor(); await answer(p, "Cancel"); out.push(hash(p), await unsaved(p).inputValue());
-  await back(p); await answer(p, "Discard"); await until(p, "#/linkshell");
-  return same(out, ["#/linkshell/ls-1/follow", "words to keep"]);
+  const p = await signedIn(), out = []; const { at } = await edited(p);
+  await back(p); await question(p).waitFor(); await answer(p, "Cancel"); out.push(hash(p) === at, await text(p).inputValue());
+  await back(p); await answer(p, "Discard"); await until(p, "#/prompts");
+  return same(out, [true, "words to keep"]);
 });
 await check("7.43 the page name in the breadcrumb and the key give the same result on every page with something to open in it; on Settings each does its own", async () => {
   const p = await signedIn(), out = [], name = () => p.getByRole("navigation", { name: "Breadcrumb" }).getByRole("link").first();
   for (const id of ["prompts", "studio", "linkshell", "collections", "gallery", "lattice"]) {   // the Dashboard has nothing to open in it
-  const got = []; for (const act of [() => name().click(), () => back(p)]) { await go(p, `#/${id}/x-1`); await name().waitFor(); await act(); await until(p, "#/" + id); got.push(hash(p)); } if (got[0] !== got[1]) out.push(got); }
+  const got = []; for (const act of [() => name().click(), () => back(p)]) { await go(p, id === "prompts" ? await aPrompt(p) : `#/${id}/x-1`); await name().waitFor(); await act(); await until(p, "#/" + id); got.push(hash(p)); } if (got[0] !== got[1]) out.push(got); }
   await go(p, "#/gallery"); await go(p, "#/settings/keyboard"); await name().click(); await until(p, "#/settings"); await go(p, "#/settings/keyboard"); await back(p); await until(p, "#/gallery");
   return same(out, []);
 });

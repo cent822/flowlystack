@@ -16,6 +16,7 @@ function page(load: () => Promise<{ default: ComponentType }>) {
     return Ready ? <Ready /> : null;
   };
 }
+const Prompt = page(() => import("./pages/library/prompt"));
 const BUILT: Partial<Record<PageId, ComponentType>> = {
   prompts: page(() => import("./pages/library/list")),
   dashboard: page(() => import("./pages/dashboard/dashboard")),
@@ -36,7 +37,7 @@ export function App() {
 
 function Page() {
   const { page, parts } = useAddress();
-  const Built = (page === "prompts" && parts.length ? undefined : BUILT[page]) ?? NotRebuilt;   // one prompt comes with the next step
+  const Built = (page === "prompts" && parts.length ? Prompt : BUILT[page]) ?? NotRebuilt;
   return <Broken key={page} title={PAGES[page]}><Built /></Broken>;
 }
 

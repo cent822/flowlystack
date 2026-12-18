@@ -94,7 +94,7 @@ await check("1.17 sorting: Updated at newest first; a second click turns it; Tit
 await check("1.19 a row is a link to its prompt; with ⌘ it opens in a new tab; a star is shown filled", async () => {
   const p = await open("?show=starred"), link = rows(p).first().locator("[data-name]"), id = await link.getAttribute("data-name"), out = [await rows(p).first().getByRole("img", { name: "Starred" }).count(), await rows(p).first().locator("svg[aria-label=Starred]").evaluate((e) => getComputedStyle(e).fill)];
   const [tab] = await Promise.all([p.context().waitForEvent("page"), link.click({ modifiers: ["Meta"] })]); await tab.waitForURL(new RegExp(id)); out.push(hash(p));
-  await rows(p).first().click({ position: { x: 300, y: 50 } }); await p.getByText("This page is not rebuilt yet.").waitFor(); out.push(hash(p) === "#/prompts/" + id);
+  await rows(p).first().click({ position: { x: 300, y: 50 } }); await p.getByRole("textbox", { name: "Prompt text" }).waitFor(); out.push(hash(p) === "#/prompts/" + id);
   return same(out, [1, "rgb(224, 138, 46)", "#/prompts?show=starred", true]);
 });
 await check("1.21 30 on a page; Previous, numbers, Next; a new page starts at the top; a page that is not there becomes the last", async () => {
@@ -174,7 +174,7 @@ await check("1.23 the arrows mark a row from the page and from the search field,
   await key("Enter"); await key("ArrowDown"); await key("ArrowUp"); await field(p).focus(); await key("ArrowDown"); await key("ArrowDown"); out.push(await active(p), same(await lit(p), [n[1]]));
   await key("Escape"); await field(p).focus(); await key("ArrowDown"); await p.keyboard.press("Tab"); await wait(60); out.push((await lit(p)).length);
   await p.evaluate(() => document.activeElement.blur()); await key("ArrowDown"); await p.mouse.move(700, 600); await p.mouse.move(705, 605); await wait(60); out.push((await lit(p)).length);
-  await field(p).focus(); await p.keyboard.press("ArrowDown"); await p.keyboard.press("Enter"); await p.getByText("This page is not rebuilt yet.").waitFor();
+  await field(p).focus(); await p.keyboard.press("ArrowDown"); await p.keyboard.press("Enter"); await p.getByRole("textbox", { name: "Prompt text" }).waitFor();
   return same(out, [0, 1, 0, 1, 1, "Search prompts", true, 0, 1, 0, 1, 0]);
 });
 await check("1.23 the arrows leave the list alone while a select, the Tags panel or a question is open", async () => {

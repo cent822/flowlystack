@@ -15,12 +15,12 @@ import { toast } from "@/lib/toast";
 
 const LONG = "A very long made-up name about a paper boat that sails around the koi pond and comes back before the evening";
 const NAMES: Record<string, string> = {
-  "pl-1": "Feed the koi", "ps-1": "Garden calendar", "ps-long": LONG, "ps-tag": "A boat with a <b>bold</b> sail", new: "New prompt",
+  "ps-1": "Garden calendar", "ps-long": LONG, "ps-tag": "A boat with a <b>bold</b> sail", new: "New prompt",
   "col-1": "Pond notes", "doc-1": "Water plants.pdf", "doc-long": LONG + ".pdf", "ls-1": "Paper boat", pulse: "Pulse",
 };
 const SLOW = "ps-slow", SLOW_NAME = "A name that came late";
 const LINKS: [string, string][] = [
-  ["A Library prompt", "#/prompts/pl-1"], ["A Studio prompt", "#/studio/ps-1?from=list"], ["A new prompt", "#/studio/new"],
+  ["A Studio prompt", "#/studio/ps-1?from=list"], ["A new prompt", "#/studio/new"],
   ["A very long name", "#/studio/ps-long"], ["A name with <b> in it", "#/studio/ps-tag"], ["A name that comes 2 seconds late", `#/studio/${SLOW}`],
   ["An id with / ? % and spaces", `#/studio/${encodeURIComponent("a/b?c 100% d")}`], ["A broken %", "#/studio/50%-off?q=50%"],
   ["A collection", "#/collections/col-1"], ["A document", "#/collections/col-1/documents/doc-1"], ["A document with a long name", "#/collections/col-1/documents/doc-long?page=2"],

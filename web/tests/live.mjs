@@ -5,7 +5,7 @@
 import { execFile } from "node:child_process";
 import http from "node:http";
 import { promisify } from "node:util";
-import { check, noisy, press, same, serveApp, serveBackend, signedIn } from "./setup.mjs";
+import { check, noisy, press, same, serveApp, serveBackend, signedIn, edited, promptText } from "./setup.mjs";
 
 await serveBackend(8382);
 await serveApp(8382, 5182, true);
@@ -125,10 +125,10 @@ await check("8.18 signed out elsewhere: the login page within about 5 seconds on
   return same(out, [true, "/#/dashboard", true, "/#/trash", true, "/#/linkshell"]);
 }));
 await check("8.19 with unsaved text the browser's own question comes first, and after Stay it does not ask again", () => noisy(async () => {
-  const p = await sign("#/linkshell"); let asked = 0; await unsaved(p).click(); await p.keyboard.type("words to keep");
+  const p = await sign(); let asked = 0; await edited(p, ""); await promptText(p).click(); await p.keyboard.type("words to keep");
   p.on("dialog", (d) => { asked++; return d.dismiss(); });
   await logOut(p); await wait(22000);
-  return same([asked, await unsaved(p).inputValue(), new URL(p.url()).pathname], [1, "words to keep", "/"]);
+  return same([asked, await promptText(p).inputValue(), new URL(p.url()).pathname], [1, "words to keep", "/"]);
 }));
 await check("8.21 with login turned off nothing leads to the login page (faked answer)", async () => {
   const p = await sign("#/trash"); let asked = 0; await p.route("**/api/auth/state", (r) => { asked++; return r.fulfill({ json: { enabled: false, needs_setup: false, signed_in: true, username: "" } }); });

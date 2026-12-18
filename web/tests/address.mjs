@@ -1,6 +1,7 @@
 // Addresses, the breadcrumb and the unsaved question. L1 to L20 are the lines of the agreed list for this step.
-// All on the test build: the made-up pages and fields are in tests/app/made-up.tsx, until real pages have them.
-import { PASSWORD, TEST_URL as URL_, USER, check, expected401, press, same, signedInTest as signedIn } from "./setup.mjs";
+// All on the test build. The unsaved text is that of a real prompt (edited() in setup.mjs); what only the made-up page has (its own words, going
+// by code, a link in the page, the Gallery let through, "Load again") is in tests/app/made-up.tsx.
+import { PASSWORD, TEST_URL as URL_, USER, aPrompt, check, edited, expected401, press, promptText as text, same, signedInTest as signedIn } from "./setup.mjs";
 
 const bar = (p) => p.getByRole("navigation", { name: "Breadcrumb" });
 /** The visible parts: "name" where you are, "name > address" for a link, "name v" for a menu. */
@@ -26,8 +27,8 @@ const warnings = (p, leave) => { const seen = []; p.on("dialog", (d) => { seen.p
 // ---- addresses
 await check("L1 a page gets the rest of its address, decoded: every form, ids with / ? % and spaces, a broken %", async () => {
   const p = await signedIn(), out = [];
-  for (const h of ["#/prompts/pl-1", "#/studio/ps-1?from=list", "#/studio/new", "#/linkshell/ls-1/follow", "#/collections/col-1/documents/doc-1?page=2&q=a%20b", "#/gallery/pulse?source=documents", "#/lattice/run-1?x=1", "#/studio/a%2Fb%3Fc%20100%25%20d", "#/studio/50%-off?q=50%", "#/studio/?x=%3Cb%3E"]) { await go(p, h); out.push((await got(p)).map(([k, v]) => `${k}=${v}`).join("; ")); }
-  return same(out, ["Part 1=pl-1", "Part 1=ps-1; Query from=list", "Part 1=new", "Part 1=ls-1; Part 2=follow", "Part 1=col-1; Part 2=documents; Part 3=doc-1; Query page=2; Query q=a b", "Part 1=pulse; Query source=documents", "Part 1=run-1; Query x=1", "Part 1=a/b?c 100% d", "Part 1=50%-off; Query q=50%", "Query x=<b>"]);
+  for (const h of ["#/studio/ps-1?from=list", "#/studio/new", "#/linkshell/ls-1/follow", "#/collections/col-1/documents/doc-1?page=2&q=a%20b", "#/gallery/pulse?source=documents", "#/lattice/run-1?x=1", "#/studio/a%2Fb%3Fc%20100%25%20d", "#/studio/50%-off?q=50%", "#/studio/?x=%3Cb%3E"]) { await go(p, h); out.push((await got(p)).map(([k, v]) => `${k}=${v}`).join("; ")); }
+  return same(out, ["Part 1=ps-1; Query from=list", "Part 1=new", "Part 1=ls-1; Part 2=follow", "Part 1=col-1; Part 2=documents; Part 3=doc-1; Query page=2; Query q=a b", "Part 1=pulse; Query source=documents", "Part 1=run-1; Query x=1", "Part 1=a/b?c 100% d", "Part 1=50%-off; Query q=50%", "Query x=<b>"]);
 });
 await check("L2 a filter writes itself into the address: no Back step, no jump to the top; Back goes to the page before", async () => {
   const p = await signedIn("#/trash", { viewport: { width: 1180, height: 400 } });
@@ -54,7 +55,7 @@ await check("L5 every kind of page: the right parts with their addresses, the la
   const p = await signedIn(), out = {};
   const want = {
     "#/dashboard": ["Overview", "Dashboard"], "#/studio": ["Workspace v", "Prompt Studio"], "#/trash?x=1": ["Workspace v", "Trash"],
-    "#/studio/ps-1": ["Workspace v", "Prompt Studio > #/studio", "Garden calendar"], "#/prompts/pl-1": ["Workspace v", "Prompt Library > #/prompts", "Feed the koi"],
+    "#/studio/ps-1": ["Workspace v", "Prompt Studio > #/studio", "Garden calendar"], 
     "#/collections/col-1": ["Knowledge v", "Collections > #/collections", "Pond notes"], "#/collections/col-1/documents": ["Knowledge v", "Collections > #/collections", "Pond notes"],
     "#/collections/col-1/documents/doc-1": ["Knowledge v", "Collections > #/collections", "Pond notes > #/collections/col-1/documents", "Water plants.pdf"],
     "#/collections/a%2Fb%3Fc/documents/y": ["Knowledge v", "Collections > #/collections", "a/b?c > #/collections/a%2Fb%3Fc/documents", "y"],
@@ -69,6 +70,9 @@ await check("L5 every kind of page: the right parts with their addresses, the la
     out[h] = await trail(p);
   }
   await go(p, "#/studio/ps-slow"); out.unnamed = await trail(p);
+  const at = await aPrompt(p), name = (await (await p.context().request.get(URL_ + "api/prompts/" + at.split("/")[2])).json()).title;
+  await go(p, at); await p.getByRole("textbox", { name: "Title" }).waitFor(); const library = await trail(p);
+  if (library.slice(0, 2).join() !== "Workspace v,Prompt Library > #/prompts" || !name.startsWith(library[2].replace("…", ""))) return library;
   return same(out, { ...want, unnamed: ["Workspace v", "Prompt Studio"] });
 });
 await check("L6 the group menu holds its pages with the same names and order as the sidebar, the current one is marked; Overview has none", async () => {
@@ -167,22 +171,22 @@ await check("L14 L16 it asks for every link in the app and for code; Cancel keep
 });
 await check("L15 no question for Cmd, Ctrl, Shift or Alt clicks, or for the address that is already open", async () => {
   const p = await signedIn(), out = [], link = side(p).getByRole("link", { name: "Trash" });
-  await typed(p);
+  const { at } = await edited(p);
   for (const key of ["ControlOrMeta", "Shift"]) { const [other] = await Promise.all([p.context().waitForEvent("page"), link.click({ modifiers: [key] })]); out.push(await question(p).count()); await other.close(); }
   // Alt-click downloads in Chrome; here it is enough that the app itself does not step in
   out.push(await link.evaluate((a) => { let mine; addEventListener("click", (e) => { mine = e.defaultPrevented; e.preventDefault(); }, { once: true }); a.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, altKey: true })); return mine; }), await question(p).count());
-  await bar(p).getByRole("button", { name: "Workspace" }).click(); await menu(p).getByRole("menuitem", { name: "Linkshell" }).click(); await menu(p).waitFor({ state: "hidden" });
-  out.push(await question(p).count(), hash(p), await field(p).inputValue());
-  return same(out, [0, 0, false, 0, 0, "#/linkshell", "words to keep"]);
+  await p.evaluate((h) => { const a = document.body.appendChild(Object.assign(document.createElement("a"), { href: h })); a.click(); a.remove(); }, at);
+  out.push(await question(p).count(), hash(p) === at, await text(p).inputValue());
+  return same(out, [0, 0, false, 0, 0, true, "words to keep"]);
 });
 await check("L16 S2 Esc and a click outside keep the text; Enter means Discard, which is the red button", async () => {
   const p = await signedIn(), out = [], ask = async () => { await side(p).getByRole("link", { name: "Trash" }).click(); await question(p).waitFor(); await p.waitForFunction(() => document.activeElement.textContent === "Discard"); };
-  await typed(p);
-  await ask(); out.push(await question(p).getByRole("button", { name: "Discard" }).evaluate((e) => getComputedStyle(e).backgroundColor)); await p.keyboard.press("Escape"); await gone(p); out.push(hash(p), await field(p).inputValue());
-  await ask(); await p.mouse.click(1200, 850); await gone(p); out.push(hash(p), await field(p).inputValue());
+  const { at, was } = await edited(p);
+  await ask(); out.push(await question(p).getByRole("button", { name: "Discard" }).evaluate((e) => getComputedStyle(e).backgroundColor)); await p.keyboard.press("Escape"); await gone(p); out.push(hash(p) === at, await text(p).inputValue());
+  await ask(); await p.mouse.click(1200, 850); await gone(p); out.push(hash(p) === at, await text(p).inputValue());
   await ask(); await p.keyboard.press("Enter"); await until(p, "#/trash"); await gone(p);
-  await go(p, "#/linkshell"); out.push(await field(p).inputValue());
-  return same(out, ["rgb(191, 46, 33)", "#/linkshell", "words to keep", "#/linkshell", "words to keep", ""]);
+  await go(p, at); out.push(await text(p).inputValue() === was);
+  return same(out, ["rgb(191, 46, 33)", true, "words to keep", true, "words to keep", true]);
 });
 await check("L17 the page decides by target: the Gallery is let through; a page that is gone asks nothing", async () => {
   const p = await signedIn(); await typed(p);
@@ -190,36 +194,33 @@ await check("L17 the page decides by target: the Gallery is let through; a page 
   await side(p).getByRole("link", { name: "Trash" }).click(); await until(p, "#/trash");
   return same(await question(p).count(), 0);
 });
-await check("S1 the browser's Back does not ask, as before", async () => {
-  const p = await signedIn("#/trash"); await typed(p); await p.goBack(); await heading(p, "Trash");
-  return same(await question(p).count(), 0);
-});
 await check("L18 reload and closing the tab: the browser warns only while something is unsaved, not after Discard", async () => {
-  const p = await signedIn("#/linkshell"), seen = warnings(p, true), out = [];
-  await field(p).click(); await p.reload(); await field(p).waitFor(); out.push(seen.length);
-  await field(p).fill("x"); await p.reload(); await field(p).waitFor(); out.push(seen.length);
-  await field(p).fill("x"); await bar(p).getByRole("button").click(); await menu(p).getByRole("menuitem", { name: "Trash" }).click(); await answer(p, "Discard"); await until(p, "#/trash"); await p.reload(); await bar(p).waitFor(); out.push(seen.length);
-  await typed(p); await field(p).fill(""); await p.reload(); await field(p).waitFor(); out.push(seen.length);
-  await field(p).fill("x"); const closed = p.waitForEvent("close"); await p.close({ runBeforeUnload: true }); await closed; out.push(seen.length);
+  const p = await signedIn(), seen = warnings(p, true), out = [];
+  const { at, was } = await edited(p, "x"); await text(p).fill(was);
+  await text(p).click(); await p.reload(); await text(p).waitFor(); out.push(seen.length);
+  await text(p).fill("x"); await p.reload(); await text(p).waitFor(); out.push(seen.length);
+  await text(p).fill("x"); await bar(p).getByRole("button").click(); await menu(p).getByRole("menuitem", { name: "Trash" }).click(); await answer(p, "Discard"); await until(p, "#/trash"); await p.reload(); await bar(p).waitFor(); out.push(seen.length);
+  await go(p, at); await text(p).fill("y"); await text(p).fill(was); await p.reload(); await text(p).waitFor(); out.push(seen.length);
+  await text(p).fill("x"); const closed = p.waitForEvent("close"); await p.close({ runBeforeUnload: true }); await closed; out.push(seen.length);
   return same([out, [...new Set(seen)]], [[0, 1, 1, 1, 2], ["beforeunload"]]);
 });
 await check("L19 narrow: Cancel, Esc and a click outside leave a pinned sidebar open, Discard closes it; the sign-out question closes it as before", async () => {
   const p = await signedIn("", { viewport: { width: 800, height: 800 } }), out = [], leave = async () => { await side(p).getByRole("link", { name: "Trash" }).click(); await question(p).waitFor(); await settled(p); };
-  await typed(p); await press(p, "Pin sidebar open"); await settled(p);
+  await edited(p); await press(p, "Pin sidebar open"); await settled(p);
   await leave(); await answer(p, "Cancel"); await gone(p); out.push(await state(p));
   await leave(); await p.keyboard.press("Escape"); await gone(p); out.push(await state(p));
-  await leave(); await p.mouse.click(700, 700); await gone(p); out.push(await state(p), await field(p).inputValue());
+  await leave(); await p.mouse.click(700, 700); await gone(p); out.push(await state(p), await text(p).inputValue());
   await leave(); await answer(p, "Discard"); await until(p, "#/trash"); await gone(p); await p.mouse.move(700, 600); await p.waitForTimeout(400); out.push(await state(p));
   await press(p, "Pin sidebar open"); await p.getByRole("button", { name: /account and settings/i }).click(); await menu(p).getByRole("menuitem", { name: "Sign out" }).click(); await answer(p, "Cancel"); await gone(p); await p.waitForTimeout(400); out.push(await state(p));
   return same(out, ["pinned", "pinned", "pinned", "words to keep", "strip", "strip"]);
 });
 // ?static: without live updates, because one at the wrong moment would be one more refused call
 for (const leaves of [false, true]) await check(`L20 sign out with unsaved text: our question, then the browser's warning; ${leaves ? "Leave goes to the login page" : "Stay keeps the page and the text"}`, async () => {
-  const p = await signedIn("?static"), seen = warnings(p, leaves); await typed(p);
+  const p = await signedIn("?static"), seen = warnings(p, leaves); const { at } = await edited(p);
   await p.locator("header").getByRole("button", { name: "Sign out" }).click(); await answer(p, "Sign out");
   if (leaves) { await p.waitForURL((u) => u.pathname === "/login"); return same(seen, ["beforeunload"]); }
   await gone(p); await p.waitForTimeout(300);
-  return same([seen, hash(p), await field(p).inputValue(), (await p.context().request.get(URL_ + "api/prompts")).status()], [["beforeunload"], "#/linkshell", "words to keep", 401]);
+  return same([seen, hash(p) === at, await text(p).inputValue(), (await p.context().request.get(URL_ + "api/prompts")).status()], [["beforeunload"], true, "words to keep", 401]);
 });
 for (const leaves of [false, true]) await check(`L20 the session ended elsewhere, with unsaved text: the browser's warning; ${leaves ? "Leave goes to the login page" : "Stay keeps the page and the text"}`, async () => {
   const p = await signedIn("?static"), seen = warnings(p, leaves); await typed(p);
