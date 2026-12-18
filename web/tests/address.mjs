@@ -213,15 +213,16 @@ await check("L19 narrow: Cancel, Esc and a click outside leave a pinned sidebar 
   await press(p, "Pin sidebar open"); await p.getByRole("button", { name: /account and settings/i }).click(); await menu(p).getByRole("menuitem", { name: "Sign out" }).click(); await answer(p, "Cancel"); await gone(p); await p.waitForTimeout(400); out.push(await state(p));
   return same(out, ["pinned", "pinned", "pinned", "words to keep", "strip", "strip"]);
 });
+// ?static: without live updates, because one at the wrong moment would be one more refused call
 for (const leaves of [false, true]) await check(`L20 sign out with unsaved text: our question, then the browser's warning; ${leaves ? "Leave goes to the login page" : "Stay keeps the page and the text"}`, async () => {
-  const p = await signedIn(), seen = warnings(p, leaves); await typed(p);
+  const p = await signedIn("?static"), seen = warnings(p, leaves); await typed(p);
   await p.locator("header").getByRole("button", { name: "Sign out" }).click(); await answer(p, "Sign out");
   if (leaves) { await p.waitForURL((u) => u.pathname === "/login"); return same(seen, ["beforeunload"]); }
   await gone(p); await p.waitForTimeout(300);
   return same([seen, hash(p), await field(p).inputValue(), (await p.context().request.get(URL_ + "api/prompts")).status()], [["beforeunload"], "#/linkshell", "words to keep", 401]);
 });
 for (const leaves of [false, true]) await check(`L20 the session ended elsewhere, with unsaved text: the browser's warning; ${leaves ? "Leave goes to the login page" : "Stay keeps the page and the text"}`, async () => {
-  const p = await signedIn(), seen = warnings(p, leaves); await typed(p);
+  const p = await signedIn("?static"), seen = warnings(p, leaves); await typed(p);
   await p.context().request.post(URL_ + "api/auth/logout");
   await press(p, "Load again");
   if (leaves) await p.waitForURL((u) => u.pathname === "/login"); else await p.getByText("Couldn't load your prompts").waitFor();

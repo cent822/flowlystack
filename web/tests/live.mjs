@@ -59,7 +59,7 @@ await check("8.5 8.6 a tick loads only the live part and asks if you are signed 
 });
 await check("8.8 a page that shows no numbers asks for none: Dashboard, Trash and Linkshell ask only if you are signed in", async () => {
   const p = await sign("#/linkshell"), out = []; await press(p, "Hide the numbers");
-  for (const to of ["#/linkshell", "#/trash", "#/dashboard"]) { if (hash(p) !== to) await go(p, to); await wait(300); const seen = watch(p); await server("add-usage"); await wait(7000); out.push(Object.keys(tally(seen))); }
+  for (const to of ["#/linkshell", "#/trash", "#/dashboard"]) { if (hash(p) !== to) await go(p, to); await wait(300); const seen = watch(p); await server("add-usage"); await wait(11000);   /* a tick is left out when an update falls on it: up to 10 seconds apart */ out.push(Object.keys(tally(seen))); }
   return same(out, [["auth/state"], ["auth/state"], ["auth/state"]]);
 });
 await check("a page opened later shows fresh numbers", async () => {
@@ -68,7 +68,7 @@ await check("a page opened later shows fresh numbers", async () => {
 await check("8.9 changes close together: never two of the same request at once, and the last change is shown", async () => {
   const p = await sign("#/linkshell"), [, sessions] = await numbers(p); await connected(p); await wait(3000);
   let now = 0, most = 0, asked = 0;
-  await p.route("**/api/overview", async (r) => { asked++; most = Math.max(most, ++now); const answer = await r.fetch(); await wait(3500); now--; await r.fulfill({ response: answer }); });   // the answer is as old as the question
+  await p.route("**/api/overview", async (r) => { asked++; most = Math.max(most, ++now); try { const answer = await r.fetch(); await wait(3500); now--; await r.fulfill({ response: answer }); } catch { /* the page has closed */ } });   // the answer is as old as the question
   for (let i = 0; i < 3; i++) { await server("add-usage"); await wait(2200); }
   await becomes(p, "Sessions", sessions + 3, 20000); await p.unroute("**/api/overview", { behavior: "wait" });
   return same([most, asked >= 2 && asked <= 4], [1, true]);

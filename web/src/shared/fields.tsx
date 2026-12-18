@@ -19,7 +19,7 @@ export function TextField({ label, hint, inputRef, ...input }: FieldProps) {
 }
 
 /** The eye shows and hides what was typed, and gives the focus back to the field (the same as the login page). */
-export function PasswordField({ label, hint, inputRef, ...input }: FieldProps) {
+export function PasswordField({ label, hint, inputRef, what = "password", ...input }: FieldProps & { what?: string }) {
   const id = useId(), [shown, setShown] = useState(false), own = useRef<HTMLInputElement>(null);
   const ref = (el: HTMLInputElement | null) => {
     own.current = el;
@@ -33,7 +33,7 @@ export function PasswordField({ label, hint, inputRef, ...input }: FieldProps) {
         <InputGroupInput ref={ref} id={id} type={shown ? "text" : "password"} maxLength={256} spellCheck={false} aria-describedby={hint ? `${id}-hint` : undefined} {...input} />
         <InputGroupAddon align="inline-end">
           <Button
-            type="button" variant="ghost" size="icon-xs" aria-label={shown ? "Hide password" : "Show password"}
+            type="button" variant="ghost" size="icon-xs" aria-label={`${shown ? "Hide" : "Show"} ${what}`}
             onClick={() => { setShown(!shown); own.current?.focus(); }}
           >{shown ? <EyeOffIcon /> : <EyeIcon />}</Button>
         </InputGroupAddon>

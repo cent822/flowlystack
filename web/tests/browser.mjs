@@ -3,7 +3,7 @@
 import { check, count, outside, problems, same, stop } from "./setup.mjs";
 
 const only = process.argv.slice(2);   // for one part:  npm run build && npm run build:test && node tests/browser.mjs live
-for (const part of ["builds", "look", "shell", "address", "palette", "live", "trash", "whatsnew", "settings", "account", "session"]) if (!only.length || only.includes(part)) await import(`./${part}.mjs`);
+for (const part of ["builds", "look", "shell", "address", "palette", "live", "trash", "whatsnew", "settings", "account", "models", "session"]) if (!only.length || only.includes(part)) await import(`./${part}.mjs`);
 await check("no console problems", () => same(problems, []));
 await check("no outside requests", () => same(outside, []));
 

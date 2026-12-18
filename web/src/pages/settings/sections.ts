@@ -8,7 +8,16 @@ export type Row =
   | { kind: "note"; id: string; label: string; desc: string }
   | { kind: "account"; id: AccountKind; label: string; desc: string }
   | { kind: "bool"; path: string; label: string; desc: string }
+  | { kind: "text"; path: string; label: string; desc: string; placeholder?: string }
+  | NumberRow
+  | { kind: "textarea"; path: string; label: string; desc: string; builtIn?: "assistant.default_instructions" }   // `builtIn`: where the server sends the built-in text; without it the field only says that it is used
+  | { kind: "check" | "runtimes"; id: string; label: string; desc: string }
+  | { kind: "model"; id: string; paths: [provider: string, model: string]; label: string; desc: string }
+  | { kind: "embed"; path: string; label: string; desc: string }
   | { kind: "hotkey"; path: `hotkeys.${Hotkey}`; group: string; label: string; desc: string };
+
+/** `min`, `max` and `whole` are the server's own limits (../backend/settings.py); `step` is only for the arrows. `tip`: a longer explanation behind an "i". */
+export type NumberRow = { kind: "number"; path: string; min: number; max: number; step: number; whole?: boolean; label: string; desc: string; tip?: string };
 
 /** `save`: the section has a Save bar; `backend`: the settings section it saves to, when that is not its id; `rows`: undefined while not rebuilt. */
 export type Section = { group: string; id: string; label: string; icon: string; save?: boolean; backend?: string; rows?: Row[] };
@@ -60,10 +69,30 @@ export const SECTIONS: Section[] = [
     hotkey("codocs", "Collections", "Go to Documents", "Opens the Documents tab of the open collection, where you add and remove files."),
     hotkey("assistant", "Assistant", "Assistant", "Opens or closes the Assistant panel of the open Studio prompt."),
   ] },
-  { group: "Services", id: "connections", label: "Connections", icon: `<path d="M9.5 14.5l5-5M8 16.5a3.5 3.5 0 0 1 0-5l2-2a3.5 3.5 0 0 1 5 0M16 7.5a3.5 3.5 0 0 1 0 5l-2 2a3.5 3.5 0 0 1-5 0"/>` },
+  { group: "Services", id: "connections", label: "Connections", save: true, icon: `<path d="M9.5 14.5l5-5M8 16.5a3.5 3.5 0 0 1 0-5l2-2a3.5 3.5 0 0 1 5 0M16 7.5a3.5 3.5 0 0 1 0 5l-2 2a3.5 3.5 0 0 1-5 0"/>`, rows: [
+    { kind: "text", path: "connections.ollama.url", label: "Ollama address", desc: "Where Ollama is listening. An address that is not on this computer is marked Remote in the Assistant.", placeholder: "http://127.0.0.1:11434" },
+    { kind: "check", id: "check", label: "Ollama connection", desc: "Checks the Ollama address that is saved (save a change first)." },
+    { kind: "runtimes", id: "runtimes", label: "Other runtimes", desc: "LM Studio, llama.cpp, vLLM, Jan, LocalAI, or any server that speaks the OpenAI API (a service you host, Hugging Face, OpenAI and others, using your own address and key). Each connection is added and saved here at once, and its models then appear in the Assistant and the Collections chat. Opening those pages asks each connection for its model list (with its key, never your text); text is sent only when you press Send." },
+  ] },
   { group: "Services", id: "mcp", label: "MCP", icon: `<path d="M9 3v5M15 3v5M7 8h10v4a5 5 0 0 1-10 0zM12 17v4"/>` },
-  { group: "Studio", id: "knowledge", label: "Knowledge", icon: `<path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H11v15H5.5A1.5 1.5 0 0 0 4 20.5z"/><path d="M20 5.5A1.5 1.5 0 0 0 18.5 4H13v15h5.5a1.5 1.5 0 0 1 1.5 1.5z"/>` },
-  { group: "Studio", id: "assistant", label: "Assistant", icon: `<path d="M12 3l1.8 4.6L18.5 9l-4.7 1.4L12 15l-1.8-4.6L5.5 9l4.7-1.4z"/><path d="M18 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/>` },
+  { group: "Studio", id: "knowledge", label: "Knowledge", save: true, icon: `<path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H11v15H5.5A1.5 1.5 0 0 0 4 20.5z"/><path d="M20 5.5A1.5 1.5 0 0 0 18.5 4H13v15h5.5a1.5 1.5 0 0 1 1.5 1.5z"/>`, rows: [
+    { kind: "embed", path: "knowledge.embedding_model", label: "Embedding model", desc: "The model that turns your documents and prompts into searchable vectors. Until one is chosen, documents wait and search uses keywords only. Changing it later means every document is indexed again." },
+    { kind: "bool", path: "knowledge.auto_index", label: "Index automatically", desc: "Index new and changed documents as soon as they arrive. When off, press Index now on the Collections page." },
+    { kind: "bool", path: "knowledge.history", label: "Save conversations", desc: "Keep each collection chat so you can come back to it. When off, a conversation lives only in the open page." },
+    { kind: "number", path: "knowledge.top_k", min: 1, max: 30, step: 1, whole: true, label: "Passages per answer", desc: "How many passages from your documents go to the model with each question." },
+    { kind: "number", path: "knowledge.min_relevance", min: 0, max: 1, step: 0.01, label: "Relevance cutoff", desc: "Scale: 0 to 1 (not 0 to 100). 0 is off: the best matches are always sent. Closer to 1 is stricter: a passage is sent only if its meaning score is at least this number, so there is less noise, but a real question may find nothing. Typical values are 0.5 to 0.7, and they depend on your embedding model. Only used when Search before answering is Auto.", tip: "A passage that matches your exact words is always kept, whatever the cutoff.\nScores depend on your embedding model; with many models real matches sit close together (for example 0.60 to 0.70), so change the number in small steps of 0.01 to 0.05.\nOnce the cutoff is above 0, the status line under the chat box shows the best score of the last message, so you can see what to set. Start around 0.6." },
+    { kind: "number", path: "knowledge.num_ctx", min: 512, max: 131072, step: 512, whole: true, label: "Context size", desc: "Tokens the model may use (Ollama num_ctx). Passages need room, so this is larger than the Assistant's." },
+    { kind: "text", path: "knowledge.gallery_ignore_words", label: "Gallery: words to ignore", desc: "Words the Gallery leaves out of its word charts (the word cloud, the words that go together and the phrases), for example your own name or a project's codename. Separate them with commas or spaces; capital letters do not matter. The charts follow the next time you open the Gallery.", placeholder: "buddy, projectname" },
+    { kind: "textarea", path: "knowledge.instructions", label: "Your instructions", desc: "The system message for collection chats. Leave it empty to use the built-in text." },
+  ] },
+  { group: "Studio", id: "assistant", label: "Assistant", save: true, icon: `<path d="M12 3l1.8 4.6L18.5 9l-4.7 1.4L12 15l-1.8-4.6L5.5 9l4.7-1.4z"/><path d="M18 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/>`, rows: [
+    { kind: "model", id: "model", paths: ["assistant.default.provider", "assistant.default.model"], label: "Default model", desc: "The model the Assistant panel starts with. The list shows the models of Ollama and of your other connections." },
+    { kind: "textarea", path: "assistant.instructions", builtIn: "assistant.default_instructions", label: "Your instructions", desc: "The system message: how the Assistant should talk to you and what it should know about how you work. Leave it empty to use the built-in text." },
+    { kind: "number", path: "assistant.context_turns", min: 0, max: 50, step: 1, whole: true, label: "Earlier exchanges sent", desc: "How many of the last exchanges go to the model with each message. 0 sends only the new message." },
+    { kind: "number", path: "assistant.num_ctx", min: 512, max: 131072, step: 512, whole: true, label: "Context size", desc: "Tokens the model may use (Ollama num_ctx). It also sets how much text one message may carry." },
+    { kind: "number", path: "assistant.temperature", min: 0, max: 2, step: 0.1, label: "Temperature", desc: "Lower answers more steadily, higher more freely. Between 0 and 2." },
+    { kind: "bool", path: "assistant.history", label: "Save conversations", desc: "Keep each prompt's conversation with the prompt. You can also switch it off for a single prompt in the Assistant panel." },
+  ] },
   { group: "Studio", id: "studio", label: "Prompt Studio", save: true, icon: `<rect x="4" y="5" width="16" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M4 16l4.5-4 3.5 3 3-2.5L20 16"/>`, rows: [
     { kind: "bool", path: "studio.link_previews", label: "Link previews", desc: "On a Studio prompt, the Fetch preview button asks the web page of its reference link, once, for its title and picture. It happens only when you press the button: never when you open, save or paste, and never on a timer. The page's server learns the address of this computer; nothing about you or your prompt is sent. Addresses on this computer or your own network are never fetched. Switch it off and the button is gone and nothing is ever requested. Docker can also turn it off with FLOWLYSTACK_LINK_PREVIEW=off." },
   ] },

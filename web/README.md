@@ -7,7 +7,7 @@ Needs Node.js 22.12 or newer.
 ```bash
 npm ci
 npm run dev      # http://127.0.0.1:5180
-npm run check    # types, both builds and browser checks, about 7 minutes
+npm run check    # types, both builds and browser checks, about 10 minutes
 ```
 
 There are two builds. `npm run build` makes the app (`dist`). `npm run build:test` makes the same app with the test parts of `tests/app/` (`dist-test`), for checks that need something to press, type or leave. For one part of the checks: `npm run build && npm run build:test && node tests/browser.mjs live`.
@@ -22,6 +22,6 @@ The browser checks need a headless Chromium once: `npx playwright-core install c
 | `src/shared/` | Parts that several pages use: page heading and states, the question before deleting, arrow keys in a list, release notes |
 | `src/theme/` | The look: colours, sizes and fonts |
 | `src/lib/` | Shared code |
-| `tests/` | Browser checks |
+| `tests/` | Browser checks. `fake-models.mjs` is a made-up Ollama and two made-up runtimes; start it with `node tests/fake-models.mjs` to try the model settings by hand |
 | `tests/app/` | Test parts (made-up pages, fields and buttons) for the checks; only in the test build, never in the app |
 | `licenses/` | CossUI (MIT), Figtree and JetBrains Mono (OFL) |

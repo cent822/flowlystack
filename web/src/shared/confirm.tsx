@@ -6,12 +6,16 @@ export type Question = {
   title: string;
   message: string;
   confirm: string;
+  /** Nothing is deleted: the normal main button instead of the red one. */
+  plain?: boolean;
+  /** After Cancel, Esc or a click outside. */
+  cancelled?: () => void;
   /** The question stays, and its button shows that it is working, until this has finished. It must not throw.
    *  It may return what gets the focus next; otherwise the focus goes back to where it was. */
   run: () => Promise<HTMLElement | null | void>;
 };
 
-/** The question before something is deleted. Enter deletes; Cancel, Esc and a click outside keep everything.
+/** The question before something is deleted, or before a long job starts. Enter says yes; Cancel, Esc and a click outside keep everything.
  *  `const [ask, question] = useConfirm()`: put `question` on the page and call `ask({ … })`. */
 export function useConfirm() {
   const [q, setQ] = useState<Question>(), [open, setOpen] = useState(false), [busy, setBusy] = useState(false);   // the words stay while it fades out
@@ -31,7 +35,7 @@ export function useConfirm() {
     setBusy(false);
     setOpen(false);
   };
-  const cancel = () => { if (!running.current) setOpen(false); };   // too late once it has started
+  const cancel = () => { if (running.current || !open) return; setOpen(false); q?.cancelled?.(); };   // too late once it has started
   return [ask, (
     <Dialog open={open} onOpenChange={(v) => { if (!v) cancel(); }}>
       <DialogPopup role="alertdialog" className="max-w-120" showCloseButton={false} initialFocus={yes} finalFocus={() => next.current ?? from.current ?? true}>
@@ -41,7 +45,7 @@ export function useConfirm() {
         </DialogHeader>
         <DialogFooter>
           <Button variant="outline" disabled={busy} onClick={cancel}>Cancel</Button>
-          <Button ref={yes} variant="destructive" loading={busy} onClick={go}>{q?.confirm}</Button>
+          <Button ref={yes} variant={q?.plain ? "default" : "destructive"} loading={busy} onClick={go}>{q?.confirm}</Button>
         </DialogFooter>
       </DialogPopup>
     </Dialog>

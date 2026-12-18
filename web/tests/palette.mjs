@@ -11,7 +11,9 @@ const names = (p) => rows(p).locator("span:first-of-type").allInnerTexts();
 const picked = (p) => cp(p).locator("[role=option][data-highlighted] span:first-of-type").allInnerTexts();
 const isPicked = (p, name) => p.waitForFunction((n) => document.querySelector("[role=option][data-highlighted] span")?.textContent === n, name);
 const focused = (p) => p.waitForFunction(() => document.activeElement?.getAttribute("role") === "combobox");
-const show = async (p, key = "Meta+k") => { await p.keyboard.press(key); await focused(p); await settled(p); };
+/** ⌘K lists what it knows when it opens, and the sample entry is known only after that answer: wait for it, or a quick check counts one less. */
+const ready = async (p) => { await p.waitForFunction(() => performance.getEntriesByType("resource").some((e) => e.name.endsWith("/api/samples")), null, { timeout: 3000 }).catch(() => {}); await p.waitForTimeout(50); };
+const show = async (p, key = "Meta+k") => { await ready(p); await p.keyboard.press(key); await focused(p); await settled(p); };
 const closed = (p) => cp(p).waitFor({ state: "detached" });
 const type = async (p, text) => { await input(p).fill(text); await p.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))); };
 const choose = async (p, text, how = "Enter") => { await show(p); await type(p, text); if (how === "Enter") await p.keyboard.press("Enter"); else await rows(p).first().click(); await closed(p); };
@@ -201,7 +203,7 @@ await check("7.22 unsaved text: a page asks first; day or night, pin and sign ou
 await check("7.23 Sign out asks first, and Enter there signs out; the entry is missing when login is off (faked answer)", async () => {
   const p = await signedIn(), out = [];
   await choose(p, "log out"); await question(p).waitFor(); await p.waitForFunction(() => document.activeElement.textContent === "Sign out"); await p.keyboard.press("Enter"); await p.waitForURL((u) => u.pathname === "/login");
-  const q = await signedIn(); await q.route("**/api/auth/state", (r) => r.fulfill({ json: { enabled: false, signed_in: false, username: "" } })); await q.reload(); await search(q).waitFor();
+  const q = await signedIn(); await q.route("**/api/auth/state", (r) => r.fulfill({ json: { enabled: false, signed_in: false, username: "" } })); await Promise.all([q.waitForResponse("**/api/samples"), q.reload()]); await search(q).waitFor(); await q.waitForTimeout(200);   // ⌘K knows the sample entry once this answer is there
   await show(q); out.push(await rows(q).count(), (await names(q)).includes("Sign out"));
   return same(out, [19, false]);
 });

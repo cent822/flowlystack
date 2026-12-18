@@ -13,20 +13,27 @@ import { askAddSamples, askRemoveSamples, hasSamples, samplesLine, useSamples } 
 import { type Mode, setMode, useMode } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 import { AccountRow } from "./account";
+import { CheckRow, type Runtime, RuntimesRow } from "./connections";
+import { AreaField, Info, LineField } from "./inputs";
+import { EmbedRow, ModelRow } from "./models";
 import type { Row, Section } from "./sections";
 
 export type Data = {
   sections: Record<string, Record<string, unknown>>;
   sources: Record<string, "env" | "settings" | "config" | "default">;
   defaults: Record<string, Record<string, unknown>>;
-  readonly: { "hotkeys.reserved": string[]; "hotkeys.labels": Record<string, string> };
+  readonly: { "assistant.default_instructions"?: string; "hotkeys.reserved": string[]; "hotkeys.labels": Record<string, string> };
+  runtimes: Runtime[];
 };
 export type Edits = Record<string, unknown>;
 export const at = (o: unknown, path: string) => path.split(".").reduce<unknown>((d, k) => (d && typeof d === "object" ? (d as Record<string, unknown>)[k] : undefined), o);
 
-type Props = { section: Section; data: Data; edits: Edits; edit: (path: string, value: unknown) => void };
+/** Asking the connections again: "ollama", the id of a connection, or "" while nobody asked. `shown`: the answer is shown beside Check connection. */
+export type Asking = { who: string; shown: boolean; ask: (who: string) => Promise<void> };
+/** `errors`: why a field can't be saved, by its path. `refuse` sets one; a change of the field takes it away. */
+type Props = { section: Section; data: Data; edits: Edits; edit: (path: string, value: unknown) => void; errors: Record<string, string>; refuse: (path: string, why: string) => void; asking: Asking };
 
-export function Rows({ section, data, edits, edit }: Props) {
+export function Rows({ section, data, edits, edit, errors, refuse, asking }: Props) {
   const value = (path: string) => (path in edits ? edits[path] : at(data.sections, path));
   const rec = useRecorder(section, data, value, edit);
   const rows = section.rows!;
@@ -35,7 +42,7 @@ export function Rows({ section, data, edits, edit }: Props) {
       {rows.map((r, i) => (
         <Fragment key={"path" in r ? r.path : r.id}>
           {r.kind === "hotkey" && r.group !== (rows[i - 1] as { group?: string } | undefined)?.group && <h3 className="border-b pt-6 pb-2 font-semibold text-base">{r.group}</h3>}
-          <RowView row={r} data={data} value={value} edit={edit} rec={rec} />
+          <RowView row={r} data={data} value={value} edit={edit} errors={errors} refuse={refuse} asking={asking} rec={rec} />
         </Fragment>
       ))}
     </div>
@@ -44,21 +51,29 @@ export function Rows({ section, data, edits, edit }: Props) {
 
 const SOURCE = { env: ["Environment", "Set by an environment variable; change it there."], config: ["Config file", "Set in flowlystack.config.json."] } as const;
 
-function RowView({ row: r, data, value, edit, rec }: { row: Row; data: Data; value: (path: string) => unknown; edit: Props["edit"]; rec: Recorder }) {
+function RowView({ row: r, data, value, edit, errors, refuse, asking, rec }: Omit<Props, "section" | "edits"> & { row: Row; value: (path: string) => unknown; rec: Recorder }) {
   const id = useId(), source = "path" in r ? data.sources[r.path] : undefined, from = source === "env" || source === "config" ? SOURCE[source] : null;
   const locked = source === "env", described = `${id}-desc${from ? ` ${id}-from` : ""}`;
-  let control: ReactNode = null, under: ReactNode = null;
+  let control: ReactNode = null, under: ReactNode = null, below: ReactNode = null;   // at the right edge, under the row's text, over the whole width
+  const field = "path" in r ? { id, describedBy: described, value: value(r.path), locked, error: errors[r.path], edit: (v: string) => edit(r.path, v) } : undefined;
   if (r.kind === "theme") control = <ThemeChoice labelledBy={`${id}-name`} />;
   else if (r.kind === "samples") [control, under] = SamplesRow();
   else if (r.kind === "version") control = <Version />;
   else if (r.kind === "account") [control, under] = AccountRow({ kind: r.id });
   else if (r.kind === "bool") control = <Switch aria-labelledby={`${id}-name`} aria-describedby={described} checked={!!value(r.path)} disabled={locked} onCheckedChange={(on) => edit(r.path, on)} />;
   else if (r.kind === "hotkey") { const [c, u] = rec.control(r, `${id}-desc`); control = c; under = u; }
+  else if (r.kind === "text" || r.kind === "number") control = <LineField row={r} {...field!} refuse={(why) => refuse(r.path, why)} />;
+  else if (r.kind === "textarea") below = <AreaField {...field!} builtIn={r.builtIn && data.readonly[r.builtIn]} />;
+  else if (r.kind === "check") control = <CheckRow asking={asking} describedBy={described} />;
+  else if (r.kind === "runtimes") [control, below] = RuntimesRow({ data, asking });
+  else if (r.kind === "model") control = <ModelRow id={id} describedBy={described} provider={String(value(r.paths[0]) ?? "")} model={String(value(r.paths[1]) ?? "")} pick={(provider, model) => { edit(r.paths[0], provider); edit(r.paths[1], model); }} />;
+  else if (r.kind === "embed") control = <EmbedRow id={id} describedBy={described} model={String(value(r.path) ?? "")} pick={(m) => edit(r.path, m)} />;
   return (
     <div data-row={"path" in r ? r.path : r.id} className={cn("grid items-center gap-x-8 gap-y-3 border-b py-4 last:border-b-0", control && "@2xl:grid-cols-[minmax(0,1fr)_auto]")}>
       <div className="grid min-w-0 gap-1">
         <div className="flex flex-wrap items-center gap-2">
           <span id={`${id}-name`} className="font-medium text-[15px]">{r.label}</span>
+          {r.kind === "number" && r.tip && <Info about={r.label}>{r.tip}</Info>}
           {from && (
             <Tooltip>
               <TooltipTrigger render={<span tabIndex={0} className="rounded-md focus-visible:outline-2 focus-visible:outline-offset-2" />}><Badge data-tone="plain">{from[0]}</Badge></TooltipTrigger>
@@ -71,6 +86,7 @@ function RowView({ row: r, data, value, edit, rec }: { row: Row; data: Data; val
         {under}
       </div>
       {control && <div className="flex min-w-0 flex-col items-start gap-1 @2xl:items-end">{control}</div>}
+      {below && <div className={cn("min-w-0", control && "@2xl:col-span-2")}>{below}</div>}
     </div>
   );
 }

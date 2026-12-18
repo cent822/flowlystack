@@ -13,7 +13,7 @@ const locked = (to = "#/settings", options) => signedIn(to, options, URL_);
 
 const SECTIONS = [["Basics", ["General", "Account", "About", "Updates", "Keyboard"]], ["Services", ["Connections", "MCP"]], ["Studio", ["Knowledge", "Assistant", "Prompt Studio"]]];
 const IDS = { General: "general", Account: "account", About: "about", Updates: "updates", Keyboard: "keyboard", Connections: "connections", MCP: "mcp", Knowledge: "knowledge", Assistant: "assistant", "Prompt Studio": "studio" };
-const BUILT = ["general", "account", "about", "updates", "keyboard", "studio"];
+const BUILT = ["general", "account", "about", "updates", "keyboard", "connections", "knowledge", "assistant", "studio"];
 const nav = (p) => p.getByRole("navigation", { name: "Settings sections" });
 const title = (p) => p.locator("#set-title");
 const at = (p, name) => p.waitForFunction((n) => document.querySelector("#set-title")?.textContent === n, name);
@@ -39,7 +39,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const DEFAULT_KEYS = { search: "mod+shift+s", new: "mod+alt+n", tags: "mod+alt+t", back: "mod+shift+b", paneldone: "mod+alt+o", save: "mod+s", studioquick: "mod+enter", note: "mod+shift+e", details: "mod+shift+d", lsadd: "mod+alt+p", lsref: "mod+alt+r", lsnote: "mod+alt+s", lsframe: "mod+alt+f", lstidy: "mod+alt+l", lscopy: "mod+shift+c", lsdone: "mod+enter", cofocus: "mod+alt+k", cosend: "mod+alt+e", conewchat: "mod+alt+h", cosources: "mod+alt+g", codocs: "mod+alt+d", assistant: "mod+shift+a" };
 const resetKeys = (p) => put(p, "hotkeys", Object.fromEntries(Object.keys(DEFAULT_KEYS).map((k) => [k, null])));
 
-/** Today's names and words of the five sections, read from the released app (C5: the developer note of Done is left out). */
+/** Today's names and words of the sections that are rebuilt, read from the released app (C5: the developer note of Done is left out). */
 function today() {
   const js = readFileSync("../frontend/js/settings.js", "utf8"), out = {};
   const heads = [...js.matchAll(/\{ group: "[^"]+", id: "(\w+)"/g)].map((m) => [m.index, m[1]]);

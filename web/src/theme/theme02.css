@@ -45,7 +45,8 @@ body{margin:0;background:var(--page);color:var(--text);font:400 15px/1.5 var(--f
 [data-slot=toast-popup]{border-radius:12px;box-shadow:var(--sh-md)}[data-slot=toast-title]{overflow-wrap:anywhere}[data-slot=toast-popup][data-type=error] [data-slot=toast-icon]>svg{color:var(--bad)}
 [data-slot=segmented-control],[data-slot=toggle-group]{background:var(--sunken)}
 .panel{background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:var(--sh-sm)}
-.hint{color:var(--soft);font-size:14px;font-weight:500}.small{color:var(--soft);font-size:13px;font-weight:500}.num{font-variant-numeric:tabular-nums}
+@layer components{.hint{color:var(--soft);font-size:14px;font-weight:500}.small{color:var(--soft);font-size:13px;font-weight:500}}/* in a layer, so a status can have its own colour */
+.num{font-variant-numeric:tabular-nums}
 :focus-visible{outline-color:var(--focus)}
 @media (prefers-reduced-motion:reduce){*,::before,::after{transition:none!important;animation:none!important}}
 @layer base{*,::before,::after{border-color:var(--line)}}
@@ -66,3 +67,9 @@ body{margin:0;background:var(--page);color:var(--text);font:400 15px/1.5 var(--f
 [data-slot=switch]:focus-visible{outline:2px solid var(--focus);outline-offset:2px;box-shadow:none}[data-slot=switch][data-disabled]{opacity:1;background:var(--sunken);outline:1px solid var(--line);outline-offset:-1px}
 [data-slot=switch-thumb]{background:var(--card)}[data-slot=switch-thumb][data-checked]{--tw-translate-x:14px}[data-slot=switch][data-disabled] [data-slot=switch-thumb]{background:var(--line-strong)}
 [data-slot=tooltip-popup]{border-radius:8px;font-size:13px;font-weight:500;box-shadow:var(--sh-md)}[data-slot=tooltip-viewport]{--viewport-inline-padding:10px;padding-block:8px}
+/* Checkbox: 18px, 5px corners, a 1.5px edge in the grey of quiet text; chosen: ink */
+[data-slot=checkbox]{width:18px;height:18px;border-radius:5px;border:1.5px solid var(--soft);background:var(--card);box-shadow:none;cursor:pointer}[data-slot=checkbox][data-checked]{border-color:var(--ink)}
+[data-slot=checkbox-indicator]{inset:-1.5px;border-radius:5px}[data-slot=checkbox]:focus-visible{outline:2px solid var(--focus);outline-offset:2px;box-shadow:none}
+/* A field that can't be changed, and one whose value was refused */
+:is([data-slot=input-control],[data-slot=textarea-control]):has(:disabled){opacity:1;background:var(--sunken)!important;border-color:var(--line)}:is([data-slot=input],[data-slot=textarea]):disabled{color:var(--soft);-webkit-text-fill-color:var(--soft);cursor:not-allowed}
+:is([data-slot=input-control],[data-slot=textarea-control]):has([aria-invalid=true]){border-color:var(--bad)!important}
