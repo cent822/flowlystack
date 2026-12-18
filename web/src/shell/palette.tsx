@@ -1,12 +1,12 @@
 // ⌘K: go to a page or run an action by its name. Not a search in prompts; the pages have their own.
 import { useQueryClient } from "@tanstack/react-query";
-import { BotIcon, BoxesIcon, InfoIcon, LogOutIcon, MoonIcon, PanelLeftIcon, SettingsIcon, SparklesIcon, SunIcon } from "lucide-react";
+import { BotIcon, BoxesIcon, InfoIcon, LogOutIcon, MoonIcon, PanelLeftIcon, SettingsIcon, SparklesIcon, SunIcon, TagIcon, WrenchIcon } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { Command, CommandDialog, CommandDialogPopup, CommandEmpty, CommandFooter, CommandInput, CommandItem, CommandList, CommandPanel } from "@/components/ui/command";
 import { Kbd } from "@/components/ui/kbd";
 import { chooseAgent, shortName, type Source, useAgents } from "@/lib/agent";
-import { dialogOpen } from "@/lib/hotkeys";
+import { dialogOpen, focusTags } from "@/lib/hotkeys";
 import { mayLeave } from "@/lib/leave";
 import { type Findable, rank } from "@/lib/rank";
 import { PAGES } from "@/lib/route";
@@ -34,9 +34,15 @@ const agents = (offered: Source[], shown?: string): Entry[] => (offered.length <
   label: `Show ${shortName(s)} on the Dashboard`, where: "Dashboard", keywords: "agent source switch " + s.id, kind: "Action", icon: <BotIcon />,
   to: "#/dashboard", run: () => chooseAgent(s.id),
 })));
+/** Waits for the Library to be on screen (it may still be loading), then does what the Tags key does. */
+const tags = (tries = 120) => requestAnimationFrame(() => { if (!focusTags() && tries) tags(tries - 1); });
+/** On the list itself Tags keeps the filters that are set. */
+const libraryTags = (): Entry => ({ label: "Tags", where: "Prompt Library", keywords: "tag tags add edit filter label library", kind: "Action", icon: <TagIcon />, run: () => tags(),
+    ...(/^#\/prompts(\?|$)/.test(location.hash) ? {} : { to: "#/prompts" }) }) as Entry;
 /** Every entry in its fixed order. The actions of a page arrive with that page. */
 const entries = ({ pinned, setPinned, signOut }: Doing, login: boolean, dark: boolean, samples: Entry[], others: Entry[]): Entry[] => [
   ...pages,
+  libraryTags(),
   ...(login ? [{ label: "Sign out", where: "Account", keywords: "log out logout", kind: "Action", icon: <LogOutIcon />, run: signOut } satisfies Entry] : []),
   ...samples,
   { label: `Switch to ${dark ? "day" : "night"} mode`, where: "Settings", keywords: "theme dark light appearance day night", kind: "Action", icon: dark ? <SunIcon /> : <MoonIcon />, run: () => setMode(dark ? "light" : "dark") },
@@ -48,6 +54,7 @@ const entries = ({ pinned, setPinned, signOut }: Doing, login: boolean, dark: bo
   link("Connection settings", "Settings", "#/settings/connections", "ollama address url server connections lm studio llama.cpp vllm jan localai openai compatible endpoint hugging face runtime"),
   link("What's new", "Account", "#/whatsnew", "release notes changelog version updates news", <SparklesIcon />),
   link("About FlowlyStack", "Settings", "#/settings/about", "version about credits licence", <InfoIcon />),
+  link("Capture setup", "Prompt Library", "#/prompts?setup=1", "hook import sync codex open webui capture", <WrenchIcon />),
   { label: pinned ? "Unpin sidebar (auto-hide)" : "Pin sidebar open", where: "", keywords: "navigation menu toggle", kind: "Action", icon: <PanelLeftIcon />, run: () => setPinned(!pinned) },
   ...others,
 ];

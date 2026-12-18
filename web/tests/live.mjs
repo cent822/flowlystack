@@ -1,7 +1,7 @@
 // Live updates and toasts. The numbers are the lines of the agreed list for this step. It has its own throwaway server (8382, the app on 5182),
 // because it adds data and restarts it, and a small proxy (5183) that answers 502 while that server is away, as a real one does.
-// On the test build. Usage is watched on the Dashboard; the Library number, the text field and the buttons are in tests/app/made-up.tsx, until real
-// pages have them.
+// On the test build. Usage is watched on the Dashboard and Library prompts in the Library; the connection, the unsaved text and the buttons are in
+// tests/app/made-up.tsx, until real pages have them.
 import { execFile } from "node:child_process";
 import http from "node:http";
 import { promisify } from "node:util";
@@ -19,11 +19,13 @@ const proxy = http.createServer((q, r) => {
 
 const server = (...words) => promisify(execFile)("../.venv/bin/python", ["../scripts/test_server.py", ...words, "--port", "8382"]);
 const sign = (query, options, base = APP) => signedIn(query, options, base);
-const live = (p) => p.getByRole("region", { name: "Live numbers" });
+const live = (p) => p.getByRole("region", { name: "Live connection" });
 const connected = (p, on = true) => live(p).getByText(on ? "Connected to the server" : "Not connected").waitFor({ timeout: 20000 });
-const num = async (p, name) => live(p).locator("dt", { hasText: name }).locator("+ dd").innerText();
-const numbers = async (p) => { await p.waitForFunction(() => { const d = document.querySelector("section[aria-label='Live numbers'] dl"); return d && !d.textContent.includes("Loading"); }); return +(await num(p, "Library prompts")); };
-const becomes = (p, name, want, timeout = 12000) => p.waitForFunction(([n, w]) => [...document.querySelectorAll("section[aria-label='Live numbers'] dt")].find((e) => e.textContent === n)?.nextElementSibling.textContent.replaceAll(",", "") === String(w), [name, want], { timeout });
+// the Library says "6 of 6": how many match, of how many there are
+const found = (p) => p.getByRole("region", { name: "Filters" }).getByRole("status");
+const numbers = async (p) => { await found(p).waitFor(); return +(await found(p).innerText()).split(" of ")[1]; };
+const becomes = (p, want, timeout = 12000) => found(p).filter({ hasText: new RegExp(`of ${want}$`) }).waitFor({ timeout });
+const field = (p) => p.getByRole("searchbox", { name: "Search prompts" });
 // usage, on the Dashboard: "3 this week · 14 total" under Sessions today
 const tile = (p) => p.locator('[data-tile="Sessions today"]');
 const total = async (p) => { await tile(p).waitFor(); return +(await tile(p).innerText()).match(/(\d+) total/)[1]; };
@@ -46,15 +48,15 @@ await check("8.1 one connection per tab, opened at the start and kept over five 
   return same(seen.filter((x) => x === "stream").length, 1);
 });
 await check("8.2 ?static turns it off", async () => {
-  const p = await sign(), seen = watch(p); await p.goto(APP + "?static#/linkshell"); const prompts = await numbers(p); await wait(1000);
+  const p = await sign(), seen = watch(p); await p.goto(APP + "?static#/prompts"); const prompts = await numbers(p); await wait(1000);
   const loaded = seen.length; await server("add-prompt"); await wait(6000);
   return same([seen.includes("stream"), seen.slice(loaded).filter((x) => x !== "auth/state"), await numbers(p)], [false, [], prompts]);
 });
-await check("8.3 8.4 8.7 a new prompt appears by itself; the page, the focus and typed text stay as they are; new usage appears on the Dashboard", async () => {
-  const p = await sign("#/linkshell"), prompts = await numbers(p); await connected(p);
-  await unsaved(p).fill("half a sentence"); await unsaved(p).evaluate((e) => e.setSelectionRange(4, 8));
+await check("8.3 8.4 8.7 a new prompt appears by itself; the focus and typed text stay as they are; new usage appears on the Dashboard", async () => {
+  const p = await sign("#/prompts", { viewport: { width: 1600, height: 500 } }), prompts = await numbers(p);
+  await field(p).fill("e"); await p.waitForURL(/q=e/); await field(p).evaluate((e) => e.setSelectionRange(0, 1)); await p.locator("main").evaluate((e) => e.scrollTo(0, 120)); await wait(1000);
   const look = () => p.evaluate(() => [document.querySelector("main").scrollTop, document.activeElement.value, document.activeElement.selectionStart, document.activeElement.selectionEnd]), before = await look();
-  await server("add-prompt"); await becomes(p, "Library prompts", prompts + 1);
+  await server("add-prompt"); await becomes(p, prompts + 1);
   const d = await sign("#/dashboard"), sessions = await total(d); await wait(1000); await server("add-usage"); await grows(d, sessions + 1);
   return same([before[0] > 0, await look()], [true, before]);
 });
@@ -66,12 +68,12 @@ await check("8.5 8.6 a tick loads only the live part and asks if you are signed 
   return same([n === 2 || n === 3, t["auth/state"] === n, t.live === n, Object.keys(t).sort(), await p.evaluate(() => window.__drawn)], [true, true, true, ["auth/state", "live", "sessions"], 0]);
 });
 await check("8.8 a page that shows no numbers asks for none: Trash and Linkshell ask only if you are signed in (the Dashboard: dashboard.mjs)", async () => {
-  const p = await sign("#/linkshell"), out = []; await press(p, "Hide the numbers");
+  const p = await sign("#/linkshell"), out = [];
   for (const to of ["#/linkshell", "#/trash"]) { if (hash(p) !== to) await go(p, to); await wait(300); const seen = watch(p); await server("add-usage"); await wait(11000);   /* a tick is left out when an update falls on it: up to 10 seconds apart */ out.push(Object.keys(tally(seen))); }
   return same(out, [["auth/state"], ["auth/state"]]);
 });
 await check("a page opened later shows fresh numbers", async () => {
-  const p = await sign("#/linkshell"), prompts = await numbers(p); await go(p, "#/trash"); await server("add-prompt"); await wait(4000); await go(p, "#/linkshell"); await becomes(p, "Library prompts", prompts + 1, 2000);
+  const p = await sign("#/prompts"), prompts = await numbers(p); await go(p, "#/trash"); await server("add-prompt"); await wait(4000); await go(p, "#/prompts"); await becomes(p, prompts + 1, 2000);
 });
 await check("8.9 changes close together: never two of the same request at once, and the last change is shown", async () => {
   const p = await sign("#/dashboard"), sessions = await total(p); await wait(3000);
@@ -101,15 +103,15 @@ await check("it goes on while the browser says there is no internet (faked)", as
 // The app's own server keeps the dead connection open, so it takes up to 12 seconds to notice
 for (const [name, base, away] of [["the app's own server in between", APP, "28"], ["a proxy that answers 502", PROXY, "15"]]) {
   await check(`8.13 to 8.17 8.20 server away and back, with ${name}`, () => noisy(async () => {
-    const p = await sign("#/linkshell", {}, base), prompts = await numbers(p); await connected(p); await unsaved(p).fill("words to keep");
+    const p = await sign("#/linkshell", {}, base), library = await p.context().newPage(); await library.goto(base + "#/prompts"); const prompts = await numbers(library); await connected(p); await unsaved(p).fill("words to keep");
     const errors = [], at = []; p.on("request", (r) => { if (r.url().includes("/api/")) at.push([Date.now(), r.url().split("/api/")[1]]); });
     const back = server("restart", "--away", away); await connected(p, false); const from = Date.now();
     await server("add-prompt"); await wait(12000);
     const tries = at.filter(([t]) => t > from + 200), gaps = tries.slice(1).map(([t], i) => t - tries[i][0]);
-    errors.push(tries.length >= 3 && tries.length <= 5, Math.min(...gaps) >= 2900, [...new Set(tries.map((x) => x[1]))], await num(p, "Library prompts"), await p.locator("[data-slot=toast-popup]").count(), await p.getByRole("alert").count());
-    await back; await connected(p); await becomes(p, "Library prompts", prompts + 1, 3000);
-    await server("add-prompt"); await becomes(p, "Library prompts", prompts + 2);   // and the updates go on
-    return same([...errors, await unsaved(p).inputValue(), new URL(p.url()).pathname], [true, true, ["auth/state"], String(prompts), 0, 0, "words to keep", "/"]);
+    errors.push(tries.length >= 3 && tries.length <= 5, Math.min(...gaps) >= 2900, [...new Set(tries.map((x) => x[1]))], await numbers(library), await p.locator("[data-slot=toast-popup]").count(), await p.getByRole("alert").count());
+    await back; await connected(p); await becomes(library, prompts + 1, 3000);
+    await server("add-prompt"); await becomes(library, prompts + 2);   // and the updates go on
+    return same([...errors, await unsaved(p).inputValue(), new URL(p.url()).pathname], [true, true, ["auth/state"], prompts, 0, 0, "words to keep", "/"]);
   }));
 }
 
@@ -145,7 +147,7 @@ const gone = (p) => p.locator("[data-slot=toast-popup]").first().waitFor({ state
 const says = (p) => box(p).locator("[data-slot=toast-title]").allInnerTexts();
 const still = (p) => p.waitForFunction(() => document.getAnimations().every((a) => a.playState !== "running"));
 const shown = async (p, name) => { await press(p, name); await box(p).waitFor(); await still(p); };
-const undo = (p) => box(p).getByRole("button", { name: "Undo" });
+const action = (p) => box(p).getByRole("button", { name: "Open in Studio" });
 const on = (to = "#/linkshell", options) => sign("?static" + to, options);
 const FAR = [1300, 300];
 
@@ -153,7 +155,7 @@ await check("8.23 U5 at the bottom centre, 360px wide, 12px corner, 14px text, a
   const out = [];
   for (const colorScheme of ["light", "dark"]) {
     const p = await on("#/linkshell", { colorScheme });
-    for (const name of ["Worked", "Failed", "With Undo"]) {
+    for (const name of ["Worked", "Failed", "With a page to open"]) {
       await shown(p, name); const b = await box(p).boundingBox();
       out.push([Math.round(b.x + b.width / 2), b.width, 900 - b.y - b.height, ...await box(p).evaluate((e) => { const s = getComputedStyle(e), t = e.querySelector("[data-slot=toast-title]"), a = e.querySelector("[data-slot=toast-action]"); return [s.borderRadius, s.backgroundColor.match(/[\d.]+/g).map((x) => Math.round(x * 255)).join(" "), getComputedStyle(t).fontSize, getComputedStyle(e.querySelector("svg")).color, e.querySelector("svg").getAttribute("class").match(/lucide-([a-z-]+)/)[1], a?.getBoundingClientRect().height ?? 0]; })]);
     }
@@ -162,7 +164,7 @@ await check("8.23 U5 at the bottom centre, 360px wide, 12px corner, 14px text, a
   return same(out, [row(day, "rgb(31, 122, 77)", "circle-check"), row(day, "rgb(191, 46, 33)", "circle-exclamation-point"), row(day, "rgb(31, 122, 77)", "circle-check", 26), row(night, "rgb(108, 201, 149)", "circle-check"), row(night, "rgb(240, 120, 108)", "circle-exclamation-point"), row(night, "rgb(108, 201, 149)", "circle-check", 26)]);
 });
 await check("8.23 one at a time: a new one takes the place of the old one, which does not come back", async () => {
-  const p = await on(); await press(p, "Worked"); await press(p, "With Undo"); await press(p, "Failed"); await still(p); await wait(700);
+  const p = await on(); await press(p, "Worked"); await press(p, "With a page to open"); await press(p, "Failed"); await still(p); await wait(700);
   const out = [await says(p), await p.locator("[data-slot=toast-popup]").count()]; await gone(p);
   return same([...out, await p.locator("[data-slot=toast-popup]").count()], [["Couldn't save. Check that FlowlyStack is running."], 1, 0]);
 });
@@ -170,8 +172,8 @@ await check("8.24 U6 it goes after 7 seconds; the time stands still while the mo
   const p = await on(), out = [], between = (t, a, b) => t > a && t < b || t; await p.mouse.move(...FAR);
   let from = Date.now(); await press(p, "Worked"); await gone(p); out.push(between(Date.now() - from, 6900, 8300));
   for (const how of ["mouse", "focus"]) {
-    await press(p, "With Undo"); from = Date.now(); await box(p).waitFor(); await wait(1500);
-    if (how === "mouse") await box(p).hover(); else await undo(p).focus().then(() => p.keyboard.press("F6"));
+    await press(p, "With a page to open"); from = Date.now(); await box(p).waitFor(); await wait(1500);
+    if (how === "mouse") await box(p).hover(); else await action(p).focus().then(() => p.keyboard.press("F6"));
     await wait(8000); out.push(await box(p).count());
     if (how === "mouse") await p.mouse.move(...FAR); else await p.evaluate(() => document.activeElement.blur());
     await gone(p); out.push(between(Date.now() - from, 13500, 17000));
@@ -179,23 +181,16 @@ await check("8.24 U6 it goes after 7 seconds; the time stands still while the mo
   return same(out, [true, 1, true, 1, true]);
 });
 await check("U6 F6 jumps to it and Tab reaches its button; swiping down on touch takes it away", async () => {
-  const p = await on(), out = []; await unsaved(p).focus(); await p.evaluate(() => [...document.querySelectorAll("button")].find((b) => b.textContent === "With Undo").click()); await box(p).waitFor();
+  const p = await on(), out = []; await unsaved(p).focus(); await p.evaluate(() => [...document.querySelectorAll("button")].find((b) => b.textContent === "With a page to open").click()); await box(p).waitFor();
   await p.keyboard.press("F6"); await p.keyboard.press("Tab"); await p.keyboard.press("Tab"); out.push(await p.evaluate(() => document.activeElement.textContent));
-  await p.keyboard.press("Enter"); await box(p).getByText("Undo has run").waitFor(); out.push(await unsaved(p).evaluate((e) => e === document.activeElement));
+  await p.keyboard.press("Enter"); await p.waitForFunction(() => location.hash === "#/studio/ps-1"); out.push(hash(p));
   const t = await on("#/linkshell", { hasTouch: true, isMobile: true, viewport: { width: 400, height: 850 } }); await t.getByRole("button", { name: "Worked" }).tap(); await box(t).waitFor(); await still(t);
   const b = await box(t).boundingBox(), cdp = await t.context().newCDPSession(t), touch = (type, y) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x: b.x + 150, y }] });
   const from = Date.now(); await touch("touchStart", b.y + 10); for (let i = 1; i <= 8; i++) await touch("touchMove", b.y + 10 + 8 * i); await touch("touchEnd"); await gone(t); out.push(Date.now() - from < 3000);
-  return same(out, ["Undo", true, true]);
+  return same(out, ["Open in Studio", "#/studio/ps-1", true]);
 });
-await check("8.25 the button closes it and runs once: mouse, keyboard, double click", async () => {
-  const p = await on(), out = [], n = async () => { const m = box(p).getByText("Undo has run"); await m.waitFor(); await still(p); return +(await m.innerText()).match(/(\d+) times/)[1]; };
-  await shown(p, "With Undo"); await undo(p).click(); out.push(await n());
-  await shown(p, "With Undo"); await undo(p).focus(); await p.keyboard.press("Enter"); out.push(await n());
-  await shown(p, "With Undo"); await undo(p).dblclick(); out.push(await n()); await wait(600); out.push(await n(), (await says(p)).length);
-  return same(out, [1, 2, 3, 3, 1]);
-});
-await check("8.26 8.27 it stays on another page, where Undo still works; a reload removes it", async () => {
-  const p = await on(); await shown(p, "With Undo"); await go(p, "#/trash"); await p.getByRole("heading", { level: 1, name: "Trash" }).waitFor(); await undo(p).click(); await box(p).getByText("Undo has run 1 times").waitFor();
+await check("8.26 8.27 it stays on another page; a reload removes it (its button after a change of page: library.mjs)", async () => {
+  const p = await on(); await shown(p, "With a page to open"); await go(p, "#/trash"); await p.getByRole("heading", { level: 1, name: "Trash" }).waitFor(); await action(p).waitFor();
   await p.reload(); await p.getByRole("heading", { level: 1, name: "Trash" }).waitFor(); return same(await p.locator("[data-slot=toast-popup]").count(), 0);
 });
 await check("8.28 an action that opens a page asks about unsaved text first", async () => {
@@ -204,7 +199,7 @@ await check("8.28 an action that opens a page asks about unsaved text first", as
   return same(out, ["#/linkshell", "words to keep", "#/studio/ps-1"]);
 });
 await check("8.29 text is shown as text", async () => {
-  const p = await on(); await shown(p, "With Undo"); return same([await says(p), await box(p).locator("b").count()], [["Moved “A boat with a <b>bold</b> sail” to Trash"], 0]);
+  const p = await on(); await shown(p, "With a page to open"); return same([await says(p), await box(p).locator("b").count()], [["“A boat with a <b>bold</b> sail” created"], 0]);
 });
 await check("8.30 a long one wraps and fits, also at 400 and 340 wide and in a short window", async () => {
   const out = [];
@@ -219,13 +214,13 @@ await check("8.31 for screen readers: a named group in a region that is read alo
   return same([await p.getByRole("region", { name: "Notifications" }).getAttribute("aria-live"), await p.getByRole("group", { name: "Saved" }).count(), await p.locator("[role=dialog],[role=alertdialog]").count(), await unsaved(p).evaluate((e) => e === document.activeElement)], ["polite", 1, 0, true]);
 });
 await check("8.32 the shortcuts, ⌘K, Esc and the hover sidebar work as usual while one is shown", async () => {
-  const p = await on("#/linkshell/ls-1"), out = [], state = () => p.locator("aside").getAttribute("data-state"), palette = p.getByRole("dialog", { name: "Command palette" }), again = async () => { await shown(p, "With Undo"); };
-  await again(); await p.keyboard.press("Meta+Shift+s"); out.push(await p.evaluate(() => document.activeElement.getAttribute("aria-label"))); await p.keyboard.press("Escape"); out.push(await p.evaluate(() => document.activeElement === document.body), await box(p).count());
+  const p = await on("#/linkshell/ls-1"), out = [], state = () => p.locator("aside").getAttribute("data-state"), palette = p.getByRole("dialog", { name: "Command palette" }), again = async () => { await shown(p, "With a page to open"); };
+  await again(); await unsaved(p).focus(); await p.keyboard.press("Escape"); out.push(await p.evaluate(() => document.activeElement === document.body), await box(p).count());
   await p.keyboard.press("Meta+Alt+n"); out.push((await p.locator("section[aria-label=Shortcuts] [role=status]").innerText()).includes("New prompt pressed 1 times"));
   await p.keyboard.press("Meta+k"); await palette.waitFor(); await p.keyboard.press("Escape"); await palette.waitFor({ state: "detached" }); out.push(await box(p).count());
   await again(); await p.mouse.move(28, 300); await p.waitForFunction(() => document.querySelector("aside").dataset.state === "peek"); await p.mouse.move(...FAR); await wait(600); out.push(await state(), await box(p).count());
   await p.keyboard.press("Meta+Shift+b"); await p.waitForFunction(() => location.hash === "#/linkshell"); out.push(await box(p).count());
-  return same(out, ["Test search", true, 1, true, 1, "strip", 1, 1]);
+  return same(out, [true, 1, true, 1, "strip", 1, 1]);
 });
 await check("U7 it lies in front of ⌘K and of a question, and a click on it closes neither", async () => {
   const p = await on(), out = [], top = () => box(p).evaluate((e) => { const r = e.getBoundingClientRect(), at = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return e.contains(at); });
@@ -244,7 +239,7 @@ await check("8.33 with reduced motion it does not slide", async () => {
 
 if (process.env.SHOTS) for (const [width, height] of [[1600, 900], [1180, 560], [400, 850]]) for (const colorScheme of ["light", "dark"]) {
   const p = await on("#/linkshell", { viewport: { width, height }, colorScheme });
-  for (const name of ["Worked", "Failed", "With Undo", "With a page to open", "A long one"]) { await shown(p, name); await wait(600); await p.screenshot({ path: `${process.env.SHOTS}/toast-${width}-${colorScheme}-${name.replaceAll(" ", "-")}.png` }); }
+  for (const name of ["Worked", "Failed", "With a page to open", "A long one"]) { await shown(p, name); await wait(600); await p.screenshot({ path: `${process.env.SHOTS}/toast-${width}-${colorScheme}-${name.replaceAll(" ", "-")}.png` }); }
   await press(p, "In 3 seconds"); await p.keyboard.press("Meta+k"); await box(p).getByText("3 seconds later").waitFor(); await wait(600); await p.screenshot({ path: `${process.env.SHOTS}/toast-${width}-${colorScheme}-palette.png` });
 }
 proxy.closeAllConnections(); proxy.close();

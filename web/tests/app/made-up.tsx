@@ -1,13 +1,11 @@
-// Only in the test build: made-up deeper pages, a filter, an unsaved text, a search field, live numbers and buttons, for
+// Only in the test build: made-up deeper pages, a filter, an unsaved text, the connection to the server and buttons, for
 // trying addresses, the breadcrumb, the unsaved question, the shortcuts, live updates and toasts, and for tests/address.mjs, palette.mjs and live.mjs.
 // Everything but the made-up pages is on the Linkshell page (#/linkshell and deeper), the page that is rebuilt last.
-import { useQuery } from "@tanstack/react-query";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Kbd } from "@/components/ui/kbd";
 import { Textarea } from "@/components/ui/textarea";
-import { api } from "@/lib/api";
 import { type Crumb, collectionTail, documentTail, projectTail, setTail, useTail } from "@/lib/crumbs";
 import { useHotkeyLabel } from "@/lib/hotkeys";
 import { go, useLeave } from "@/lib/leave";
@@ -89,18 +87,14 @@ export function MadeUpTests() {
   );
 }
 
-/** On the Linkshell page only: what the Search, New prompt and Done keys work on until real pages have these parts. */
+/** On the Linkshell page only: what the New prompt and Done keys work on until real pages have these parts. */
 export function MadeUpShortcuts() {
-  const search = useHotkeyLabel("search"), add = useHotkeyLabel("new"), done = useHotkeyLabel("paneldone"), [pressed, setPressed] = useState({ add: 0, done: 0 });
+  const add = useHotkeyLabel("new"), done = useHotkeyLabel("paneldone"), [pressed, setPressed] = useState({ add: 0, done: 0 });
   return (
     <section className="panel grid max-w-2xl gap-4 p-4" aria-label="Shortcuts">
       <div>
         <h2 className="font-semibold text-[17px] leading-[1.35]">For testing only: shortcuts</h2>
         <p className="hint">Only in the test build. The keys work from anywhere on this page.</p>
-      </div>
-      <div className="flex flex-wrap items-center gap-2">
-        <Input type="search" data-search="" className="max-w-85" aria-label="Test search" title={`Search (${search})`} placeholder="Search" defaultValue="koi pond" />
-        <Kbd>{search}</Kbd>
       </div>
       <div className="flex flex-wrap items-center gap-2">
         <Button variant="outline" data-hotkey="new" onClick={() => setPressed((n) => ({ ...n, add: n.add + 1 }))}>New prompt<Kbd>{add}</Kbd></Button>
@@ -112,32 +106,17 @@ export function MadeUpShortcuts() {
 }
 
 const head = "font-semibold text-[17px] leading-[1.35]";
-/** On the Linkshell page only: a number that changes by itself (usage numbers are the Dashboard's). Hidden, they ask for nothing. */
+/** On the Linkshell page only: whether the live connection is up (no real page says so). */
 export function MadeUpLive() {
-  const connected = useConnected(), [shown, setShown] = useState(true);
+  const connected = useConnected();
   return (
-    <section className="panel grid max-w-2xl gap-4 p-4" aria-label="Live numbers">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className={head}>For testing only: live numbers</h2>
-          <p className="hint" role="status">{connected ? "Connected to the server" : "Not connected. Trying again every 3 seconds"}</p>
-        </div>
-        <Button variant="outline" onClick={() => setShown(!shown)}>{shown ? "Hide the numbers" : "Show the numbers"}</Button>
-      </div>
-      {shown && <Numbers />}
+    <section className="panel grid max-w-2xl gap-1 p-4" aria-label="Live connection">
+      <h2 className={head}>For testing only: live connection</h2>
+      <p className="hint" role="status">{connected ? "Connected to the server" : "Not connected. Trying again every 3 seconds"}</p>
     </section>
   );
 }
-function Numbers() {
-  const library = useQuery({ queryKey: ["library", "list"], queryFn: () => api<{ total: number }>("prompts") }).data;
-  const drawn = useRef(0);
-  drawn.current++;
-  const n = (v?: number) => v?.toLocaleString("en-US") ?? "Loading";
-  const rows = [["Library prompts", n(library?.total)], ["Times drawn", n(drawn.current)]];
-  return <dl className="num grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1">{rows.map(([k, v]) => <div key={k} className="contents"><dt className="hint">{k}</dt><dd>{v}</dd></div>)}</dl>;
-}
 
-let undone = 0;
 /** On the Linkshell page only. */
 export function MadeUpToasts() {
   const b = (name: string, show: () => void) => <Button variant="outline" onClick={show}>{name}</Button>;
@@ -150,8 +129,7 @@ export function MadeUpToasts() {
       <div className="flex flex-wrap gap-2">
         {b("Worked", () => toast({ message: "Saved" }))}
         {b("Failed", () => toast({ message: "Couldn't save. Check that FlowlyStack is running.", kind: "failed" }))}
-        {b("With Undo", () => toast({ message: `Moved “${NAMES["ps-tag"]}” to Trash`, action: "Undo", onAction: () => toast({ message: `Restored. Undo has run ${++undone} times` }) }))}
-        {b("With a page to open", () => toast({ message: "Prompt created", action: "Open in Studio", onAction: () => go("#/studio/ps-1") }))}
+        {b("With a page to open", () => toast({ message: `“${NAMES["ps-tag"]}” created`, action: "Open in Studio", onAction: () => go("#/studio/ps-1") }))}
         {b("A long one", () => toast({ message: `${LONG}. ${LONG}. ${LONG.slice(0, 80)}`, kind: "info", action: "Undo" }))}
         {b("In 3 seconds", () => setTimeout(() => toast({ message: "Couldn't save. This one came 3 seconds later.", kind: "failed" }), 3000))}
       </div>

@@ -5,6 +5,7 @@
     .venv/bin/python scripts/test_server.py --port 8381   another port
     .venv/bin/python scripts/test_server.py --empty       no account and no data: the first visit
     .venv/bin/python scripts/test_server.py --rich        more made-up usage for the Dashboard: three agents, running sessions
+    .venv/bin/python scripts/test_server.py --library     about 70 more Library prompts: tags, projects, notes, stars, edits, three agents
     .venv/bin/python scripts/test_server.py --open-settings   Settings may change the Ollama address, the update check and link previews
 
 While it runs, from a second Terminal window (with the same --port, if you chose one), to see live updates:
@@ -230,6 +231,59 @@ def write_library(env: dict, prompts=LIBRARY) -> None:
     subprocess.run([str(PYTHON), "-c", code], cwd=str(ROOT), env=env, check=True, input=json.dumps(prompts).encode())
 
 
+def big_library() -> list:
+    """--library: 64 more prompts, always the same ones, so the checks can count them. Newest first; every one is older than LIBRARY's."""
+    topics = [("Plan the orchard gate", "garden"), ("Sharpen this abstract", "writing"), ("Trace the slow query", "code"), ("Name the boats", "writing"),
+              ("Review the pull request", "code"), ("Mix a pond colour", "colour"), ("Draft the release note", "writing"), ("Sort the seed list", "garden")]
+    projects = ["orchard", "lighthouse", "paper-boat", "koi & pond? #2", "a-very-long-project-name-that-goes-on-and-on-past-any-row"]
+    out = []
+    for i in range(64):
+        topic, tag = topics[i % 8]
+        o = {"text": "%s, part %d.\n\nKeep it short and say what you are unsure of. Item %d of the made-up library." % (topic, i // 8 + 1, i + 1),
+             "project": projects[i % 5], "agent": "codex" if i % 9 == 4 else "ollama" if i % 11 == 6 else "claude", "tags": [tag], "title": "",
+             "note": "", "starred": i % 13 == 2, "edited": i % 10 == 3}
+        if i % 6 == 1:
+            o["tags"].append("review")
+        if i % 16 == 5:
+            o["tags"] += ["c#", "a&b <b>"]
+        if i % 12 == 7:
+            o["note"] = "Worked well for the boathouse. Next time name the reader first, number %d." % i
+        if i == 0:
+            o.update(text="A <b>bold</b> request.\n\nShow <b>this</b> as text, never as markup.", title="<b>Bold</b> is only text", tags=["colour", "review"])
+        if i == 1:
+            o["title"] = "A title with one-very-long-word-" + "lantern" * 30
+        out.append(o)
+    return out
+
+
+def write_big_library(tmp: Path, env: dict) -> None:
+    """The prompts of --library, through the app's own writer; and a made-up Codex session and Open WebUI message to import."""
+    code = ("import json, sys, time; from backend import promptstore as ps\n"
+            "for i, o in enumerate(json.load(sys.stdin)):\n"
+            "    pid = ps.write_prompt(o['text'], time.time() - 86400 - 40000 * i, 'lib-%03d' % i, '/x/' + o['project'],\n"
+            "                          extra={} if o['agent'] == 'claude' else {'agent': o['agent']})\n"
+            "    ps.update_meta(pid, {k: o[k] for k in ('tags', 'title', 'note', 'starred')})\n"
+            "    if o['edited']: ps.save_text(pid, o['text'] + '\\nOne line each.', 'Made-up edit')")
+    subprocess.run([str(PYTHON), "-c", code], cwd=str(ROOT), env=env, check=True, input=json.dumps(big_library()).encode())
+    at = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
+    codex = tmp / "home" / ".codex" / "sessions" / "2026" / "12" / "01"
+    codex.mkdir(parents=True, exist_ok=True)
+    events = [("session_meta", {"cwd": "/x/orchard", "originator": "codex", "cli_version": "0"}), ("turn_context", {"model": "gpt-5.5"}),
+              ("event_msg", {"type": "user_message", "message": "A made-up Codex prompt waiting to be imported"})]
+    (codex / "rollout-x-00000000-0000-4000-8000-000000000001.jsonl").write_text("".join(json.dumps({"timestamp": at, "type": a, "payload": b}) + "\n" for a, b in events))
+    webui = tmp / "no-webui"   # the folder the environment already names; --rich has made it and its two tables, without the text column
+    webui.mkdir(exist_ok=True)
+    db = sqlite3.connect(webui / "webui.db")
+    db.execute("CREATE TABLE IF NOT EXISTS chat(id TEXT, title TEXT)")
+    db.execute("CREATE TABLE IF NOT EXISTS chat_message(id TEXT, chat_id TEXT, role TEXT, model_id TEXT, usage TEXT, created_at INT, updated_at INT)")
+    db.execute("ALTER TABLE chat_message ADD COLUMN content TEXT")
+    db.execute("INSERT INTO chat VALUES('lib', 'Made-up chat')")
+    db.execute("INSERT INTO chat_message(id, chat_id, role, content, created_at, updated_at) VALUES('lib-u1', 'lib', 'user', ?, ?, ?)",
+               (json.dumps("A made-up Open WebUI prompt waiting to be imported"), int(time.time()), int(time.time())))
+    db.commit()
+    db.close()
+
+
 def call(base: str, path: str, body=None, cookie: str = "", method: str = "POST"):
     """The answer and its cookie. `body` is sent as JSON, or as it is when it is bytes (an upload)."""
     data = body if isinstance(body, bytes) else None if body is None else json.dumps(body).encode()
@@ -333,6 +387,7 @@ def main() -> None:
     ap.add_argument("--port", type=int, default=8380)
     ap.add_argument("--empty", action="store_true", help="no account and no data: the first visit")
     ap.add_argument("--rich", action="store_true", help="other made-up usage, for the Dashboard: three agents, days without work, running sessions")
+    ap.add_argument("--library", action="store_true", help="about 70 more Library prompts, and Codex and Open WebUI ones to import")
     ap.add_argument("--open-settings", action="store_true", help="leave the Ollama address, the update check and link previews to Settings instead of locking them through the environment; the update check and Ollama still point where nothing answers")
     a = ap.parse_args()
     if a.port not in PORTS:
@@ -362,6 +417,8 @@ def main() -> None:
         if not a.empty:
             (write_rich_usage if a.rich else write_usage)(tmp)
             write_library(env)
+            if a.library:
+                write_big_library(tmp, env)
         server = start()
         wait_for(base, server)
         if not a.empty:

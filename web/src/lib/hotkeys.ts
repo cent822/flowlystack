@@ -42,10 +42,20 @@ export function label(combo: string) {
   return isMac ? `⌘${shift ? "⇧" : ""}${alt ? "⌥" : ""}${key}` : `Ctrl+${shift ? "Shift+" : ""}${alt ? "Alt+" : ""}${key}`;
 }
 
-/** A dialog, a question or ⌘K is on screen (not one that is just fading out): the shortcuts wait. */
-export const dialogOpen = () => !!document.querySelector(":is([role=dialog],[role=alertdialog])[data-open]");
-export const menuOpen = () => !!document.querySelector("[role=menu][data-open]");
+/** A dialog, a question or ⌘K is on screen (not one that is just fading out): the shortcuts wait. A popover is not one: it counts as a menu. */
+export const dialogOpen = () => !!document.querySelector(":is([role=dialog],[role=alertdialog])[data-open]:not([data-slot=popover-popup])");
+export const menuOpen = () => !!document.querySelector("[role=menu][data-open],[data-slot=popover-popup][data-open]");
 const visible = <T extends HTMLElement>(selector: string) => [...document.querySelectorAll<T>(selector)].find((el) => el.getClientRects().length && !el.matches(":disabled,[aria-disabled=true]"));
+
+/** The Tags key: on a list it opens and closes the Tags panel (data-tags-menu); on a page that edits one prompt the cursor goes to the end of
+ *  its tags (data-tags). False when the page has neither. */
+export function focusTags() {
+  const field = visible<HTMLInputElement>("input[data-tags]");
+  if (field) { field.focus(); field.setSelectionRange(field.value.length, field.value.length); return true; }
+  const button = visible("[data-tags-menu]");
+  button?.click();
+  return !!button;
+}
 
 const BUTTONS: Hotkey[] = ["note", "new", "paneldone", "lsdone", "lscopy"];   // each presses the visible button that carries its name
 addEventListener("keydown", (e) => {
@@ -53,6 +63,8 @@ addEventListener("keydown", (e) => {
   if (matches(e, "back")) {
     e.preventDefault();   // on a main page too, so the browser's own use of the key (Chrome's bookmarks bar) never fires here
     goHome();
+  } else if (matches(e, "tags")) {
+    if (focusTags()) e.preventDefault();
   } else if (matches(e, "search")) {
     const field = visible<HTMLInputElement>("input[data-search]");
     if (!field) return;

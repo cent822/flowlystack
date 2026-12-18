@@ -265,8 +265,8 @@ await check("1.21 after Save the new keys work at once, without a reload, also o
   const p = await open("#/settings/keyboard"), out = [];
   try {
     await keyButton(p, "Search").click(); await p.keyboard.press("Meta+Shift+y"); await save(p).click(); await toast(p).getByText("Settings saved.").waitFor();
-    await p.evaluate(() => { location.hash = "#/linkshell"; }); const field = p.getByRole("searchbox", { name: "Test search" }); await field.waitFor();
-    await p.waitForFunction(() => document.querySelector("section[aria-label=Shortcuts] kbd")?.textContent === "⌘⇧Y");
+    await p.evaluate(() => { location.hash = "#/prompts"; }); const field = p.getByRole("searchbox", { name: "Search prompts" }); await field.waitFor();
+    await p.waitForFunction(() => document.querySelector("section[aria-label=Filters] kbd")?.textContent === "⌘⇧Y");
     await p.keyboard.press("Meta+Shift+y"); out.push(await field.evaluate((e) => e === document.activeElement), await field.getAttribute("title"));
   } finally { await resetKeys(p); }
   return same(out, [true, "Search (⌘⇧Y)"]);
