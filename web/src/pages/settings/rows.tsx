@@ -15,6 +15,7 @@ import { cn } from "@/lib/utils";
 import { AccountRow } from "./account";
 import { CheckRow, type Runtime, RuntimesRow } from "./connections";
 import { AreaField, Info, LineField } from "./inputs";
+import { McpActivity, McpAddress, McpConnect, McpNew, McpScope, McpSwitch, McpTokens } from "./mcp";
 import { EmbedRow, ModelRow } from "./models";
 import type { Row, Section } from "./sections";
 
@@ -36,16 +37,18 @@ type Props = { section: Section; data: Data; edits: Edits; edit: (path: string, 
 export function Rows({ section, data, edits, edit, errors, refuse, asking }: Props) {
   const value = (path: string) => (path in edits ? edits[path] : at(data.sections, path));
   const rec = useRecorder(section, data, value, edit);
-  const rows = section.rows!;
+  const rows = section.rows, Around = section.id === "mcp" ? McpScope : Fragment;   // the token that was just made is forgotten with it
   return (
-    <div className="px-6 pb-2 max-sm:px-4">
-      {rows.map((r, i) => (
-        <Fragment key={"path" in r ? r.path : r.id}>
-          {r.kind === "hotkey" && r.group !== (rows[i - 1] as { group?: string } | undefined)?.group && <h3 className="border-b pt-6 pb-2 font-semibold text-base">{r.group}</h3>}
-          <RowView row={r} data={data} value={value} edit={edit} errors={errors} refuse={refuse} asking={asking} rec={rec} />
-        </Fragment>
-      ))}
-    </div>
+    <Around>
+      <div className="px-6 pb-2 max-sm:px-4">
+        {rows.map((r, i) => (
+          <Fragment key={"path" in r ? r.path : r.id}>
+            {r.kind === "hotkey" && r.group !== (rows[i - 1] as { group?: string } | undefined)?.group && <h3 className="border-b pt-6 pb-2 font-semibold text-base">{r.group}</h3>}
+            <RowView row={r} data={data} value={value} edit={edit} errors={errors} refuse={refuse} asking={asking} rec={rec} />
+          </Fragment>
+        ))}
+      </div>
+    </Around>
   );
 }
 
@@ -68,6 +71,13 @@ function RowView({ row: r, data, value, edit, errors, refuse, asking, rec }: Omi
   else if (r.kind === "runtimes") [control, below] = RuntimesRow({ data, asking });
   else if (r.kind === "model") control = <ModelRow id={id} describedBy={described} provider={String(value(r.paths[0]) ?? "")} model={String(value(r.paths[1]) ?? "")} pick={(provider, model) => { edit(r.paths[0], provider); edit(r.paths[1], model); }} />;
   else if (r.kind === "embed") control = <EmbedRow id={id} describedBy={described} model={String(value(r.path) ?? "")} pick={(m) => edit(r.path, m)} />;
+  else if (r.kind === "mcp") {
+    if (r.id === "switch" || r.id === "hidden") control = <McpSwitch kind={r.id} data={data} labelledBy={`${id}-name`} describedBy={described} />;
+    else if (r.id === "endpoint") below = <McpAddress />;
+    else if (r.id === "tokens") { control = <McpNew />; below = <McpTokens />; }
+    else if (r.id === "connect") below = <McpConnect data={data} />;
+    else below = <McpActivity />;
+  }
   return (
     <div data-row={"path" in r ? r.path : r.id} className={cn("grid items-center gap-x-8 gap-y-3 border-b py-4 last:border-b-0", control && "@2xl:grid-cols-[minmax(0,1fr)_auto]")}>
       <div className="grid min-w-0 gap-1">
@@ -150,7 +160,7 @@ function useRecorder(section: Section, data: Data, value: (path: string) => unkn
     if (!combo) return `Press ${isMac ? "Cmd" : "Ctrl"} (and optionally Shift or Option/Alt) together with a letter, digit or Enter.`;
     const { data, value } = now.current;
     if (data.readonly["hotkeys.reserved"].includes(combo)) return "The browser or text editing already uses that. Try another.";
-    const other = section.rows!.find((r) => r.kind === "hotkey" && r.path !== path && value(r.path) === combo && !mayShare(name(r.path), name(path)));
+    const other = section.rows.find((r) => r.kind === "hotkey" && r.path !== path && value(r.path) === combo && !mayShare(name(r.path), name(path)));
     return other && "path" in other ? `Already used by ${data.readonly["hotkeys.labels"][name(other.path)] ?? other.label}.` : "";
   };
 

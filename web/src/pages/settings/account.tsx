@@ -21,13 +21,13 @@ const OFF = <p key="u" className="hint">Login is turned off on this server (FLOW
 const OFF_PROFILE = <p key="u" className="hint">Login is turned off on this server (FLOWLYSTACK_AUTH=off), so there is no owner profile.</p>;
 
 /** The server's own reason. A 401 may mean that the session has ended while the dialog was open: then the browser goes to the login page. */
-async function why(e: unknown) {
+export async function why(e: unknown) {
   if (!(e instanceof ApiError)) return "Couldn't reach FlowlyStack. Check that it is running.";
   if (e.status === 401) await stillSignedIn().catch(() => true);   // a wrong code is a 401 as well: then it is still signed in, and says so
   return e.message;
 }
 /** After a refusal: the field to type again, selected (S6). */
-const pick = (el: HTMLInputElement | null) => { el?.focus(); el?.select(); };
+export const pick = (el: HTMLInputElement | null) => { el?.focus(); el?.select(); };
 /** The button that opened the dialog is gone: the section title takes the focus (S2). */
 const toTitle = () => document.getElementById("set-title")?.focus({ preventScroll: true });   // at once: the title is always there
 

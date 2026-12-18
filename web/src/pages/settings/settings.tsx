@@ -53,7 +53,7 @@ export default function Settings() {
   }, [section.id, client]);
 
   const saved = (path: string) => (data.data ? at(data.data.sections, path) : undefined);
-  const rowOf = (path: string) => section.rows?.find((r) => ("path" in r ? r.path === path : r.kind === "model" && r.paths.includes(path)));
+  const rowOf = (path: string) => section.rows.find((r) => ("path" in r ? r.path === path : r.kind === "model" && r.paths.includes(path)));
   const changed: Edits = {};   // only what belongs to this section: just after a change of section the edits of the last one are still here
   for (const [p, v] of Object.entries(edits)) { const r = rowOf(p), now = r && meaning(r, v); if (r && now !== saved(p)) changed[p] = now; }
   const count = section.save ? Object.keys(changed).length : 0;
@@ -92,13 +92,13 @@ export default function Settings() {
     const wrong = Object.keys(changed).flatMap((p) => { const r = rowOf(p), why = r?.kind === "number" ? wrongNumber(r, edits[p]) : ""; return why ? [[p, why]] : []; });
     if (wrong.length) {   // nothing is saved; the first wrong field on the page gets the focus
       setErrors((e) => ({ ...e, ...Object.fromEntries(wrong) }));
-      const first = section.rows!.find((r) => "path" in r && wrong.some(([p]) => p === r.path)) as { path: string };
+      const first = section.rows.find((r) => "path" in r && wrong.some(([p]) => p === r.path)) as { path: string };
       toField(first.path);
       return;
     }
     const name = section.backend ?? section.id, sent = edits;
     const body = Object.fromEntries(Object.entries(changed).map(([p, v]) => [p, v === "" && rowOf(p)!.kind === "textarea" ? null : v]));   // null: the built-in text
-    for (const r of section.rows!) if (r.kind === "model" && r.paths.some((p) => p in body)) for (const p of r.paths) body[p] ??= saved(p);   // a model is always sent with its connection
+    for (const r of section.rows) if (r.kind === "model" && r.paths.some((p) => p in body)) for (const p of r.paths) body[p] ??= saved(p);   // a model is always sent with its connection
     setSaving(true); setStatus("Saving…");
     try {
       const values = await api<Record<string, unknown>>(`settings/${name}`, { method: "PUT", body: nest(body) });
@@ -149,10 +149,9 @@ export default function Settings() {
         </div>
         <section aria-labelledby="set-title" className="panel @container min-w-0">
           <h2 id="set-title" ref={title} tabIndex={-1} className="justify-self-start px-6 pt-5 pb-1 font-semibold text-[20px] leading-[1.3] outline-offset-2 max-sm:px-4">{section.label}</h2>
-          {!section.rows ? <p className="px-6 pt-1 pb-6 font-[450] text-(--soft) max-sm:px-4">This section is not rebuilt yet. Use the released app for it.</p>
-            : !data.data ? <div className="px-6 pb-6 max-sm:px-4">{failed.current ? <Failed retry={again}>Could not load the settings.</Failed> : <Loading />}</div>
+          {!data.data ? <div className="px-6 pb-6 max-sm:px-4">{failed.current ? <Failed retry={again}>Could not load the settings.</Failed> : <Loading />}</div>
             : <Rows section={section} data={data.data} edits={edits} edit={edit} errors={errors} refuse={refuse} asking={{ who, shown, ask }} />}
-          {section.save && section.rows && data.data && (
+          {section.save && data.data && (
             <div className="sticky bottom-0 flex flex-wrap items-center justify-end gap-x-3 gap-y-1 rounded-b-xl border-t bg-(--card) px-6 py-3 max-sm:px-4">
               <span role="status" className={cn("hint num", status.startsWith("Could not") && "text-(--bad)")}>{status || (count ? `${count} unsaved change${count === 1 ? "" : "s"}` : "")}</span>
               <Button disabled={!count} loading={saving} onClick={save}>Save</Button>

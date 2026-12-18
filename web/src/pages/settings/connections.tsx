@@ -1,9 +1,7 @@
 // The Connections section: the check of the Ollama address, and the other runtimes. A connection is added, edited and removed at once, not
 // through the page's Save. Its key is typed in the dialog, sent once, and never comes back: the server only says whether one is set.
 import { useQueryClient } from "@tanstack/react-query";
-import { TriangleAlertIcon } from "lucide-react";
 import { type ReactNode, useId, useRef, useState } from "react";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -13,6 +11,8 @@ import { cn } from "@/lib/utils";
 import { useConfirm } from "@/shared/confirm";
 import { PasswordField, TextField } from "@/shared/fields";
 import { FormDialog } from "@/shared/form-dialog";
+import { CodeLine, ItemCard, ItemCards } from "@/shared/item-card";
+import { Warning } from "@/shared/warning";
 import { type Provider, useProviders } from "./models";
 import type { Asking, Data } from "./rows";
 
@@ -44,7 +44,7 @@ const PRESETS = [
 ];
 const preset = (kind: string) => PRESETS.find((x) => x.kind === kind) ?? PRESETS[PRESETS.length - 1];
 /** On this computer? An address that can't be read counts as such: there is nothing to warn about yet. */
-function isLoopback(url: string) {
+export function isLoopback(url: string) {
   try { const h = new URL(url).hostname; return h === "localhost" || h === "127.0.0.1" || h === "[::1]" || h.endsWith(".localhost"); } catch { return true; }
 }
 const SETTINGS = ["settings"];
@@ -92,28 +92,26 @@ export function RuntimesRow({ data, asking }: { data: Data; asking: Asking }): [
       {dialog}
     </div>,
     data.runtimes.length ? (
-      <ul key="b" aria-label="Other runtimes" className="grid gap-3">
+      <ItemCards key="b" aria-label="Other runtimes">
         {data.runtimes.map((r) => {
           const p = list?.find((x) => x.id === r.id), remote = p ? p.kind === "remote" : !isLoopback(r.url), [text, ok] = status(r), name = `rt-${r.id}`;
           return (
-            <li key={r.id} data-rt={r.id} className="grid gap-2 rounded-xl border p-4">
-              <div className="flex flex-wrap items-center gap-2">
-                <strong id={name} className="font-medium text-[15px] [overflow-wrap:anywhere]">{r.name}</strong>
-                <Badge data-tone="plain">{r.kind === "custom" ? "Own endpoint" : preset(r.kind).label}</Badge>
-                <Badge data-tone="plain">{remote ? "Remote" : "Local"}</Badge>
-                {r.key.set && <Badge data-tone="plain">Key set</Badge>}
-              </div>
-              <code className="justify-self-start rounded-md bg-(--sunken) px-2 py-0.5 font-mono text-sm [overflow-wrap:anywhere]">{r.url}</code>
+            <ItemCard
+              key={r.id} data-rt={r.id} nameId={name} name={r.name} chips={[r.kind === "custom" ? "Own endpoint" : preset(r.kind).label, remote ? "Remote" : "Local", ...(r.key.set ? ["Key set"] : [])]}
+              buttons={
+                <>
+                  <Button variant="outline" size="sm" aria-describedby={name} onClick={() => asking.ask(r.id)}>Check</Button>
+                  <Button variant="outline" size="sm" aria-describedby={name} onClick={() => start(r)}>Edit</Button>
+                  <Button variant="destructive-outline" size="sm" aria-describedby={name} onClick={() => remove(r)}>Remove</Button>
+                </>
+              }
+            >
+              <CodeLine>{r.url}</CodeLine>
               <p role="status" className={cn("hint num min-h-5.25 [overflow-wrap:anywhere]", tone(ok))}>{text}</p>
-              <div className="flex flex-wrap gap-2">
-                <Button variant="outline" size="sm" aria-describedby={name} onClick={() => asking.ask(r.id)}>Check</Button>
-                <Button variant="outline" size="sm" aria-describedby={name} onClick={() => start(r)}>Edit</Button>
-                <Button variant="destructive-outline" size="sm" aria-describedby={name} onClick={() => remove(r)}>Remove</Button>
-              </div>
-            </li>
+            </ItemCard>
           );
         })}
-      </ul>
+      </ItemCards>
     ) : null,
   ];
 }
@@ -164,7 +162,7 @@ function RuntimeDialog({ open, edit, close, saved }: { open: boolean; edit?: Run
         placeholder={hasKey ? "A key is set. Type a new one to replace it." : "Leave empty if the server needs none"}
       />
       {hasKey && <label className="flex items-center gap-2 justify-self-start font-medium text-sm"><Checkbox checked={noKey} onCheckedChange={setNoKey} />Remove the saved key</label>}
-      {openly && <p role="status" className="flex items-start gap-2 rounded-lg bg-(--warn-bg) px-3.5 py-2.5 font-medium text-(--warn) text-sm"><TriangleAlertIcon aria-hidden="true" className="mt-0.5 size-4 shrink-0" />This address is not on this computer and starts with http://, so the key would travel unencrypted. Use https:// if the server offers it.</p>}
+      {openly && <Warning>This address is not on this computer and starts with http://, so the key would travel unencrypted. Use https:// if the server offers it.</Warning>}
     </FormDialog>
   );
 }

@@ -1,12 +1,13 @@
-// What Settings holds: ten sections in three groups, with today's names, icons and words (../frontend/js/settings.js). A section that is
-// not rebuilt yet has no rows here; the page says so.
+// What Settings holds: ten sections in three groups, with today's names, icons and words (../frontend/js/settings.js).
 import type { Hotkey } from "@/lib/hotkeys";
 import type { AccountKind } from "./account";
+import type { McpKind } from "./mcp";
 
 export type Row =
   | { kind: "theme" | "samples" | "version"; id: string; label: string; desc: string }
   | { kind: "note"; id: string; label: string; desc: string }
   | { kind: "account"; id: AccountKind; label: string; desc: string }
+  | { kind: "mcp"; id: McpKind; label: string; desc: string }
   | { kind: "bool"; path: string; label: string; desc: string }
   | { kind: "text"; path: string; label: string; desc: string; placeholder?: string }
   | NumberRow
@@ -19,8 +20,8 @@ export type Row =
 /** `min`, `max` and `whole` are the server's own limits (../backend/settings.py); `step` is only for the arrows. `tip`: a longer explanation behind an "i". */
 export type NumberRow = { kind: "number"; path: string; min: number; max: number; step: number; whole?: boolean; label: string; desc: string; tip?: string };
 
-/** `save`: the section has a Save bar; `backend`: the settings section it saves to, when that is not its id; `rows`: undefined while not rebuilt. */
-export type Section = { group: string; id: string; label: string; icon: string; save?: boolean; backend?: string; rows?: Row[] };
+/** `save`: the section has a Save bar; `backend`: the settings section it saves to, when that is not its id. */
+export type Section = { group: string; id: string; label: string; icon: string; save?: boolean; backend?: string; rows: Row[] };
 
 const hotkey = (name: Hotkey, group: string, label: string, desc: string): Row => ({ kind: "hotkey", path: `hotkeys.${name}`, group, label, desc });
 
@@ -74,7 +75,14 @@ export const SECTIONS: Section[] = [
     { kind: "check", id: "check", label: "Ollama connection", desc: "Checks the Ollama address that is saved (save a change first)." },
     { kind: "runtimes", id: "runtimes", label: "Other runtimes", desc: "LM Studio, llama.cpp, vLLM, Jan, LocalAI, or any server that speaks the OpenAI API (a service you host, Hugging Face, OpenAI and others, using your own address and key). Each connection is added and saved here at once, and its models then appear in the Assistant and the Collections chat. Opening those pages asks each connection for its model list (with its key, never your text); text is sent only when you press Send." },
   ] },
-  { group: "Services", id: "mcp", label: "MCP", icon: `<path d="M9 3v5M15 3v5M7 8h10v4a5 5 0 0 1-10 0zM12 17v4"/>` },
+  { group: "Services", id: "mcp", label: "MCP", icon: `<path d="M9 3v5M15 3v5M7 8h10v4a5 5 0 0 1-10 0zM12 17v4"/>`, rows: [
+    { kind: "mcp", id: "switch", label: "Let agents use FlowlyStack", desc: "MCP lets an AI agent (Claude Code, Claude Desktop, Cursor and others) that holds one of your tokens search and read your prompts, collections, Linkshell plans and Gallery. Off until you switch it on. FlowlyStack sends nothing anywhere: the agent's own model reads what its tools return, so only connect agents you trust with that." },
+    { kind: "mcp", id: "hidden", label: "Share hidden Lattice runs", desc: "On the Lattice page you can hide a run of entities an agent added. Off (the default), agents cannot see hidden runs, as if they were not there. Switch it on to let agents read them too. Undone runs are never shown." },
+    { kind: "mcp", id: "endpoint", label: "Address", desc: "Where an agent connects. It follows the address this page was opened on." },
+    { kind: "mcp", id: "tokens", label: "Tokens", desc: "An agent needs a token to connect. Press New token and copy it: it is shown only once. A new token can only read; Allow writing lets that agent save new prompts and Linkshell projects. Lost it? Regen gives that agent a fresh token (the old one stops working). Revoke cuts an agent off." },
+    { kind: "mcp", id: "connect", label: "Connect a client", desc: "Pick your app and copy its setup. The text has this computer's address already; it has your token only right after you make or regenerate one." },
+    { kind: "mcp", id: "activity", label: "Recent agent activity", desc: "What agents saved through a write token, newest first. Undo moves a new prompt or project to the Trash, or puts a prompt's previous text back as its current version. For entities and links an agent added to Lattice, Undo hides the whole run everywhere without deleting it (restore it on the Lattice page). Agents can never delete anything. You can clear this list." },
+  ] },
   { group: "Studio", id: "knowledge", label: "Knowledge", save: true, icon: `<path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H11v15H5.5A1.5 1.5 0 0 0 4 20.5z"/><path d="M20 5.5A1.5 1.5 0 0 0 18.5 4H13v15h5.5a1.5 1.5 0 0 1 1.5 1.5z"/>`, rows: [
     { kind: "embed", path: "knowledge.embedding_model", label: "Embedding model", desc: "The model that turns your documents and prompts into searchable vectors. Until one is chosen, documents wait and search uses keywords only. Changing it later means every document is indexed again." },
     { kind: "bool", path: "knowledge.auto_index", label: "Index automatically", desc: "Index new and changed documents as soon as they arrive. When off, press Index now on the Collections page." },

@@ -13,7 +13,7 @@ const locked = (to = "#/settings", options) => signedIn(to, options, URL_);
 
 const SECTIONS = [["Basics", ["General", "Account", "About", "Updates", "Keyboard"]], ["Services", ["Connections", "MCP"]], ["Studio", ["Knowledge", "Assistant", "Prompt Studio"]]];
 const IDS = { General: "general", Account: "account", About: "about", Updates: "updates", Keyboard: "keyboard", Connections: "connections", MCP: "mcp", Knowledge: "knowledge", Assistant: "assistant", "Prompt Studio": "studio" };
-const BUILT = ["general", "account", "about", "updates", "keyboard", "connections", "knowledge", "assistant", "studio"];
+const BUILT = ["general", "account", "about", "updates", "keyboard", "connections", "mcp", "knowledge", "assistant", "studio"];
 const nav = (p) => p.getByRole("navigation", { name: "Settings sections" });
 const title = (p) => p.locator("#set-title");
 const at = (p, name) => p.waitForFunction((n) => document.querySelector("#set-title")?.textContent === n, name);
@@ -58,9 +58,9 @@ await check("1.1 1.4 ten sections in three groups, in today's order, with icons;
 });
 await check("1.2 every address opens its section; #/settings and an unknown section open General and the address stays; the open one is marked", async () => {
   const p = await open(), out = [];
-  for (const [name, id] of Object.entries(IDS)) { await go(p, `#/settings/${id}`); await at(p, name); out.push([name, await nav(p).locator("[aria-current=page]").innerText(), BUILT.includes(id) ? true : await p.getByText("This section is not rebuilt yet. Use the released app for it.").count()]); }
+  for (const [name, id] of Object.entries(IDS)) { await go(p, `#/settings/${id}`); await at(p, name); out.push([name, await nav(p).locator("[aria-current=page]").innerText(), await rows(p).count() > 0 && await p.getByText(/not rebuilt yet/).count()]); }
   for (const h of ["#/settings", "#/settings/nothing?x=1", "#/settings/"]) { await go(p, h); await at(p, "General"); out.push([hash(p), await nav(p).locator("[aria-current=page]").innerText()]); }
-  return same(out, [...Object.keys(IDS).map((n) => [n, n, BUILT.includes(IDS[n]) || 1]), ["#/settings", "General"], ["#/settings/nothing?x=1", "General"], ["#/settings/", "General"]]);
+  return same(out, [...Object.keys(IDS).map((n) => [n, n, 0]), ["#/settings", "General"], ["#/settings/nothing?x=1", "General"], ["#/settings/", "General"]]);
 });
 await check("1.3 the breadcrumb ends with the section's name; Settings in it opens General", async () => {
   const p = await open("#/settings/keyboard"), out = [await trail(p)];

@@ -47,6 +47,7 @@ body{margin:0;background:var(--page);color:var(--text);font:400 15px/1.5 var(--f
 .panel{background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:var(--sh-sm)}
 @layer components{.hint{color:var(--soft);font-size:14px;font-weight:500}.small{color:var(--soft);font-size:13px;font-weight:500}}/* in a layer, so a status can have its own colour */
 .num{font-variant-numeric:tabular-nums}
+code,pre{font-variant-ligatures:none}/* "--" and "://" are shown as they are typed */
 :focus-visible{outline-color:var(--focus)}
 @media (prefers-reduced-motion:reduce){*,::before,::after{transition:none!important;animation:none!important}}
 @layer base{*,::before,::after{border-color:var(--line)}}
