@@ -112,7 +112,7 @@ export function MadeUpShortcuts() {
 }
 
 const head = "font-semibold text-[17px] leading-[1.35]";
-/** On the Linkshell page only: numbers that change by themselves. Hidden, they ask for nothing. */
+/** On the Linkshell page only: a number that changes by itself (usage numbers are the Dashboard's). Hidden, they ask for nothing. */
 export function MadeUpLive() {
   const connected = useConnected(), [shown, setShown] = useState(true);
   return (
@@ -129,13 +129,11 @@ export function MadeUpLive() {
   );
 }
 function Numbers() {
-  const usage = useQuery({ queryKey: ["usage", "overview"], queryFn: () => api<{ tokens: { input: number; output: number }; sessions: { total: number } }>("overview") }).data;
-  const latest = useQuery({ queryKey: ["usage", "live", "sessions"], queryFn: () => api<{ title: string }[]>("sessions?limit=60") }).data;
   const library = useQuery({ queryKey: ["library", "list"], queryFn: () => api<{ total: number }>("prompts") }).data;
   const drawn = useRef(0);
   drawn.current++;
   const n = (v?: number) => v?.toLocaleString("en-US") ?? "Loading";
-  const rows = [["Tokens", n(usage && usage.tokens.input + usage.tokens.output)], ["Sessions", n(usage?.sessions.total)], ["Latest session", latest ? latest[0]?.title ?? "None" : "Loading"], ["Library prompts", n(library?.total)], ["Times drawn", n(drawn.current)]];
+  const rows = [["Library prompts", n(library?.total)], ["Times drawn", n(drawn.current)]];
   return <dl className="num grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1">{rows.map(([k, v]) => <div key={k} className="contents"><dt className="hint">{k}</dt><dd>{v}</dd></div>)}</dl>;
 }
 

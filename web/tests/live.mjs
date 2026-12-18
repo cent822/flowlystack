@@ -1,6 +1,7 @@
 // Live updates and toasts. The numbers are the lines of the agreed list for this step. It has its own throwaway server (8382, the app on 5182),
 // because it adds data and restarts it, and a small proxy (5183) that answers 502 while that server is away, as a real one does.
-// All on the test build: the numbers and buttons it uses are in tests/app/made-up.tsx, until real pages have them.
+// On the test build. Usage is watched on the Dashboard; the Library number, the text field and the buttons are in tests/app/made-up.tsx, until real
+// pages have them.
 import { execFile } from "node:child_process";
 import http from "node:http";
 import { promisify } from "node:util";
@@ -21,8 +22,12 @@ const sign = (query, options, base = APP) => signedIn(query, options, base);
 const live = (p) => p.getByRole("region", { name: "Live numbers" });
 const connected = (p, on = true) => live(p).getByText(on ? "Connected to the server" : "Not connected").waitFor({ timeout: 20000 });
 const num = async (p, name) => live(p).locator("dt", { hasText: name }).locator("+ dd").innerText();
-const numbers = async (p) => { await p.waitForFunction(() => { const d = document.querySelector("section[aria-label='Live numbers'] dl"); return d && !d.textContent.includes("Loading"); }); return [+(await num(p, "Tokens")).replaceAll(",", ""), +await num(p, "Sessions"), +await num(p, "Library prompts")]; };
+const numbers = async (p) => { await p.waitForFunction(() => { const d = document.querySelector("section[aria-label='Live numbers'] dl"); return d && !d.textContent.includes("Loading"); }); return +(await num(p, "Library prompts")); };
 const becomes = (p, name, want, timeout = 12000) => p.waitForFunction(([n, w]) => [...document.querySelectorAll("section[aria-label='Live numbers'] dt")].find((e) => e.textContent === n)?.nextElementSibling.textContent.replaceAll(",", "") === String(w), [name, want], { timeout });
+// usage, on the Dashboard: "3 this week · 14 total" under Sessions today
+const tile = (p) => p.locator('[data-tile="Sessions today"]');
+const total = async (p) => { await tile(p).waitFor(); return +(await tile(p).innerText()).match(/(\d+) total/)[1]; };
+const grows = (p, want, timeout = 12000) => tile(p).getByText(new RegExp(`· ${want} total$`)).waitFor({ timeout });
 /** Every call to the API from now on, by its path. */
 const watch = (p) => { const seen = []; p.on("request", (r) => { const u = new URL(r.url()); if (u.pathname.startsWith("/api/")) seen.push(u.pathname.slice(5)); }); return seen; };
 const tally = (seen) => seen.reduce((o, x) => ({ ...o, [x]: (o[x] ?? 0) + 1 }), {});
@@ -41,21 +46,24 @@ await check("8.1 one connection per tab, opened at the start and kept over five 
   return same(seen.filter((x) => x === "stream").length, 1);
 });
 await check("8.2 ?static turns it off", async () => {
-  const p = await sign(), seen = watch(p); await p.goto(APP + "?static#/linkshell"); await numbers(p); await wait(6000);
-  return same([seen.includes("stream"), seen.filter((x) => x === "overview").length], [false, 1]);
+  const p = await sign(), seen = watch(p); await p.goto(APP + "?static#/linkshell"); const prompts = await numbers(p); await wait(1000);
+  const loaded = seen.length; await server("add-prompt"); await wait(6000);
+  return same([seen.includes("stream"), seen.slice(loaded).filter((x) => x !== "auth/state"), await numbers(p)], [false, [], prompts]);
 });
-await check("8.3 8.4 8.7 new usage and a new prompt appear by themselves; the page, the focus and typed text stay as they are", async () => {
-  const p = await sign("#/linkshell"), [tokens, sessions, prompts] = await numbers(p); await connected(p);
+await check("8.3 8.4 8.7 a new prompt appears by itself; the page, the focus and typed text stay as they are; new usage appears on the Dashboard", async () => {
+  const p = await sign("#/linkshell"), prompts = await numbers(p); await connected(p);
   await unsaved(p).fill("half a sentence"); await unsaved(p).evaluate((e) => e.setSelectionRange(4, 8));
   const look = () => p.evaluate(() => [document.querySelector("main").scrollTop, document.activeElement.value, document.activeElement.selectionStart, document.activeElement.selectionEnd]), before = await look();
-  await server("add-usage"); await becomes(p, "Sessions", sessions + 1); await server("add-prompt"); await becomes(p, "Library prompts", prompts + 1);
-  return same([await num(p, "Tokens").then((t) => +t.replaceAll(",", "")), before[0] > 0, await look()], [tokens + 2000, true, before]);
+  await server("add-prompt"); await becomes(p, "Library prompts", prompts + 1);
+  const d = await sign("#/dashboard"), sessions = await total(d); await wait(1000); await server("add-usage"); await grows(d, sessions + 1);
+  return same([before[0] > 0, await look()], [true, before]);
 });
 await check("8.5 8.6 a tick loads only the live part and asks if you are signed in; the same answer draws nothing again", async () => {
-  const p = await sign("#/linkshell"); await numbers(p); await connected(p); await wait(3000);
-  const drawn = await num(p, "Times drawn"), seen = watch(p); await wait(11000);
+  const p = await sign("#/dashboard"); await total(p); await wait(4000);
+  await p.evaluate(() => { window.__drawn = 0; new MutationObserver((l) => { window.__drawn += l.length; }).observe(document.querySelector("main"), { subtree: true, childList: true, characterData: true }); });
+  const seen = watch(p); await wait(11000);
   const t = tally(seen), n = t.sessions;
-  return same([n === 2 || n === 3, t["auth/state"] === n, Object.keys(t).sort(), await num(p, "Times drawn") === drawn], [true, true, ["auth/state", "sessions"], true]);
+  return same([n === 2 || n === 3, t["auth/state"] === n, t.live === n, Object.keys(t).sort(), await p.evaluate(() => window.__drawn)], [true, true, true, ["auth/state", "live", "sessions"], 0]);
 });
 await check("8.8 a page that shows no numbers asks for none: Trash and Linkshell ask only if you are signed in (the Dashboard: dashboard.mjs)", async () => {
   const p = await sign("#/linkshell"), out = []; await press(p, "Hide the numbers");
@@ -63,45 +71,45 @@ await check("8.8 a page that shows no numbers asks for none: Trash and Linkshell
   return same(out, [["auth/state"], ["auth/state"]]);
 });
 await check("a page opened later shows fresh numbers", async () => {
-  const p = await sign("#/linkshell"), [, sessions] = await numbers(p); await go(p, "#/trash"); await server("add-usage"); await wait(4000); await go(p, "#/linkshell"); await becomes(p, "Sessions", sessions + 1, 2000);
+  const p = await sign("#/linkshell"), prompts = await numbers(p); await go(p, "#/trash"); await server("add-prompt"); await wait(4000); await go(p, "#/linkshell"); await becomes(p, "Library prompts", prompts + 1, 2000);
 });
 await check("8.9 changes close together: never two of the same request at once, and the last change is shown", async () => {
-  const p = await sign("#/linkshell"), [, sessions] = await numbers(p); await connected(p); await wait(3000);
+  const p = await sign("#/dashboard"), sessions = await total(p); await wait(3000);
   let now = 0, most = 0, asked = 0;
-  await p.route("**/api/overview", async (r) => { asked++; most = Math.max(most, ++now); try { const answer = await r.fetch(); await wait(3500); now--; await r.fulfill({ response: answer }); } catch { /* the page has closed */ } });   // the answer is as old as the question
+  await p.route("**/api/overview?*", async (r) => { asked++; most = Math.max(most, ++now); try { const answer = await r.fetch(); await wait(3500); now--; await r.fulfill({ response: answer }); } catch { /* the page has closed */ } });   // the answer is as old as the question
   for (let i = 0; i < 3; i++) { await server("add-usage"); await wait(2200); }
-  await becomes(p, "Sessions", sessions + 3, 20000); await p.unroute("**/api/overview", { behavior: "wait" });
+  await grows(p, sessions + 3, 20000); await p.unroute("**/api/overview?*", { behavior: "wait" });
   return same([most, asked >= 2 && asked <= 4], [1, true]);
 });
 await check("8.10 a failed refresh keeps the old numbers; the next signal tries again", () => noisy(async () => {
-  const p = await sign("#/linkshell"), [, sessions, prompts] = await numbers(p); await connected(p); await wait(3000);
-  let blocked = 0; await p.route("**/api/overview", (r) => { blocked++; return r.abort(); });
-  await server("add-usage"); await server("add-prompt"); await becomes(p, "Library prompts", prompts + 1); await wait(2500);
-  const during = [blocked > 0, await num(p, "Sessions")]; await p.unroute("**/api/overview"); await server("add-usage"); await becomes(p, "Sessions", sessions + 2);
-  return same(during, [true, String(sessions)]);
+  const p = await sign("#/dashboard"), sessions = await total(p); await wait(3000);
+  let blocked = 0; await p.route("**/api/overview?*", (r) => { blocked++; return r.abort(); });
+  await server("add-usage"); await wait(8000);
+  const during = [blocked > 0, await total(p)]; await p.unroute("**/api/overview?*"); await server("add-usage"); await grows(p, sessions + 2);
+  return same(during, [true, sessions]);
 }));
 await check("8.11 it goes on in a tab that is not on screen", async () => {
-  const p = await sign("#/linkshell"), [, sessions] = await numbers(p); await connected(p);
-  const other = await p.context().newPage(); await other.goto(APP); await other.bringToFront(); await server("add-usage"); await becomes(p, "Sessions", sessions + 1);
+  const p = await sign("#/dashboard"), sessions = await total(p); await wait(1000);
+  const other = await p.context().newPage(); await other.goto(APP); await other.bringToFront(); await server("add-usage"); await grows(p, sessions + 1);
 });
 await check("it goes on while the browser says there is no internet (faked)", async () => {
-  const p = await sign("#/linkshell"), [, sessions] = await numbers(p); await connected(p);
-  await p.evaluate(() => { Object.defineProperty(navigator, "onLine", { get: () => false }); dispatchEvent(new Event("offline")); }); await server("add-usage"); await becomes(p, "Sessions", sessions + 1);
+  const p = await sign("#/dashboard"), sessions = await total(p); await wait(1000);
+  await p.evaluate(() => { Object.defineProperty(navigator, "onLine", { get: () => false }); dispatchEvent(new Event("offline")); }); await server("add-usage"); await grows(p, sessions + 1);
 });
 
 // ---- server away and back
 // The app's own server keeps the dead connection open, so it takes up to 12 seconds to notice
 for (const [name, base, away] of [["the app's own server in between", APP, "28"], ["a proxy that answers 502", PROXY, "15"]]) {
   await check(`8.13 to 8.17 8.20 server away and back, with ${name}`, () => noisy(async () => {
-    const p = await sign("#/linkshell", {}, base), [, sessions, prompts] = await numbers(p); await connected(p); await unsaved(p).fill("words to keep");
+    const p = await sign("#/linkshell", {}, base), prompts = await numbers(p); await connected(p); await unsaved(p).fill("words to keep");
     const errors = [], at = []; p.on("request", (r) => { if (r.url().includes("/api/")) at.push([Date.now(), r.url().split("/api/")[1]]); });
     const back = server("restart", "--away", away); await connected(p, false); const from = Date.now();
-    await server("add-usage"); await server("add-prompt"); await wait(12000);
+    await server("add-prompt"); await wait(12000);
     const tries = at.filter(([t]) => t > from + 200), gaps = tries.slice(1).map(([t], i) => t - tries[i][0]);
-    errors.push(tries.length >= 3 && tries.length <= 5, Math.min(...gaps) >= 2900, [...new Set(tries.map((x) => x[1]))], await num(p, "Sessions"), await p.locator("[data-slot=toast-popup]").count(), await p.getByRole("alert").count());
-    await back; await connected(p); await becomes(p, "Sessions", sessions + 1, 3000); await becomes(p, "Library prompts", prompts + 1, 3000);
-    await server("add-usage"); await becomes(p, "Sessions", sessions + 2);   // and the updates go on
-    return same([...errors, await unsaved(p).inputValue(), new URL(p.url()).pathname], [true, true, ["auth/state"], String(sessions), 0, 0, "words to keep", "/"]);
+    errors.push(tries.length >= 3 && tries.length <= 5, Math.min(...gaps) >= 2900, [...new Set(tries.map((x) => x[1]))], await num(p, "Library prompts"), await p.locator("[data-slot=toast-popup]").count(), await p.getByRole("alert").count());
+    await back; await connected(p); await becomes(p, "Library prompts", prompts + 1, 3000);
+    await server("add-prompt"); await becomes(p, "Library prompts", prompts + 2);   // and the updates go on
+    return same([...errors, await unsaved(p).inputValue(), new URL(p.url()).pathname], [true, true, ["auth/state"], String(prompts), 0, 0, "words to keep", "/"]);
   }));
 }
 

@@ -58,7 +58,7 @@ for (const agent of AGENTS) await check(`1.1 1.8 1.9 1.10 ${agent}: the words, s
   const sub = { claude: "Read locally from ~/.claude. Nothing leaves this machine.", codex: "Read locally from ~/.codex. Nothing leaves this machine.", ollama: "Read locally from Open WebUI's chat database. Nothing leaves this machine." }[agent];
   const titles = await p.locator("main h2").allInnerTexts();
   const names = { claude: ["Context windows", "Projects", "Tools Claude reaches for"], codex: ["Context windows", "Projects", "Tools Codex reaches for"], ollama: ["Models", "Speed by model"] }[agent];
-  return same([await tiles(p), await p.getByText(sub, { exact: true }).count(), titles.filter((t) => /Context|Projects|Models|Tools|Speed/.test(t)), await p.getByText("This card is not rebuilt yet. Use the released app for it.").count()], [want, 1, names, 5]);
+  return same([await tiles(p), await p.getByText(sub, { exact: true }).count(), titles.filter((t) => /Context|Projects|Models|Tools|Speed/.test(t)), await p.getByText("This card is not rebuilt yet. Use the released app for it.").count()], [want, 1, names, 0]);
 });
 await check("1.11 files that can't be read: N/A with the reason, once for the whole row (faked)", async () => {
   const p = await signedIn("?static#/trash", {}, APP); await p.route("**/api/overview*", (r) => r.fulfill({ json: { na: true, reason: "The files can't be read." } }));
@@ -259,7 +259,7 @@ await check("D2 daily, live or sources fail: the tiles stand without the trend l
     await p.reload(); await p.evaluate(() => { location.hash = "#/dashboard"; }); await rows(p).first().waitFor(); await wait(400);
     out.push([await tileBox(p).locator("li").count(), await tileBox(p).locator("path").count() > 0, await pill(p).count(), await menuButton(p).count(), await p.getByRole("alert").count()]);
   }
-  return same(out, [[6, false, 1, 1, 0], [6, true, 0, 1, 0], [6, true, 1, 0, 0]]);
+  return same(out, [[6, false, 1, 1, 1], [6, true, 0, 1, 0], [6, true, 1, 0, 0]]);
 }));
 await check("D2 a failed refresh keeps the numbers and the table", () => noisy(async () => {
   const p = await open(""); await rows(p).first().waitFor(); await wait(3000);

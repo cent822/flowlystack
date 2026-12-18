@@ -5,7 +5,7 @@ import type { Daily, Overview } from "./data";
 import { Trend } from "./trend";
 
 /** The last 14 days up to today, with zero for a day without activity. The server groups by this computer's days. */
-export function lastDays(rows: Daily["rows"], days = 14, now = new Date()) {
+export function lastDays(rows: Pick<Daily["rows"][number], "d" | "t">[], days = 14, now = new Date()) {
   const sum = new Map<string, number>();
   for (const r of rows) sum.set(r.d, (sum.get(r.d) ?? 0) + r.t);
   const two = (n: number) => String(n).padStart(2, "0");

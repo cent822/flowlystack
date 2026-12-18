@@ -22,3 +22,12 @@ export function pickSession(next: Picked) {
   picked = next;
   listeners.forEach((f) => f());
 }
+
+/** Tokens per day: the range and whether it shows as a table. They stay when the agent changes. */
+export type View = { range: 14 | 30 | 90; table: boolean };
+let view: View = { range: 30, table: false };
+export const useView = () => useSyncExternalStore((f) => { listeners.add(f); return () => { listeners.delete(f); }; }, () => view);
+export function setView(next: Partial<View>) {
+  view = { ...view, ...next };
+  listeners.forEach((f) => f());
+}

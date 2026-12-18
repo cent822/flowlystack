@@ -7,13 +7,22 @@ import { Button } from "@/components/ui/button";
 export type Na = { na: true; reason: string };
 export const isNa = (x: unknown): x is Na => !!x && (x as Na).na === true;
 
-export function Card({ title, line, titleRef, children }: { title: string; line?: ReactNode; titleRef?: Ref<HTMLHeadingElement>; children: ReactNode }) {
+/** `controls`: buttons at the right of the heading; the line then stands under the title. */
+export function Card({ title, line, titleRef, controls, children }: { title: string; line?: ReactNode; titleRef?: Ref<HTMLHeadingElement>; controls?: ReactNode; children: ReactNode }) {
+  const heading = <h2 ref={titleRef} tabIndex={-1} className="font-semibold text-[17px] leading-[1.35]">{title}</h2>;
   return (
     <section className="panel grid min-w-0 content-start gap-3 p-4">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-        <h2 ref={titleRef} tabIndex={-1} className="font-semibold text-[17px] leading-[1.35]">{title}</h2>
-        {line && <p className="small num">{line}</p>}
-      </div>
+      {controls ? (
+        <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
+          <div className="min-w-0">{heading}{line && <p className="small num">{line}</p>}</div>
+          {controls}
+        </div>
+      ) : (
+        <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+          {heading}
+          {line && <p className="small num">{line}</p>}
+        </div>
+      )}
       {children}
     </section>
   );

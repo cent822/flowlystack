@@ -13,7 +13,10 @@ export type Overview = {
   cost_usd: number | null;
   speed?: { avg_tps: number | null };
 };
-export type Daily = { rows: { d: string; t: number }[] };
+export type Daily = { rows: { d: string; model: string; t: number }[]; sessions: Record<string, number> };
+export type Heatmap = { cells: { dow: number; hr: number; n: number; t: number }[]; days: { d: string; n: number; t: number }[] };
+export type Projects = { project: string; sessions: number; tokens: number; cost: number | null }[];
+export type Tools = { name: string; n: number }[];
 export type Session = {
   id: string; title: string; project: string | null; model: string | null; first_ts: number;
   prompts: number; calls: number; tokens: number; cost_usd: number | null;
@@ -27,5 +30,8 @@ const useAsked = <T>(key: string[], path: string, agent: string | undefined) =>
 
 export const useOverview = (agent?: string) => useAsked<Overview>(["overview"], "overview", agent);
 export const useDaily = (agent?: string) => useAsked<Daily>(["daily"], "daily?days=90", agent);
+export const useHeatmap = (agent?: string) => useAsked<Heatmap>(["heatmap"], "heatmap", agent);
+export const useProjects = (agent?: string) => useAsked<Projects>(["projects"], "projects", agent);
+export const useTools = (agent?: string) => useAsked<Tools>(["tools"], "tools", agent);
 export const useSessions = (agent?: string) => useAsked<Session[]>(["live", "sessions"], "sessions?limit=60", agent);
 export const useRunning = (agent?: string) => useAsked<Running>(["live", "running"], "live", agent);
