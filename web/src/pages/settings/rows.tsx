@@ -12,6 +12,7 @@ import { comboOf, isMac, label as keyLabel, mayShare } from "@/lib/hotkeys";
 import { askAddSamples, askRemoveSamples, hasSamples, samplesLine, useSamples } from "@/lib/samples";
 import { type Mode, setMode, useMode } from "@/lib/theme";
 import { cn } from "@/lib/utils";
+import { AccountRow } from "./account";
 import type { Row, Section } from "./sections";
 
 export type Data = {
@@ -50,6 +51,7 @@ function RowView({ row: r, data, value, edit, rec }: { row: Row; data: Data; val
   if (r.kind === "theme") control = <ThemeChoice labelledBy={`${id}-name`} />;
   else if (r.kind === "samples") [control, under] = SamplesRow();
   else if (r.kind === "version") control = <Version />;
+  else if (r.kind === "account") [control, under] = AccountRow({ kind: r.id });
   else if (r.kind === "bool") control = <Switch aria-labelledby={`${id}-name`} aria-describedby={described} checked={!!value(r.path)} disabled={locked} onCheckedChange={(on) => edit(r.path, on)} />;
   else if (r.kind === "hotkey") { const [c, u] = rec.control(r, `${id}-desc`); control = c; under = u; }
   return (

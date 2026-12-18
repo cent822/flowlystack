@@ -222,6 +222,7 @@ await check("menu keys: Enter opens it, the arrows, Home and End move, Enter cho
   const p = await signedIn(), at = () => p.evaluate(() => document.activeElement.textContent), got = [];
   for (let i = 0; i < 10; i++) await p.keyboard.press("Tab");
   await p.keyboard.press("Enter"); await menu(p).waitFor(); await p.waitForFunction(() => document.activeElement.getAttribute("role") === "menuitem"); got.push(await at());
+  await menu(p).getByRole("menuitem", { name: /^FlowlyStack v/ }).waitFor();   // the version comes with its own answer, sometimes a moment later
   await p.keyboard.press("ArrowDown"); got.push(await at());
   await p.keyboard.press("End"); got.push((await at()).startsWith("FlowlyStack v"));
   await p.keyboard.press("Home"); got.push(await at());

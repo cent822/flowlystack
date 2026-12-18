@@ -3,6 +3,10 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogDescription, DialogFooter, DialogHeader, DialogPopup, DialogTitle } from "@/components/ui/dialog";
 import { signOut } from "@/lib/session";
 
+export const ASK_SIGN_OUT = "flowlystack-sign-out";
+/** For a part outside the frame (the Sign out row of Settings): the frame's question opens. */
+export const askSignOut = () => dispatchEvent(new Event(ASK_SIGN_OUT));
+
 /** Every way to sign out asks first. Enter signs out; Cancel, Esc and a click outside do not. */
 export function SignOutDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
   const [busy, setBusy] = useState(false), [error, setError] = useState(false), go = useRef<HTMLButtonElement>(null);

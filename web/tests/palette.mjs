@@ -167,7 +167,8 @@ await check("7.17 the order of what is found is today's (read from the released 
     mode: ["Switch to night mode", "Studio Assistant settings", "Knowledge settings", "MCP settings"],
     o: ["Sign out", "Pin sidebar open", "Dashboard", "Prompt Library", "Prompt Studio", "Collections", "Add sample content", "Switch to night mode", "Studio Assistant settings", "Knowledge settings", "Keyboard shortcuts", "Connection settings", "About FlowlyStack", "Linkshell", "Trash", "Gallery", "Lattice", "Settings", "MCP settings", "What's new"],
   };
-  await show(p); for (const q of Object.keys(want)) { await type(p, q); out[q] = await names(p); }
+  await show(p); await type(p, "sample content"); await p.getByRole("option", { name: /sample content/ }).first().waitFor();   // its entry comes with the samples' own answer
+  for (const q of Object.keys(want)) { await type(p, q); out[q] = await names(p); }
   return same(out, want);
 });
 await check("7.19 hidden search words find each of the 8 pages", async () => {

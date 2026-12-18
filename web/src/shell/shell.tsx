@@ -12,7 +12,7 @@ import { Palette } from "./palette";
 import { SamplesDialog } from "./samples-dialog";
 import { useScrollKeys } from "./scroll-keys";
 import { Sidebar } from "./sidebar";
-import { SignOutDialog } from "./sign-out";
+import { ASK_SIGN_OUT, SignOutDialog } from "./sign-out";
 import { TopBar } from "./top-bar";
 
 export function Shell({ children }: { children: ReactNode }) {
@@ -22,6 +22,11 @@ export function Shell({ children }: { children: ReactNode }) {
   const [search, setSearch] = useState(false), closeSide = useRef(() => {}), narrow = useNarrow();
   const client = useQueryClient();
   useEffect(() => { loadHotkeys(); }, []);
+  useEffect(() => {
+    const open = () => setLeaving(true);
+    addEventListener(ASK_SIGN_OUT, open);
+    return () => removeEventListener(ASK_SIGN_OUT, open);
+  }, []);
   useSamples();   // read once at the start, so ⌘K offers the right sample action
   useEffect(() => startLive(client), [client]);
   useScrollKeys(main);

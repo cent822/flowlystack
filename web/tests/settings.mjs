@@ -13,7 +13,7 @@ const locked = (to = "#/settings", options) => signedIn(to, options, URL_);
 
 const SECTIONS = [["Basics", ["General", "Account", "About", "Updates", "Keyboard"]], ["Services", ["Connections", "MCP"]], ["Studio", ["Knowledge", "Assistant", "Prompt Studio"]]];
 const IDS = { General: "general", Account: "account", About: "about", Updates: "updates", Keyboard: "keyboard", Connections: "connections", MCP: "mcp", Knowledge: "knowledge", Assistant: "assistant", "Prompt Studio": "studio" };
-const BUILT = ["general", "about", "updates", "keyboard", "studio"];
+const BUILT = ["general", "account", "about", "updates", "keyboard", "studio"];
 const nav = (p) => p.getByRole("navigation", { name: "Settings sections" });
 const title = (p) => p.locator("#set-title");
 const at = (p, name) => p.waitForFunction((n) => document.querySelector("#set-title")?.textContent === n, name);

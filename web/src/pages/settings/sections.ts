@@ -1,10 +1,12 @@
 // What Settings holds: ten sections in three groups, with today's names, icons and words (../frontend/js/settings.js). A section that is
 // not rebuilt yet has no rows here; the page says so.
 import type { Hotkey } from "@/lib/hotkeys";
+import type { AccountKind } from "./account";
 
 export type Row =
   | { kind: "theme" | "samples" | "version"; id: string; label: string; desc: string }
   | { kind: "note"; id: string; label: string; desc: string }
+  | { kind: "account"; id: AccountKind; label: string; desc: string }
   | { kind: "bool"; path: string; label: string; desc: string }
   | { kind: "hotkey"; path: `hotkeys.${Hotkey}`; group: string; label: string; desc: string };
 
@@ -18,7 +20,13 @@ export const SECTIONS: Section[] = [
     { kind: "theme", id: "theme", label: "Theme", desc: "Day or night colours for the whole app. It applies right away; System follows your computer." },
     { kind: "samples", id: "samples", label: "Sample content", desc: "A few example prompts, a project plan and short documents to try the app. They are tagged Sample and work offline. Adding them sends nothing anywhere (indexing the documents for search sends their text to your embedding model, like any document). Remove them in one step any time; they go to the Trash." },
   ] },
-  { group: "Basics", id: "account", label: "Account", icon: `<circle cx="12" cy="8.5" r="3.6"/><path d="M5 20c.8-3.6 3.6-5.4 7-5.4s6.2 1.8 7 5.4"/>` },
+  { group: "Basics", id: "account", label: "Account", icon: `<circle cx="12" cy="8.5" r="3.6"/><path d="M5 20c.8-3.6 3.6-5.4 7-5.4s6.2 1.8 7 5.4"/>`, rows: [
+    { kind: "account", id: "picture", label: "Profile picture", desc: "Shown in the sidebar and the account menu. It is cropped to a square, shrunk in your browser, and stays on this computer: it is never sent anywhere and agents never see it." },
+    { kind: "account", id: "name", label: "Name", desc: "The name you log in with. Changing it asks for your password; you stay signed in." },
+    { kind: "account", id: "password", label: "Password", desc: "Change the password you log in with. Every other browser that is signed in is signed out." },
+    { kind: "account", id: "twostep", label: "Two-step login", desc: "After the password, ask for a 6-digit code from an authenticator app (Google Authenticator, Microsoft Authenticator, 1Password, Authy). You scan a QR code once to set it up, and get backup codes in case you lose the phone." },
+    { kind: "account", id: "signout", label: "Sign out", desc: "End the session in this browser. You log in again with your username and password." },
+  ] },
   { group: "Basics", id: "about", label: "About", icon: `<circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.6h.01"/>`, rows: [
     { kind: "version", id: "version", label: "Version", desc: "The version of FlowlyStack you are running. Release notes are bundled with the app, so they open without a connection." },
     { kind: "note", id: "credits", label: "Credits", desc: "The letters of the FlowlyStack name in the logo are outlines of Inter Display SemiBold (SIL Open Font License 1.1). Inter is not loaded as a font anywhere in the app." },

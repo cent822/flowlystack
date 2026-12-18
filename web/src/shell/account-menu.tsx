@@ -51,7 +51,7 @@ export function AccountMenu({ open, onOpenChange, tip, signOut }: Props) {
 const item = "cursor-pointer gap-2.5 px-2.5 [&>svg]:mx-0 [&>svg]:text-(--soft)";
 
 /** The owner's picture, or the first letter of the name; a person when nobody has to log in. */
-function Avatar({ name, version, className }: { name: string; version?: number | null; className: string }) {
+export function Avatar({ name, version, className }: { name: string; version?: number | null; className: string }) {
   return (
     <span className={cn("grid shrink-0 place-items-center overflow-hidden rounded-full bg-(--selected) font-medium text-(--text) leading-none", className)} aria-hidden="true">
       {version ? <img src={`/api/profile/avatar?v=${version}`} alt="" draggable={false} className="size-full object-cover" /> : name ? ([...name.trim()][0] ?? "?").toUpperCase() : <UserRoundIcon className="size-4" strokeWidth={1.75} />}
