@@ -1,10 +1,11 @@
 // ⌘K: go to a page or run an action by its name. Not a search in prompts; the pages have their own.
 import { useQueryClient } from "@tanstack/react-query";
-import { BoxesIcon, InfoIcon, LogOutIcon, MoonIcon, PanelLeftIcon, SettingsIcon, SparklesIcon, SunIcon } from "lucide-react";
+import { BotIcon, BoxesIcon, InfoIcon, LogOutIcon, MoonIcon, PanelLeftIcon, SettingsIcon, SparklesIcon, SunIcon } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { Command, CommandDialog, CommandDialogPopup, CommandEmpty, CommandFooter, CommandInput, CommandItem, CommandList, CommandPanel } from "@/components/ui/command";
 import { Kbd } from "@/components/ui/kbd";
+import { chooseAgent, shortName, type Source, useAgents } from "@/lib/agent";
 import { dialogOpen } from "@/lib/hotkeys";
 import { mayLeave } from "@/lib/leave";
 import { type Findable, rank } from "@/lib/rank";
@@ -14,8 +15,8 @@ import { useSession } from "@/lib/session";
 import { setMode, useDark } from "@/lib/theme";
 import { NAV } from "./nav";
 
-/** `to` is the page an entry opens: unsaved edits are asked about first. An entry that stays on the page has `run` instead. */
-type Entry = Findable & { kind: "Page" | "Action"; icon: ReactNode } & ({ to: string; run?: undefined } | { run: () => void; to?: undefined });
+/** `to` is the page an entry opens: unsaved edits are asked about first. `run` is what it does, after that page when it has both. */
+type Entry = Findable & { kind: "Page" | "Action"; icon: ReactNode } & ({ to: string; run?: () => void } | { run: () => void; to?: undefined });
 
 const pages: Entry[] = NAV.flatMap(({ title, items }) => items.map(({ id, icon, keywords }): Entry => ({
   label: PAGES[id], where: title, keywords, kind: "Page", to: `#/${id}`,
@@ -28,8 +29,13 @@ type Doing = { pinned: boolean; setPinned: (pinned: boolean) => void; signOut: (
 const sample = (s: SamplesState | undefined, add: () => void, remove: () => void): Entry[] => (!s ? [] : hasSamples(s)
   ? [{ label: "Remove sample content", where: "Settings", keywords: "example demo sample delete clean", kind: "Action", icon: <BoxesIcon />, run: remove }]
   : [{ label: "Add sample content", where: "Settings", keywords: "example demo sample try", kind: "Action", icon: <BoxesIcon />, run: add }]);
+/** One entry for each agent that is not shown, when there are two or more. */
+const agents = (offered: Source[], shown?: string): Entry[] => (offered.length < 2 ? [] : offered.filter((s) => s.id !== shown).map((s) => ({
+  label: `Show ${shortName(s)} on the Dashboard`, where: "Dashboard", keywords: "agent source switch " + s.id, kind: "Action", icon: <BotIcon />,
+  to: "#/dashboard", run: () => chooseAgent(s.id),
+})));
 /** Every entry in its fixed order. The actions of a page arrive with that page. */
-const entries = ({ pinned, setPinned, signOut }: Doing, login: boolean, dark: boolean, samples: Entry[]): Entry[] => [
+const entries = ({ pinned, setPinned, signOut }: Doing, login: boolean, dark: boolean, samples: Entry[], others: Entry[]): Entry[] => [
   ...pages,
   ...(login ? [{ label: "Sign out", where: "Account", keywords: "log out logout", kind: "Action", icon: <LogOutIcon />, run: signOut } satisfies Entry] : []),
   ...samples,
@@ -43,6 +49,7 @@ const entries = ({ pinned, setPinned, signOut }: Doing, login: boolean, dark: bo
   link("What's new", "Account", "#/whatsnew", "release notes changelog version updates news", <SparklesIcon />),
   link("About FlowlyStack", "Settings", "#/settings/about", "version about credits licence", <InfoIcon />),
   { label: pinned ? "Unpin sidebar (auto-hide)" : "Pin sidebar open", where: "", keywords: "navigation menu toggle", kind: "Action", icon: <PanelLeftIcon />, run: () => setPinned(!pinned) },
+  ...others,
 ];
 
 /** `chosen` runs after a choice, also when the unsaved question was cancelled (`left` is false then). */
@@ -72,7 +79,7 @@ export function Palette({ open, setOpen, chosen, ...doing }: Props) {
     if (to && !to.closest("aside")) to.focus({ preventScroll: true });
     else (document.activeElement as HTMLElement | null)?.blur();
     const left = !c.to || await mayLeave(c.to);
-    if (left) { if (c.to) location.hash = c.to; else c.run!(); }
+    if (left) { if (c.to) location.hash = c.to; c.run?.(); }
     chosen({ mouse, left });
   };
   return (
@@ -87,8 +94,8 @@ export function Palette({ open, setOpen, chosen, ...doing }: Props) {
 const keys = "flex items-center gap-1 [&>kbd]:bg-(--card)";
 /** New each time ⌘K opens: an empty field, and names that fit the state of the app. */
 function Body({ doing, choose }: { doing: Doing; choose: (c: Entry, mouse: boolean) => void }) {
-  const login = useSession().data!.enabled, dark = useDark(), client = useQueryClient();
-  const [all] = useState(() => entries(doing, login, dark, sample(client.getQueryData(SAMPLES), () => askAddSamples(client), () => askRemoveSamples(client)))), [text, setText] = useState("");
+  const login = useSession().data!.enabled, dark = useDark(), client = useQueryClient(), { agent, offered } = useAgents();
+  const [all] = useState(() => entries(doing, login, dark, sample(client.getQueryData(SAMPLES), () => askAddSamples(client), () => askRemoveSamples(client)), agents(offered, agent))), [text, setText] = useState("");
   return (
     <Command items={rank(all, text)} mode="none" value={text} onValueChange={(v, { reason }) => { if (reason !== "item-press") setText(v); }} itemToStringValue={(c) => (c as Entry).label}>
       <CommandInput

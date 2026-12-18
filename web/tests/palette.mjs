@@ -357,7 +357,8 @@ await check("7.42 unsaved text: it asks first, also while the cursor is in the t
 });
 await check("7.43 the page name in the breadcrumb and the key give the same result on every page with something to open in it; on Settings each does its own", async () => {
   const p = await signedIn(), out = [], name = () => p.getByRole("navigation", { name: "Breadcrumb" }).getByRole("link").first();
-  for (const id of ["dashboard", "prompts", "studio", "linkshell", "collections", "gallery", "lattice"]) { const got = []; for (const act of [() => name().click(), () => back(p)]) { await go(p, `#/${id}/x-1`); await name().waitFor(); await act(); await until(p, "#/" + id); got.push(hash(p)); } if (got[0] !== got[1]) out.push(got); }
+  for (const id of ["prompts", "studio", "linkshell", "collections", "gallery", "lattice"]) {   // the Dashboard has nothing to open in it
+  const got = []; for (const act of [() => name().click(), () => back(p)]) { await go(p, `#/${id}/x-1`); await name().waitFor(); await act(); await until(p, "#/" + id); got.push(hash(p)); } if (got[0] !== got[1]) out.push(got); }
   await go(p, "#/gallery"); await go(p, "#/settings/keyboard"); await name().click(); await until(p, "#/settings"); await go(p, "#/settings/keyboard"); await back(p); await until(p, "#/gallery");
   return same(out, []);
 });

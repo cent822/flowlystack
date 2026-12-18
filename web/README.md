@@ -7,10 +7,12 @@ Needs Node.js 22.12 or newer.
 ```bash
 npm ci
 npm run dev      # http://127.0.0.1:5180
-npm run check    # types, both builds and browser checks, about 10 minutes
+npm run check    # types, both builds and browser checks, about 13 minutes
 ```
 
 There are two builds. `npm run build` makes the app (`dist`). `npm run build:test` makes the same app with the test parts of `tests/app/` (`dist-test`), for checks that need something to press, type or leave. For one part of the checks: `npm run build && npm run build:test && node tests/browser.mjs live`.
+
+`npm run dev` needs the throwaway server: `.venv/bin/python scripts/test_server.py` in the folder above. With `--rich` it has three agents and more usage, for the Dashboard.
 
 The browser checks need a headless Chromium once: `npx playwright-core install chromium-headless-shell`.
 

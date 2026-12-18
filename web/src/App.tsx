@@ -17,6 +17,7 @@ function page(load: () => Promise<{ default: ComponentType }>) {
   };
 }
 const BUILT: Partial<Record<PageId, ComponentType>> = {
+  dashboard: page(() => import("./pages/dashboard/dashboard")),
   trash: page(() => import("./pages/trash/trash")),
   whatsnew: page(() => import("./pages/whatsnew/whatsnew")),
   settings: page(() => import("./pages/settings/settings")),

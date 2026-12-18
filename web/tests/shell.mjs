@@ -9,6 +9,7 @@ const account = (p) => p.getByRole("button", { name: /account and settings/i });
 const menu = (p) => p.getByRole("menu");
 const shown = (p) => p.getByRole("navigation", { name: "Breadcrumb" }).locator("[aria-current=page]").innerText();   // the last part: where you are
 const box = (l) => l.boundingBox();
+const h1 = (id) => (id === "dashboard" ? "Your Claude Code, at a glance" : PAGES[id]);   // the Dashboard is headed by its agent
 const settled = (p) => p.waitForFunction(() => document.getAnimations().every((a) => a.playState !== "running"));
 const FAR = [1200, 400];   // in the page, away from the sidebar
 const openByHover = async (p) => { await p.mouse.move(...FAR); await p.mouse.move(28, 300); await until(p, "peek"); await settled(p); };
@@ -24,7 +25,7 @@ await check("eight links in three groups, real addresses, the right page and exa
   const bad = [];
   for (const id of Object.keys(PAGES).slice(0, 8)) {
     await side(p).getByRole("link", { name: PAGES[id], exact: true }).click();
-    await p.getByRole("heading", { level: 1, name: PAGES[id], exact: true }).waitFor();
+    await p.getByRole("heading", { level: 1, name: h1(id), exact: true }).waitFor();
     const marks = await side(p).locator("[aria-current=page]").evaluateAll((l) => l.map((a) => a.getAttribute("href")));
     if (marks.length !== 1 || marks[0] !== "#/" + id || await shown(p) !== PAGES[id] || await p.title() !== "FlowlyStack") bad.push([id, marks, await shown(p)]);
   }
@@ -186,7 +187,7 @@ await check("touch: a tap opens the page, never the sidebar; the menu works; eve
 });
 await check("no sideways scroll on any page at 400 wide, strip and pinned", async () => {
   const p = await signedIn("", { viewport: { width: 400, height: 850 } }), bad = [], wide = () => p.evaluate(() => [document.documentElement, document.querySelector("main")].map((e) => e.scrollWidth - e.clientWidth));
-  for (const id of Object.keys(PAGES)) { await p.goto(URL_ + "#/" + id); await p.getByRole("heading", { level: 1, name: PAGES[id] }).waitFor(); const w = await wide(); if (w.some((x) => x > 0)) bad.push([id, w]); }
+  for (const id of Object.keys(PAGES)) { await p.goto(URL_ + "#/" + id); await p.getByRole("heading", { level: 1, name: h1(id) }).waitFor(); const w = await wide(); if (w.some((x) => x > 0)) bad.push([id, w]); }
   await pin(p); await settled(p); const w = await wide(); if (w.some((x) => x > 0)) bad.push(["pinned", w]);
   return same(bad, []);
 });

@@ -57,10 +57,10 @@ await check("8.5 8.6 a tick loads only the live part and asks if you are signed 
   const t = tally(seen), n = t.sessions;
   return same([n === 2 || n === 3, t["auth/state"] === n, Object.keys(t).sort(), await num(p, "Times drawn") === drawn], [true, true, ["auth/state", "sessions"], true]);
 });
-await check("8.8 a page that shows no numbers asks for none: Dashboard, Trash and Linkshell ask only if you are signed in", async () => {
+await check("8.8 a page that shows no numbers asks for none: Trash and Linkshell ask only if you are signed in (the Dashboard: dashboard.mjs)", async () => {
   const p = await sign("#/linkshell"), out = []; await press(p, "Hide the numbers");
-  for (const to of ["#/linkshell", "#/trash", "#/dashboard"]) { if (hash(p) !== to) await go(p, to); await wait(300); const seen = watch(p); await server("add-usage"); await wait(11000);   /* a tick is left out when an update falls on it: up to 10 seconds apart */ out.push(Object.keys(tally(seen))); }
-  return same(out, [["auth/state"], ["auth/state"], ["auth/state"]]);
+  for (const to of ["#/linkshell", "#/trash"]) { if (hash(p) !== to) await go(p, to); await wait(300); const seen = watch(p); await server("add-usage"); await wait(11000);   /* a tick is left out when an update falls on it: up to 10 seconds apart */ out.push(Object.keys(tally(seen))); }
+  return same(out, [["auth/state"], ["auth/state"]]);
 });
 await check("a page opened later shows fresh numbers", async () => {
   const p = await sign("#/linkshell"), [, sessions] = await numbers(p); await go(p, "#/trash"); await server("add-usage"); await wait(4000); await go(p, "#/linkshell"); await becomes(p, "Sessions", sessions + 1, 2000);

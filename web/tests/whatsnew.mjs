@@ -106,7 +106,8 @@ const lit = (p) => p.locator("[data-row=lit] [data-name]").allInnerTexts();
 for (const way of ["mouse", "keys"]) await check(`W5 after a sidebar link, with the ${way}: the page scrolls, ↑ and ↓ on Trash move the highlight, Space does not scroll`, async () => {
   const p = await signedIn(); await many(p); const link = side(p).getByRole("link", { name: "Trash", exact: true });
   if (way === "mouse") await link.click(); else { await link.focus(); await p.keyboard.press("Enter"); }
-  await p.locator("main li").first().waitFor(); const [h, end] = await high(p), out = [await link.evaluate((e) => e === document.activeElement)];
+  await p.getByRole("heading", { level: 1, name: "Trash" }).waitFor(); await p.locator("main li").first().waitFor();   // the Dashboard has list items too
+  const [h, end] = await high(p), out = [await link.evaluate((e) => e === document.activeElement)];
   out.push(near(await key(p, "PageDown"), h * 0.875), near(await key(p, "End"), end), await key(p, "Home"), await key(p, "Space"), new URL(p.url()).hash, await lit(p));
   await p.keyboard.press("ArrowDown"); await p.keyboard.press("ArrowDown"); out.push(await lit(p), await rest(p));
   return same(out, [true, true, true, 0, 0, "#/trash", [], ["Item 1"], 0]);

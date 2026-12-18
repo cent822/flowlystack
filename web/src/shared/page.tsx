@@ -2,11 +2,12 @@
 import { type ReactNode, type Ref, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 
-/** `titleRef`: for a page that puts the focus on its title when nothing else is left to hold it. */
-export function PageHead({ title, titleRef, children }: { title: string; titleRef?: Ref<HTMLHeadingElement>; children?: ReactNode }) {
+/** `titleRef`: for a page that puts the focus on its title when nothing else is left to hold it. `beside`: a small state next to the title. */
+export function PageHead({ title, titleRef, beside, children }: { title: string; titleRef?: Ref<HTMLHeadingElement>; beside?: ReactNode; children?: ReactNode }) {
+  const heading = <h1 ref={titleRef} tabIndex={titleRef ? -1 : undefined} className="justify-self-start font-semibold text-[28px] leading-[1.2] tracking-[-0.01em]">{title}</h1>;
   return (
     <div className="grid gap-1.5">
-      <h1 ref={titleRef} tabIndex={titleRef ? -1 : undefined} className="justify-self-start font-semibold text-[28px] leading-[1.2] tracking-[-0.01em]">{title}</h1>
+      {beside === undefined ? heading : <div className="flex flex-wrap items-center gap-x-3 gap-y-1">{heading}{beside}</div>}
       {children && <p className="max-w-6xl font-[450] text-(--soft)">{children}</p>}
     </div>
   );

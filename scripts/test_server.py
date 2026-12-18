@@ -4,6 +4,7 @@
     .venv/bin/python scripts/test_server.py               http://127.0.0.1:8380 until Ctrl+C
     .venv/bin/python scripts/test_server.py --port 8381   another port
     .venv/bin/python scripts/test_server.py --empty       no account and no data: the first visit
+    .venv/bin/python scripts/test_server.py --rich        more made-up usage for the Dashboard: three agents, running sessions
     .venv/bin/python scripts/test_server.py --open-settings   Settings may change the Ollama address, the update check and link previews
 
 While it runs, from a second Terminal window (with the same --port, if you chose one), to see live updates:
@@ -23,15 +24,18 @@ It listens on this computer only (127.0.0.1). Standard library only; the server 
 import argparse
 import json
 import os
+import random
 import shutil
 import signal
 import socket
+import sqlite3
 import subprocess
 import sys
 import tempfile
 import time
 import urllib.error
 import urllib.request
+import uuid
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -106,7 +110,9 @@ def add_usage(tmp: Path) -> None:
              {**base, "type": "assistant", "uuid": sid + "-a", "message": {"id": sid + "-m", "model": "claude-opus-5-5", "content": [],
               "usage": {"input_tokens": 1200, "output_tokens": 800, "cache_read_input_tokens": 9000, "cache_creation_input_tokens": 0}}},
              {"type": "custom-title", "sessionId": sid, "customTitle": "Session added at " + datetime.now().strftime("%H:%M:%S")}]
-    (tmp / "home" / ".claude" / "projects" / "orchard" / (sid + ".jsonl")).write_text("".join(json.dumps(x) + "\n" for x in lines))
+    f = tmp / "home" / ".claude" / "projects" / "orchard" / (sid + ".jsonl")
+    f.parent.mkdir(parents=True, exist_ok=True)   # --rich names its project folders differently
+    f.write_text("".join(json.dumps(x) + "\n" for x in lines))
 
 
 def write_usage(tmp: Path) -> None:
@@ -131,6 +137,90 @@ def write_usage(tmp: Path) -> None:
         f = tmp / "home" / ".claude" / "projects" / project / (sid + ".jsonl")
         f.parent.mkdir(parents=True, exist_ok=True)
         f.write_text("".join(json.dumps(x) + "\n" for x in lines))
+
+
+def write_rich_usage(tmp: Path) -> None:
+    """--rich, instead of write_usage: three months of Claude Code with days without work, nine models, compactions, /context reports
+    and two sessions that count as running (this script and its parent are the processes); two weeks spread of Codex; Ollama's chats
+    through a made-up Open WebUI database."""
+    r, now, home = random.Random(7), datetime.now(timezone.utc), tmp / "home"
+    iso = lambda d: d.isoformat().replace("+00:00", "Z")
+    models = ["claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5", "claude-fable-5-2", "claude-opus-4-1", "claude-sonnet-4-5",
+              "claude-haiku-4-5", "claude-opus-4-6", "claude-sonnet-4-6"]
+    projects = ["orchard", "lighthouse", "paper-boat", "a-very-long-project-name-here", "koi <b>pond", "garden", "boat-house", "lilies", "tenth", "eleventh"]
+    tools = ["Bash", "Read", "Edit", "Write", "Grep", "mcp__browser__take_screenshot", "Task", "mcp__flowlystack__studio_search", "WebFetch", "Glob"]
+    titles = ["Plan the orchard gate", "A long made-up session title about a paper boat that sails around the koi pond before evening", "Fix <b>the</b> gate"]
+    jsonl = lambda lines: "".join(json.dumps(x) + "\n" for x in lines)
+    k = 0
+    for day in range(88):
+        if day % 9 in (3, 4):
+            continue   # days without work
+        for _ in range(1 + day % 3):
+            k += 1
+            sid, start = "made-up-%03d" % k, now - timedelta(days=day, hours=1 + (k * 5) % 9)
+            base = {"sessionId": sid, "cwd": "/x/" + projects[k % 10 if k % 4 else 0], "version": "0", "entrypoint": "cli"}
+            lines, ctx, turns = [], 18000, 160 if k == 1 else 12 + (k * 7) % 30
+            for t in range(turns):
+                at = iso(start - timedelta(minutes=turns - t) * 1.5)
+                ctx += r.randint(800, 5200)
+                if k == 1 and t == 90:
+                    lines.append({"type": "system", "subtype": "compact_boundary", "sessionId": sid, "uuid": "c1", "timestamp": at,
+                                  "compactMetadata": {"trigger": "auto", "preTokens": ctx}})
+                    ctx = 30000
+                if t % 3 == 0:
+                    lines.append({**base, "type": "user", "uuid": "%s-u%d" % (sid, t), "timestamp": at, "message": {"role": "user", "content": "Made-up question"}})
+                lines.append({**base, "type": "assistant", "uuid": "%s-a%d" % (sid, t), "timestamp": at, "message": {
+                    "id": "%s-m%d" % (sid, t), "model": models[k % 9] if day > 20 else models[k % 3],
+                    "content": [{"type": "tool_use", "id": "%s-t%d" % (sid, t), "name": tools[min(9, int(abs(r.gauss(0, 3))))], "input": {}}],
+                    "usage": {"input_tokens": 300, "output_tokens": r.randint(300, 2500), "cache_read_input_tokens": max(0, ctx - 2300),
+                              "cache_creation_input_tokens": 2000}}})
+            if k in (1, 2):
+                used = [("System prompt", 9700), ("System tools", 13300), ("MCP tools", 14200), ("MCP server instructions", 1600),
+                        ("Custom agents", 900), ("Memory files", 1700), ("Skills", 7200), ("Messages", 131400)]
+                lines.append({"type": "system", "subtype": "local_command", "sessionId": sid, "uuid": "r%d" % k, "timestamp": iso(start + timedelta(minutes=1)),
+                              "content": "x", "contextUsage": {"model": models[k % 3], "total_tokens": 180000, "raw_max_tokens": 1000000, "percentage": 18,
+                                                              "categories": [{"name": n, "kind": "used", "tokens": v} for n, v in used]}})
+            lines.append({"type": "custom-title", "sessionId": sid, "customTitle": "%s %d" % (titles[k % 3], k)})
+            if k % 5:
+                lines.append({"type": "cost-state", "sessionId": sid, "totalCostUSD": round(r.random() * 14, 2)})
+            f = home / ".claude" / "projects" / ("p%d" % (k % 10)) / (sid + ".jsonl")
+            f.parent.mkdir(parents=True, exist_ok=True)
+            f.write_text(jsonl(lines))
+    running = home / ".claude" / "sessions"
+    running.mkdir(parents=True, exist_ok=True)
+    for i, (pid, status) in enumerate([(os.getpid(), "busy"), (os.getppid(), "idle")]):
+        (running / ("%d.json" % pid)).write_text(json.dumps({"pid": pid, "sessionId": "made-up-%03d" % (i + 1), "status": status,
+                                                              "startedAt": 1, "updatedAt": time.time() * 1000}))
+    codex = home / ".codex" / "sessions" / "2026" / "12" / "01"
+    codex.mkdir(parents=True, exist_ok=True)
+    for j in range(14):
+        sid, start, total = str(uuid.UUID(int=r.getrandbits(128))), now - timedelta(days=j * 2, hours=3), 0
+        events = [("session_meta", {"cwd": "/x/" + projects[j % 4], "originator": "codex", "cli_version": "0"}),
+                  ("turn_context", {"model": ["gpt-5.5-codex", "gpt-5.5"][j % 2]}),
+                  ("event_msg", {"type": "user_message", "message": "Made-up Codex question %d" % j})]
+        for t in range(10 + j):
+            inp = 9000 + t * 6000
+            total += inp + 900
+            events += [("event_msg", {"type": "token_count", "info": {"total_token_usage": {"total_tokens": total}, "model_context_window": 272000,
+                                      "last_token_usage": {"input_tokens": inp, "cached_input_tokens": inp - 3000, "output_tokens": 900}}}),
+                       ("response_item", {"type": "function_call", "call_id": "%s%d" % (sid, t), "name": ["shell", "apply_patch"][t % 2]})]
+        (codex / ("rollout-x-%s.jsonl" % sid)).write_text(jsonl({"timestamp": iso(start + timedelta(minutes=i)), "type": a, "payload": b}
+                                                               for i, (a, b) in enumerate(events)))
+    webui = tmp / "no-webui"   # the folder the environment already names
+    webui.mkdir()
+    db = sqlite3.connect(webui / "webui.db")
+    db.execute("CREATE TABLE chat(id TEXT, title TEXT)")
+    db.execute("CREATE TABLE chat_message(id TEXT, chat_id TEXT, role TEXT, model_id TEXT, usage TEXT, created_at INT, updated_at INT)")
+    for j in range(9):
+        db.execute("INSERT INTO chat VALUES(?,?)", ("ch%d" % j, "Made-up chat %d" % j))
+        for t in range(6):
+            at = int(time.time() - j * 3 * 86400 - 3600 + t * 60)
+            usage = json.dumps({"prompt_eval_count": 400, "eval_count": 250 + 10 * t, "eval_duration": int((5 + j % 3) * 1e9)})
+            db.execute("INSERT INTO chat_message VALUES(?,?,?,?,?,?,?)", ("u%d%d" % (j, t), "ch%d" % j, "user", None, None, at, at))
+            db.execute("INSERT INTO chat_message VALUES(?,?,?,?,?,?,?)",
+                       ("a%d%d" % (j, t), "ch%d" % j, "assistant", ["gemma3:12b", "qwen3:4b", "llama4:8b"][j % 3], usage, at, at))
+    db.commit()
+    db.close()
 
 
 def write_library(env: dict, prompts=LIBRARY) -> None:
@@ -242,6 +332,7 @@ def main() -> None:
     ap.add_argument("--away", type=float, default=0, help="for restart: how many seconds it stays away")
     ap.add_argument("--port", type=int, default=8380)
     ap.add_argument("--empty", action="store_true", help="no account and no data: the first visit")
+    ap.add_argument("--rich", action="store_true", help="other made-up usage, for the Dashboard: three agents, days without work, running sessions")
     ap.add_argument("--open-settings", action="store_true", help="leave the Ollama address, the update check and link previews to Settings instead of locking them through the environment; the update check and Ollama still point where nothing answers")
     a = ap.parse_args()
     if a.port not in PORTS:
@@ -269,7 +360,7 @@ def main() -> None:
         if a.open_settings:
             open_settings(tmp)
         if not a.empty:
-            write_usage(tmp)
+            (write_rich_usage if a.rich else write_usage)(tmp)
             write_library(env)
         server = start()
         wait_for(base, server)

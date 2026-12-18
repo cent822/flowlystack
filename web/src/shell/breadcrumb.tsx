@@ -20,7 +20,7 @@ export function Breadcrumb() {
   const { page } = useAddress(), tail = useShownTail();
   const group = GROUPS.find((g) => g.items.some((i) => i.id === page))!;
   return (
-    <nav aria-label="Breadcrumb" className="flex min-w-0 flex-1 items-center gap-2 whitespace-nowrap font-medium text-(--soft) text-sm">
+    <nav aria-label="Breadcrumb" className={cn("flex flex-1 items-center gap-2 whitespace-nowrap font-medium text-(--soft) text-sm", page === "dashboard" ? "min-w-max" : "min-w-0")}>   {/* the Dashboard: the agent button gives way, not this */}
       <div className="flex shrink-0 items-center gap-2 max-[481px]:hidden">
         {group.items.length > 1 ? <GroupMenu group={group} page={page} /> : <span>{group.title}</span>}
         <Slash />

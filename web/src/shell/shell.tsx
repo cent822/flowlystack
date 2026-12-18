@@ -2,6 +2,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { ToastProvider } from "@/components/ui/toast";
+import { useAgents } from "@/lib/agent";
 import { loadHotkeys } from "@/lib/hotkeys";
 import { startLive } from "@/lib/live";
 import { useAddress } from "@/lib/route";
@@ -28,6 +29,7 @@ export function Shell({ children }: { children: ReactNode }) {
     return () => removeEventListener(ASK_SIGN_OUT, open);
   }, []);
   useSamples();   // read once at the start, so ⌘K offers the right sample action
+  useAgents();   // the same for the agents
   useEffect(() => startLive(client), [client]);
   useScrollKeys(main);
   useEffect(() => {   // another address starts at the top; a filter that only rewrites the address (replaceAddress) reports no hashchange and stays

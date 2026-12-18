@@ -10,9 +10,9 @@ export const USER = "tester", PASSWORD = "koi-pond-test";
 const children = [];
 process.on("exit", () => children.forEach((c) => c.kill()));   // the test server deletes its data when it is stopped
 
-/** One throwaway server. `openSettings`: Settings may change what the environment locks otherwise (test_server.py --open-settings). */
-export async function serveBackend(backendPort, openSettings = false) {
-  const backend = spawn("../.venv/bin/python", ["-u", "../scripts/test_server.py", "--port", String(backendPort), ...(openSettings ? ["--open-settings"] : [])], { stdio: ["ignore", "pipe", "inherit"] });
+/** One throwaway server. `rich`: more usage, for the Dashboard (test_server.py --rich). `openSettings`: Settings may change what the environment locks otherwise (test_server.py --open-settings). */
+export async function serveBackend(backendPort, openSettings = false, rich = false) {
+  const backend = spawn("../.venv/bin/python", ["-u", "../scripts/test_server.py", "--port", String(backendPort), ...(openSettings ? ["--open-settings"] : []), ...(rich ? ["--rich"] : [])], { stdio: ["ignore", "pipe", "inherit"] });
   children.push(backend);
   await new Promise((ready, fail) => {
     let text = "";
@@ -44,7 +44,7 @@ export async function window_(options = {}) {
   context.on("page", (page) => {
     page.on("console", (m) => { if (["error", "warning"].includes(m.type())) problems.push(m.text() + (m.location().url ? ` (${m.location().url})` : "")); });
     page.on("pageerror", (e) => problems.push(String(e)));
-    page.on("request", (r) => { if (!/^http:\/\/127\.0\.0\.1:518[1-9]\//.test(r.url()) && !/^(data|blob):/.test(r.url())) outside.push(r.url()); });
+    page.on("request", (r) => { if (!/^http:\/\/127\.0\.0\.1:(518[1-9]|5190)\//.test(r.url()) && !/^(data|blob):/.test(r.url())) outside.push(r.url()); });
   });
   return context;
 }
