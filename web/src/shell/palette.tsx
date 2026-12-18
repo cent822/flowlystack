@@ -1,5 +1,6 @@
 // ⌘K: go to a page or run an action by its name. Not a search in prompts; the pages have their own.
-import { InfoIcon, LogOutIcon, MoonIcon, PanelLeftIcon, SettingsIcon, SparklesIcon, SunIcon } from "lucide-react";
+import { useQueryClient } from "@tanstack/react-query";
+import { BoxesIcon, InfoIcon, LogOutIcon, MoonIcon, PanelLeftIcon, SettingsIcon, SparklesIcon, SunIcon } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { Command, CommandDialog, CommandDialogPopup, CommandEmpty, CommandFooter, CommandInput, CommandItem, CommandList, CommandPanel } from "@/components/ui/command";
@@ -8,6 +9,7 @@ import { dialogOpen } from "@/lib/hotkeys";
 import { mayLeave } from "@/lib/leave";
 import { type Findable, rank } from "@/lib/rank";
 import { PAGES } from "@/lib/route";
+import { SAMPLES, type SamplesState, askAddSamples, askRemoveSamples, hasSamples } from "@/lib/samples";
 import { useSession } from "@/lib/session";
 import { setMode, useDark } from "@/lib/theme";
 import { NAV } from "./nav";
@@ -22,10 +24,15 @@ const pages: Entry[] = NAV.flatMap(({ title, items }) => items.map(({ id, icon, 
 const link = (label: string, where: string, to: string, keywords: string, icon: ReactNode = <SettingsIcon />): Entry => ({ label, where, to, keywords, icon, kind: "Action" });
 
 type Doing = { pinned: boolean; setPinned: (pinned: boolean) => void; signOut: () => void };
+/** The sample action that fits: none while the server has not said which. */
+const sample = (s: SamplesState | undefined, add: () => void, remove: () => void): Entry[] => (!s ? [] : hasSamples(s)
+  ? [{ label: "Remove sample content", where: "Settings", keywords: "example demo sample delete clean", kind: "Action", icon: <BoxesIcon />, run: remove }]
+  : [{ label: "Add sample content", where: "Settings", keywords: "example demo sample try", kind: "Action", icon: <BoxesIcon />, run: add }]);
 /** Every entry in its fixed order. The actions of a page arrive with that page. */
-const entries = ({ pinned, setPinned, signOut }: Doing, login: boolean, dark: boolean): Entry[] => [
+const entries = ({ pinned, setPinned, signOut }: Doing, login: boolean, dark: boolean, samples: Entry[]): Entry[] => [
   ...pages,
   ...(login ? [{ label: "Sign out", where: "Account", keywords: "log out logout", kind: "Action", icon: <LogOutIcon />, run: signOut } satisfies Entry] : []),
+  ...samples,
   { label: `Switch to ${dark ? "day" : "night"} mode`, where: "Settings", keywords: "theme dark light appearance day night", kind: "Action", icon: dark ? <SunIcon /> : <MoonIcon />, run: () => setMode(dark ? "light" : "dark") },
   link("Settings", "Account", "#/settings", "preferences options configure account"),
   link("Studio Assistant settings", "Settings", "#/settings/assistant", "assistant model ollama instructions temperature history"),
@@ -80,8 +87,8 @@ export function Palette({ open, setOpen, chosen, ...doing }: Props) {
 const keys = "flex items-center gap-1 [&>kbd]:bg-(--card)";
 /** New each time ⌘K opens: an empty field, and names that fit the state of the app. */
 function Body({ doing, choose }: { doing: Doing; choose: (c: Entry, mouse: boolean) => void }) {
-  const login = useSession().data!.enabled, dark = useDark();
-  const [all] = useState(() => entries(doing, login, dark)), [text, setText] = useState("");
+  const login = useSession().data!.enabled, dark = useDark(), client = useQueryClient();
+  const [all] = useState(() => entries(doing, login, dark, sample(client.getQueryData(SAMPLES), () => askAddSamples(client), () => askRemoveSamples(client)))), [text, setText] = useState("");
   return (
     <Command items={rank(all, text)} mode="none" value={text} onValueChange={(v, { reason }) => { if (reason !== "item-press") setText(v); }} itemToStringValue={(c) => (c as Entry).label}>
       <CommandInput

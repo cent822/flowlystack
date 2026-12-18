@@ -88,6 +88,7 @@ await check("login turned off: straight in, no Sign out", async () => {
   await p.route("**/api/about", (r) => r.fulfill({ json: { name: "FlowlyStack", version: "0.0.0" } }));
   await p.route("**/api/settings", (r) => r.fulfill({ json: { sections: { hotkeys: {} } } }));   // the real server behind this fake still wants a login, so no live stream either
   await p.route("**/api/trash/count", (r) => r.fulfill({ json: { count: 0 } }));
+  await p.route("**/api/samples", (r) => r.fulfill({ json: { state: "offered", can_offer: false, will_add: { studio: 4, linkshell: 1, collections: 1, documents: 3 }, present: { studio: 0, linkshell: 0, collections: 0 }, kept: 0, tag: "Sample" } }));
   await p.goto(URL_ + "?static");
   await press(p, "Account and settings");
   await p.getByRole("menu").waitFor();

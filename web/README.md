@@ -16,7 +16,7 @@ The browser checks need a headless Chromium once: `npx playwright-core install c
 
 | Folder | What |
 |---|---|
-| `src/components/ui/` | [CossUI](https://coss.com/ui) components, copied on 2026-12-17 and never edited |
+| `src/components/ui/` | [CossUI](https://coss.com/ui) components, copied on 2026-12-17 and never edited. `switch` and `checkbox` were added on 2026-12-18 from the same version: the registry then still served our button, dialog, input and segmented-control unchanged |
 | `src/shell/` | The sidebar, its account menu and the top bar |
 | `src/pages/` | One folder per page, loaded when the page is opened. A page that is not rebuilt yet shows `not-rebuilt.tsx` |
 | `src/shared/` | Parts that several pages use: page heading and states, the question before deleting, arrow keys in a list, release notes |

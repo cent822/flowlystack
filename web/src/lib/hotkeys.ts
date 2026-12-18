@@ -13,6 +13,9 @@ const DEFAULTS = {
   cofocus: "mod+alt+k", cosend: "mod+alt+e", conewchat: "mod+alt+h", cosources: "mod+alt+g", codocs: "mod+alt+d", back: "mod+shift+b",
 };
 export type Hotkey = keyof typeof DEFAULTS;
+/** Two actions that may use the same keys, because they never work on the same screen (SHARED_HOTKEYS in ../backend/settings.py). */
+const SHARED = [["studioquick", "lsdone"]];
+export const mayShare = (a: string, b: string) => SHARED.some((pair) => pair.includes(a) && pair.includes(b) && a !== b);
 export const isMac = /Mac|iPhone|iPad/i.test(navigator.platform || navigator.userAgent);
 
 let keys: Record<Hotkey, string> = DEFAULTS;

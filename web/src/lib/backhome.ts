@@ -19,6 +19,9 @@ addEventListener("hashchange", (e) => {
   if (pageOf(from) !== "settings") before = from;
 });
 
+/** The address Settings was opened from, with its query; "" after a fresh start. Settings' own Back goes there. */
+export const settingsFrom = () => before;
+
 /** What the key does. From Settings: the main page of the feature you came from, else the Dashboard. */
 export function goHome() {
   const here = location.hash;

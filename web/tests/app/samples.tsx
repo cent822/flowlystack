@@ -1,22 +1,14 @@
-// Only in the test build, on its Linkshell page: the Day / Night / System choice and samples of the look, for trying and for tests/.
+// Only in the test build, on its Linkshell page: samples of the look, for trying and for tests/. The Day / Night / System choice is in Settings.
 import { useQuery } from "@tanstack/react-query";
-import { MoonIcon, RefreshCwIcon, SunIcon, SunMoonIcon } from "lucide-react";
+import { RefreshCwIcon } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control";
 import { api } from "@/lib/api";
-import { type Mode, setMode, useMode } from "@/lib/theme";
 
-const MODES: { id: Mode; label: string; icon: typeof SunIcon }[] = [
-  { id: "system", label: "System", icon: SunMoonIcon },
-  { id: "light", label: "Day", icon: SunIcon },
-  { id: "dark", label: "Night", icon: MoonIcon },
-];
 type List = { items: unknown[] };
 
 export function Samples() {
-  const current = useMode();
   const data = useQuery({
     queryKey: ["counts"],
     queryFn: async () => {
@@ -31,13 +23,6 @@ export function Samples() {
           <h2 className="font-semibold text-[17px] leading-[1.35]">For testing only</h2>
           <p className="hint">Only in the test build.</p>
         </div>
-        <SegmentedControl size="sm" role="group" aria-label="Day or night" className="justify-self-start">
-          {MODES.map(({ id, label, icon: Icon }) => (
-            <SegmentedControlItem key={id} className="sm:text-xs" aria-pressed={current === id} data-pressed={current === id ? "" : undefined} onClick={() => setMode(id)}>
-              <Icon />{label}
-            </SegmentedControlItem>
-          ))}
-        </SegmentedControl>
         <div className="flex flex-wrap items-center justify-between gap-3">
           {data.isError
             ? <p className="font-medium text-(--bad) text-sm" role="alert">Couldn't load your prompts. {data.error.message}</p>

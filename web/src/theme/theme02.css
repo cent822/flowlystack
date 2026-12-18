@@ -61,3 +61,8 @@ body{margin:0;background:var(--page);color:var(--text);font:400 15px/1.5 var(--f
 :is([data-row=lit],[data-row=hover]:hover) [data-slot=badge][data-tone=plain]{background:var(--card)}
 /* A field in a form has 15px text; below 640px CossUI's 16px stays, so phones do not zoom in */
 @media (min-width:640px){[data-slot=input-control][data-size=lg]{font-size:15px}}
+/* Switch: 34 x 20 with a 16px knob; off in the grey of quiet text, on in ink */
+[data-slot=switch]{--thumb-size:16px;width:34px;height:20px;padding:2px;cursor:pointer}[data-slot=switch][data-unchecked]{background:var(--soft)}[data-slot=switch][data-checked]{background:var(--ink)}
+[data-slot=switch]:focus-visible{outline:2px solid var(--focus);outline-offset:2px;box-shadow:none}[data-slot=switch][data-disabled]{opacity:1;background:var(--sunken);outline:1px solid var(--line);outline-offset:-1px}
+[data-slot=switch-thumb]{background:var(--card)}[data-slot=switch-thumb][data-checked]{--tw-translate-x:14px}[data-slot=switch][data-disabled] [data-slot=switch-thumb]{background:var(--line-strong)}
+[data-slot=tooltip-popup]{border-radius:8px;font-size:13px;font-weight:500;box-shadow:var(--sh-md)}[data-slot=tooltip-viewport]{--viewport-inline-padding:10px;padding-block:8px}

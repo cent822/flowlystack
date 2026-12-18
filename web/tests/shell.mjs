@@ -33,7 +33,7 @@ await check("eight links in three groups, real addresses, the right page and exa
 await check("Settings and What's new open and mark no sidebar link", async () => {
   const p = await signedIn(), got = [];
   for (const id of ["settings", "whatsnew"]) { await p.goto(URL_ + "#/" + id); await p.getByRole("heading", { level: 1, name: PAGES[id] }).waitFor(); got.push(await shown(p), await side(p).locator("[aria-current]").count()); }
-  return same(got, ["Settings", 0, "What's new", 0]);
+  return same(got, ["General", 0, "What's new", 0]);   // Settings names its open section, as today
 });
 await check("an empty or unknown address opens the Dashboard and stays as it is; deeper addresses open their page; Back and Forward work", async () => {
   const p = await signedInTest("#/nothing"), got = [await shown(p), new URL(p.url()).hash];
@@ -156,9 +156,9 @@ await check("860 wide and less: a pinned sidebar lies over the page; 861: beside
   return same(got, [[232, "0"], [56, "1"], [56, "1"]]);
 });
 await check("narrow and pinned: a page link closes it; a click outside closes it and reaches what is under it", async () => {
-  const p = await signedInTest("#/linkshell", narrow), got = [];
+  const p = await signedIn("#/settings", narrow), got = [];
   await pin(p); await side(p).getByRole("link", { name: "Trash" }).click(); await until(p, "strip"); await p.getByRole("heading", { level: 1, name: "Trash" }).waitFor(); got.push(await shown(p));
-  await p.goto(TEST_URL + "#/linkshell"); await p.mouse.move(700, 600); await pin(p); await settled(p);
+  await p.goto(URL_ + "#/settings"); await p.mouse.move(700, 600); await pin(p); await settled(p);
   await p.getByRole("button", { name: "Night", exact: true }).click(); await until(p, "strip");
   got.push(await p.evaluate(() => document.documentElement.classList.contains("dark")));
   return same(got, ["Trash", true]);

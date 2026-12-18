@@ -63,7 +63,11 @@ await check("L5 every kind of page: the right parts with their addresses, the la
     "#/linkshell/ls-1/outline": ["Workspace v", "Linkshell > #/linkshell", "Paper boat > #/linkshell/ls-1", "Outline"],
     "#/gallery/pulse": ["Knowledge v", "Gallery > #/gallery", "Pulse"], "#/settings/keyboard": ["Account v", "Settings > #/settings", "Keyboard"], "#/whatsnew": ["Account v", "What's new"],
   };
-  for (const h of Object.keys(want)) { await go(p, h); out[h] = await trail(p); }
+  for (const h of Object.keys(want)) {
+    await go(p, h);
+    await p.waitForFunction((last) => document.querySelector("nav[aria-label=Breadcrumb] [aria-current=page]")?.textContent === last, want[h].at(-1), { timeout: 3000 }).catch(() => {});   // a page that loads first (Settings) names itself a moment later
+    out[h] = await trail(p);
+  }
   await go(p, "#/studio/ps-slow"); out.unnamed = await trail(p);
   return same(out, { ...want, unnamed: ["Workspace v", "Prompt Studio"] });
 });
@@ -99,7 +103,7 @@ await check("L8 the page name goes to the page's main view; Settings is a plain 
   const p = await signedIn("#/linkshell/ls-1/follow"), out = [];
   await bar(p).getByRole("link", { name: "Linkshell" }).click(); await until(p, "#/linkshell"); out.push(await trail(p));
   await go(p, "#/settings/keyboard"); await bar(p).getByRole("link", { name: "Settings" }).click(); await until(p, "#/settings"); out.push(await trail(p));
-  return same(out, [["Workspace v", "Linkshell"], ["Account v", "Settings"]]);
+  return same(out, [["Workspace v", "Linkshell"], ["Account v", "Settings > #/settings", "General"]]);
 });
 await check("L9 a name that comes late names its own page only: not another page, not another item of the same page", async () => {
   const p = await signedIn("#/studio/ps-slow"), out = [];

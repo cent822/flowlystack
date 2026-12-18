@@ -4,6 +4,7 @@
     .venv/bin/python scripts/test_server.py               http://127.0.0.1:8380 until Ctrl+C
     .venv/bin/python scripts/test_server.py --port 8381   another port
     .venv/bin/python scripts/test_server.py --empty       no account and no data: the first visit
+    .venv/bin/python scripts/test_server.py --open-settings   Settings may change the Ollama address, the update check and link previews
 
 While it runs, from a second Terminal window (with the same --port, if you chose one), to see live updates:
 
@@ -15,7 +16,9 @@ While it runs, from a second Terminal window (with the same --port, if you chose
 Everything lives in one new temporary folder, deleted on Ctrl+C: the home folder (so ~/.claude and ~/.codex are made-up ones), the
 prompts, the settings, the login and the caches. The server gets only the variables listed in server_env(), never yours (no API
 keys). Before it starts, guard() asks the backend itself where it would read and write, and stops if any place is outside that folder.
-Ollama, Meilisearch, the update check and link previews are switched off or point at an address where nothing answers.
+Ollama, Meilisearch, the update check and link previews are switched off or point at an address where nothing answers. They are locked
+by the environment, so Settings shows them as such; with --open-settings the Ollama address, the update check and link previews are left
+to Settings instead: the Ollama address starts at an address where nothing answers, and the update check asks only such an address too.
 It listens on this computer only (127.0.0.1). Standard library only; the server needs the project's .venv."""
 import argparse
 import json
@@ -53,7 +56,10 @@ STUDIO = [
 ]
 
 
-def server_env(tmp: Path, **more) -> dict:
+OPEN = ("FLOWLYSTACK_OLLAMA_URL", "FLOWLYSTACK_UPDATE_CHECK", "FLOWLYSTACK_LINK_PREVIEW")   # what --open-settings leaves to Settings
+
+
+def server_env(tmp: Path, open_settings: bool = False, **more) -> dict:
     """The whole environment of the server: a short list, so nothing from the caller's own environment slips in."""
     env = {k: os.environ[k] for k in ("PATH", "LANG", "LC_ALL", "TZ", "TMPDIR") if k in os.environ}
     env.update({
@@ -66,8 +72,17 @@ def server_env(tmp: Path, **more) -> dict:
         "FLOWLYSTACK_UPDATE_CHECK": "off", "FLOWLYSTACK_LINK_PREVIEW": "off",
         "PYTHONDONTWRITEBYTECODE": "1",
     })
+    if open_settings:
+        for k in OPEN:
+            del env[k]
+        env["FLOWLYSTACK_UPDATE_URL"] = NOWHERE   # the check is on by default: it must never reach GitHub
     env.update(more)
     return env
+
+
+def open_settings(tmp: Path) -> None:
+    """With --open-settings: the Ollama address is a saved setting, so it can be changed, and it starts where nothing answers."""
+    (tmp / "settings" / "settings.json").write_text(json.dumps({"schema_version": 1, "values": {"connections": {"ollama": {"url": NOWHERE}}}}))
 
 
 def guard(tmp: Path, env: dict) -> None:
@@ -227,6 +242,7 @@ def main() -> None:
     ap.add_argument("--away", type=float, default=0, help="for restart: how many seconds it stays away")
     ap.add_argument("--port", type=int, default=8380)
     ap.add_argument("--empty", action="store_true", help="no account and no data: the first visit")
+    ap.add_argument("--open-settings", action="store_true", help="leave the Ollama address, the update check and link previews to Settings instead of locking them through the environment; the update check and Ollama still point where nothing answers")
     a = ap.parse_args()
     if a.port not in PORTS:
         raise SystemExit("Choose a port from %d to %d: the others may belong to a real FlowlyStack." % (PORTS[0], PORTS[-1]))
@@ -248,8 +264,10 @@ def main() -> None:
     try:
         for d in ("home", "prompts", "settings", "cache", "alias"):
             (tmp / d).mkdir()
-        env, base = server_env(tmp), "http://127.0.0.1:%d" % a.port
+        env, base = server_env(tmp, a.open_settings), "http://127.0.0.1:%d" % a.port
         guard(tmp, env)
+        if a.open_settings:
+            open_settings(tmp)
         if not a.empty:
             write_usage(tmp)
             write_library(env)

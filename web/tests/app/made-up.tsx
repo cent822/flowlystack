@@ -18,7 +18,7 @@ import { toast } from "@/lib/toast";
 const LONG = "A very long made-up name about a paper boat that sails around the koi pond and comes back before the evening";
 const NAMES: Record<string, string> = {
   "pl-1": "Feed the koi", "ps-1": "Garden calendar", "ps-long": LONG, "ps-tag": "A boat with a <b>bold</b> sail", new: "New prompt",
-  "col-1": "Pond notes", "doc-1": "Water plants.pdf", "doc-long": LONG + ".pdf", "ls-1": "Paper boat", pulse: "Pulse", keyboard: "Keyboard", about: "About",
+  "col-1": "Pond notes", "doc-1": "Water plants.pdf", "doc-long": LONG + ".pdf", "ls-1": "Paper boat", pulse: "Pulse",
 };
 const SLOW = "ps-slow", SLOW_NAME = "A name that came late";
 const LINKS: [string, string][] = [

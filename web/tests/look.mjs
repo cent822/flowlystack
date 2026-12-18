@@ -14,7 +14,7 @@ await check("day and night follow the computer, also while open", async () => {
   return same([a, await pageColour(p)], [DAY, NIGHT]);
 });
 await check("a choice wins over the computer, survives a reload, and System forgets it", async () => {
-  const p = await openTest(), stored = () => p.evaluate(() => localStorage.getItem("flowlystack-theme"));
+  const p = await open(), stored = () => p.evaluate(() => localStorage.getItem("flowlystack-theme"));
   await press(p, "Night");
   const got = [await pageColour(p), await stored()];
   await p.reload();
@@ -46,7 +46,7 @@ await check("sizes: button 32px, field 38px with 15px text, chip 22px; no text u
   return same([await h(p.getByRole("button", { name: "Main", exact: true })), await h(p.locator("[data-slot=input-control]").first()), await p.getByLabel("A field").evaluate((e) => getComputedStyle(e).fontSize), await h(p.locator("[data-slot=badge]").first()), small, smoothing], [32, 38, "15px", 22, 0, "auto"]);
 });
 await check("keyboard: Tab moves to the next choice with a visible ring, Space picks it", async () => {
-  const p = await openTest();
+  const p = await open();
   await p.getByRole("button", { name: "Day", exact: true }).focus();
   await p.keyboard.press("Tab");
   const ring = await p.evaluate(() => { const s = getComputedStyle(document.activeElement); return s.outlineStyle !== "none" && parseFloat(s.outlineWidth) >= 2; });

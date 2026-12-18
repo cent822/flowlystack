@@ -5,9 +5,11 @@ import { ToastProvider } from "@/components/ui/toast";
 import { loadHotkeys } from "@/lib/hotkeys";
 import { startLive } from "@/lib/live";
 import { useAddress } from "@/lib/route";
+import { useSamples } from "@/lib/samples";
 import { useNarrow } from "./auto-hide";
 import { LeaveDialog } from "./leave-dialog";
 import { Palette } from "./palette";
+import { SamplesDialog } from "./samples-dialog";
 import { useScrollKeys } from "./scroll-keys";
 import { Sidebar } from "./sidebar";
 import { SignOutDialog } from "./sign-out";
@@ -20,6 +22,7 @@ export function Shell({ children }: { children: ReactNode }) {
   const [search, setSearch] = useState(false), closeSide = useRef(() => {}), narrow = useNarrow();
   const client = useQueryClient();
   useEffect(() => { loadHotkeys(); }, []);
+  useSamples();   // read once at the start, so ⌘K offers the right sample action
   useEffect(() => startLive(client), [client]);
   useScrollKeys(main);
   useEffect(() => {   // another address starts at the top; a filter that only rewrites the address (replaceAddress) reports no hashchange and stays
@@ -43,6 +46,7 @@ export function Shell({ children }: { children: ReactNode }) {
       />
       <SignOutDialog open={leaving} onOpenChange={setLeaving} />
       <LeaveDialog />
+      <SamplesDialog />
       <ToastProvider position="bottom-center" />
     </div>
   );
