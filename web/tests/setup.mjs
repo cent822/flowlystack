@@ -44,7 +44,7 @@ export async function window_(options = {}) {
   context.on("page", (page) => {
     page.on("console", (m) => { if (["error", "warning"].includes(m.type())) problems.push(m.text() + (m.location().url ? ` (${m.location().url})` : "")); });
     page.on("pageerror", (e) => problems.push(String(e)));
-    page.on("request", (r) => { if (!/^http:\/\/127\.0\.0\.1:(518[1-9]|5190)\//.test(r.url()) && !/^(data|blob):/.test(r.url())) outside.push(r.url()); });
+    page.on("request", (r) => { if (!/^http:\/\/127\.0\.0\.1:(518[1-9]|519[01])\//.test(r.url()) && !/^(data|blob):/.test(r.url())) outside.push(r.url()); });
   });
   return context;
 }

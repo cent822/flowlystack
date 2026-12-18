@@ -1,10 +1,12 @@
 // The Dashboard: one agent at a time, read from its files. Words per agent are today's (TEXT in ../frontend/js/main.js).
-// Step 1 of stage 3: heading, numbers and sessions; the other cards follow.
+// Stage 3, steps 1 and 2: heading, numbers, Context windows and sessions; the other charts follow.
 import { type ReactNode, useRef } from "react";
 import { Badge } from "@/components/ui/badge";
 import { useAgents } from "@/lib/agent";
 import { Card, isNa, Loaded } from "@/shared/card";
+import { ChartTip } from "@/shared/chart-tip";
 import { Loading, PageHead } from "@/shared/page";
+import { ContextWindows } from "./context";
 import { type Running, useDaily, useOverview, useRunning, useSessions } from "./data";
 import { SessionTable } from "./sessions";
 import { Tiles } from "./tiles";
@@ -36,13 +38,14 @@ function Agent({ agent }: { agent: string }) {
       <Loaded q={overview} failed="The numbers could not be loaded." after={() => head.current}>
         {(o) => <Tiles overview={o} agent={agent} daily={daily.data} />}
       </Loaded>
-      {agent !== "ollama" && <Later title="Context windows" />}   {/* Ollama records no context size */}
+      {agent !== "ollama" && <ContextWindows agent={agent} sessions={sessions} />}   {/* Ollama records no context size */}
       <Later title="Tokens per day" />
       <div className="grid gap-4 @4xl:grid-cols-2"><Later title="Activity calendar" /><Later title="When you work" /></div>
       <div className="grid gap-4 @4xl:grid-cols-2"><Later title={words.projects} /><Later title={words.tools} /></div>
       <Card title="Sessions" titleRef={table} line={list && `${Math.min(10, list.length)} most recent`}>
         <Loaded q={sessions} failed="The sessions could not be loaded." after={() => table.current}>{(s) => <SessionTable sessions={s} />}</Loaded>
       </Card>
+      <ChartTip />
     </>
   );
 }

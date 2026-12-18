@@ -17,6 +17,7 @@ export type Daily = { rows: { d: string; t: number }[] };
 export type Session = {
   id: string; title: string; project: string | null; model: string | null; first_ts: number;
   prompts: number; calls: number; tokens: number; cost_usd: number | null;
+  last_ts: number; replies: number; compacted_since: boolean; ctx: number; ctx_window_source: "recorded" | "estimated";
   ctx_window: number | null; ctx_pct: number | null; ctx_series: number[]; live: boolean;
 };
 export type Running = { status: string | null }[];

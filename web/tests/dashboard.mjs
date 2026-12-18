@@ -58,7 +58,7 @@ for (const agent of AGENTS) await check(`1.1 1.8 1.9 1.10 ${agent}: the words, s
   const sub = { claude: "Read locally from ~/.claude. Nothing leaves this machine.", codex: "Read locally from ~/.codex. Nothing leaves this machine.", ollama: "Read locally from Open WebUI's chat database. Nothing leaves this machine." }[agent];
   const titles = await p.locator("main h2").allInnerTexts();
   const names = { claude: ["Context windows", "Projects", "Tools Claude reaches for"], codex: ["Context windows", "Projects", "Tools Codex reaches for"], ollama: ["Models", "Speed by model"] }[agent];
-  return same([await tiles(p), await p.getByText(sub, { exact: true }).count(), titles.filter((t) => /Context|Projects|Models|Tools|Speed/.test(t)), await p.getByText("This card is not rebuilt yet. Use the released app for it.").count()], [want, 1, names, agent === "ollama" ? 5 : 6]);
+  return same([await tiles(p), await p.getByText(sub, { exact: true }).count(), titles.filter((t) => /Context|Projects|Models|Tools|Speed/.test(t)), await p.getByText("This card is not rebuilt yet. Use the released app for it.").count()], [want, 1, names, 5]);
 });
 await check("1.11 files that can't be read: N/A with the reason, once for the whole row (faked)", async () => {
   const p = await signedIn("?static#/trash", {}, APP); await p.route("**/api/overview*", (r) => r.fulfill({ json: { na: true, reason: "The files can't be read." } }));
@@ -243,13 +243,13 @@ const PARTS = [["overview", "The numbers could not be loaded.", "Your Claude Cod
 for (const [path, text, title] of PARTS) await check(`D2 ${path} fails: only that part says so; Try again fails, then helps, and the focus goes to its title`, () => noisy(async () => {
   const p = await signedIn("?static#/trash", {}, APP); let fail = true;
   await p.route(`**/api/${path}?*`, (r) => (fail ? r.fulfill({ status: 500, json: {} }) : r.fallback()));
-  await p.evaluate(() => { location.hash = "#/dashboard"; }); await p.getByText(text, { exact: true }).waitFor(); await (path === "sessions" ? tileBox(p) : rows(p).first()).waitFor();
-  const again = p.getByRole("button", { name: "Try again" });
-  const out = [await again.count(), await tileBox(p).count(), await rows(p).count() > 0, await pill(p).count()];
+  await p.evaluate(() => { location.hash = "#/dashboard"; }); await p.getByText(text, { exact: true }).first().waitFor(); await (path === "sessions" ? tileBox(p) : rows(p).first()).waitFor();
+  const again = p.getByRole("button", { name: "Try again" }).last();
+  const out = [await p.getByRole("button", { name: "Try again" }).count(), await tileBox(p).count(), await rows(p).count() > 0, await pill(p).count()];
   await again.click(); await p.waitForFunction(() => document.activeElement.textContent === "Try again");
   fail = false; await again.click(); await again.waitFor({ state: "detached" });
   await p.waitForFunction((t) => document.activeElement.textContent === t, title);
-  return same(out, [1, path === "overview" ? 0 : 1, path !== "sessions", 1]);
+  return same(out, [path === "overview" ? 1 : 2, path === "overview" ? 0 : 1, path !== "sessions", 1]);
 }));
 await check("D2 daily, live or sources fail: the tiles stand without the trend line, no pill, or Claude Code without a menu", () => noisy(async () => {
   const out = [];

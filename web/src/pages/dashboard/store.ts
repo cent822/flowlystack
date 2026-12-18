@@ -13,3 +13,12 @@ export function sortBy(key: SortKey) {
   sort = { key, dir: sort.key === key ? (sort.dir > 0 ? -1 : 1) : -1 };
   listeners.forEach((f) => f());
 }
+
+/** The session chosen in Context windows; null: the first of the list. */
+export type Picked = { agent: string; id: string } | null;
+let picked: Picked = null;
+export const usePicked = () => useSyncExternalStore((f) => { listeners.add(f); return () => { listeners.delete(f); }; }, () => picked);
+export function pickSession(next: Picked) {
+  picked = next;
+  listeners.forEach((f) => f());
+}
