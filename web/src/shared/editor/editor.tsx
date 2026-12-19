@@ -1,11 +1,15 @@
-// One prompt open for editing: Back, star, title, the line under it, tags, the text, word count, Note, Save and Copy. The Prompt Library
-// uses it and Prompt Studio will; what differs between them comes in as props. Nothing is saved until Save, except the star.
-import { ArrowLeftIcon, StarIcon } from "lucide-react";
+// One prompt open for editing: Back, star, title, the line under it, tags, the text, word count, Note, Save, Copy, the saved versions
+// (an older one, compare, delete, edit as new) and export. The Prompt Library uses it and Prompt Studio will; what differs between them
+// comes in as props. Nothing is saved until Save, except the star; only a deleted version is gone at once, after a question.
+import { useQuery } from "@tanstack/react-query";
+import { ArrowLeftIcon, EllipsisIcon, StarIcon, XIcon } from "lucide-react";
 import { type ReactNode, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
 import { Kbd } from "@/components/ui/kbd";
+import { Menu, MenuGroup, MenuGroupLabel, MenuItem, MenuPopup, MenuTrigger } from "@/components/ui/menu";
+import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control";
 import { Textarea } from "@/components/ui/textarea";
 import { api } from "@/lib/api";
 import { goHome } from "@/lib/backhome";
@@ -14,10 +18,15 @@ import { useHotkeyLabel } from "@/lib/hotkeys";
 import { useLeave } from "@/lib/leave";
 import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
+import { useConfirm } from "@/shared/confirm";
 import { CopyButton } from "@/shared/copy-button";
 import { FormDialog } from "@/shared/form-dialog";
+import { Failed, Loading } from "@/shared/page";
+import { type DiffRow, DiffRows } from "./compare";
+import { type Extra, exportBody, fileName, type Format, FORMATS, saveFile } from "./export";
+import { type Version, VersionMenu } from "./versions";
 
-export type Doc = { id: string; title: string; text: string; meta: { tags: string[]; note: string; starred: boolean }; revisions: { short: string }[] };
+export type Doc = { id: string; title: string; text: string; meta: { tags: string[]; note: string; starred: boolean }; revisions: Version[]; ts: number };
 type Draft = { title: string; tags: string; text: string; note: string };
 
 const parseTags = (s: string) => [...new Set(s.split(",").map((t) => t.trim()).filter(Boolean))];
@@ -30,6 +39,21 @@ function changes(draft: Draft, saved: Doc) {
   if (JSON.stringify(tags) !== JSON.stringify(saved.meta.tags)) patch.tags = tags;
   if (draft.note !== saved.meta.note) patch.note = draft.note;
   return { text: draft.text !== saved.text, patch };
+}
+
+const stamp = (ts: number) => new Date(ts * 1000).toLocaleString("en-US", { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" });
+/** An older version with its text. */
+type Old = Version & { text: string };
+let splitChosen: boolean | undefined;   // Split or Unified, as last picked; until then by the width of the window
+
+/** The server's compare of one saved version with the current saved text. */
+function Compared({ path, version, split }: { path: string; version: Old; split: boolean }) {
+  const { data, error, refetch } = useQuery({
+    queryKey: ["prompt-diff", path, version.hash], gcTime: 0, staleTime: Infinity, refetchOnReconnect: false,
+    queryFn: () => api<{ a: { short: string }; rows: DiffRow[] }>(`${path}/diff?a=${encodeURIComponent(version.hash)}`),
+  });
+  if (data) return <DiffRows rows={data.rows} split={split} headA={`Selected version ${data.a.short}`} headB="Current" />;
+  return error ? <Failed retry={refetch}>Could not be loaded</Failed> : <Loading />;
 }
 
 /** The Back button, also shown while the prompt is loading or when it can't be. */
@@ -46,9 +70,13 @@ type Props = {
   sub: ReactNode;
   /** Something was written: lists and counts are out of date. */
   changed: () => void;
+  /** The top of the ⋯ menu, above Export. `dirty`: something on screen is not saved. */
+  actions?: { label: string; run: (saved: Doc, dirty: boolean) => void }[];
+  /** What an export adds for this kind of prompt. */
+  exported: (saved: Doc) => Extra;
 };
 
-export function Editor({ path, doc, sub, changed }: Props) {
+export function Editor({ path, doc, sub, changed, actions, exported }: Props) {
   // The fields and what the server has. Each is also kept in a ref, so that the question before leaving reads them as they are this moment.
   const [saved, setSaved] = useState(doc), [draft, setDraft] = useState(() => draftOf(doc)), stored = useRef(saved), now = useRef(draft);
   const keep = (d: Doc) => { stored.current = d; setSaved(d); };
@@ -61,11 +89,74 @@ export function Editor({ path, doc, sub, changed }: Props) {
   const toText = () => requestAnimationFrame(() => setTimeout(() => text.current?.focus()));
   const saveKey = useHotkeyLabel("save"), noteKey = useHotkeyLabel("note"), tagsKey = useHotkeyLabel("tags");
 
+  // What is on screen: the editor, an older version, or that version compared with the current text
+  const [view, setView] = useState<{ old: Old; compare: boolean }>(), [versionsOpen, setVersionsOpen] = useState(false);
+  const [split, setSplit] = useState(() => splitChosen ?? !matchMedia("(max-width: 639px)").matches);
+  const wanted = useRef(0), asking = useRef(false), popup = useRef<HTMLDivElement>(null);   // wanted: a slow answer must not replace a later pick
+  const [ask, question] = useConfirm();
+
+  const unsaved = () => { const c = changes(now.current, stored.current); return c.text || Object.keys(c.patch).length > 0; };
   useTail([{ label: saved.title }]);
-  useLeave({
-    dirty: () => { const c = changes(now.current, stored.current); return c.text || Object.keys(c.patch).length > 0; },
-    discard: () => edit(draftOf(stored.current)),
-  });
+  useLeave({ dirty: unsaved, discard: () => edit(draftOf(stored.current)) });
+
+  const toEditor = () => { wanted.current++; setView(undefined); };
+  const pick = async (v: Version, current: boolean) => {
+    const mine = ++wanted.current;
+    setVersionsOpen(false);
+    if (current) { setView(undefined); return; }
+    try {
+      const old = await api<Old>(`${path}/revisions/${encodeURIComponent(v.hash)}`);
+      if (mine === wanted.current) setView({ old, compare: false });
+    } catch {
+      if (mine === wanted.current) toast({ kind: "failed", message: "Couldn't load this version" });   // R4
+    }
+  };
+  const remove = (v: Version) => {
+    asking.current = true;   // the version menu stays open under the question
+    ask({
+      title: "Delete version", message: "Delete this version for good? The current text is not affected.", confirm: "Delete",
+      run: async () => {
+        try {
+          const { revisions } = await api<Doc>(`${path}/revisions/${encodeURIComponent(v.hash)}`, { method: "DELETE" });
+          keep({ ...stored.current, revisions });   // only the list: title, tags and text on screen may hold unsaved edits
+          wanted.current++;
+          setView((shown) => (shown?.old.hash === v.hash ? undefined : shown));
+          changed();
+          toast({ message: "Version deleted." });
+        } catch {
+          toast({ kind: "failed", message: "Could not delete this version." });
+        }
+        return popup.current;
+      },
+      gone: () => { asking.current = false; },
+    });
+  };
+  const restore = (old: Old) => {
+    const load = () => {
+      edit({ text: old.text });
+      setMessage(`Restore ${old.short}`);
+      setStatus("Loaded into the editor. Save to make it a new version.");
+      toEditor();
+    };
+    if (now.current.text === stored.current.text) { load(); toText(); return; }   // R6: unsaved words are asked about first
+    let yes = false;
+    ask({
+      title: "Unsaved changes", message: "Your unsaved changes to the text will be replaced by this version.", confirm: "Replace",
+      run: async () => { yes = true; load(); return null; },
+      gone: () => { if (yes) toText(); },
+    });
+  };
+
+  const onScreen = view?.old.text ?? draft.text;
+  const download = async (format: Format) => {
+    const d = stored.current, typed = now.current;
+    const content = { id: d.id, title: typed.title.trim() || d.title, text: onScreen, tags: parseTags(typed.tags), note: typed.note, starred, version: view?.old.short ?? d.revisions[0]?.short ?? "original" };
+    try {
+      toast({ message: await saveFile(fileName(d.title, format), exportBody(format, content, exported(d)), format) });
+    } catch (e) {
+      if ((e as Error).name !== "AbortError") toast({ kind: "failed", message: "Could not export this prompt." });   // closing the Save dialog is not an error
+    }
+  };
 
   const write = async (note: string) => {
     if (saving.current) return;
@@ -133,25 +224,83 @@ export function Editor({ path, doc, sub, changed }: Props) {
         </label>
       </header>
       <section aria-label="Prompt" className="panel flex min-w-0 flex-col gap-3 p-4">
-        <div className="flex justify-end"><CopyButton text={draft.text} name="Copy prompt" /></div>
-        <div className="relative min-h-36 flex-1">
-          <Textarea
-            ref={text} aria-label="Prompt text" placeholder="Prompt text" spellCheck={false} value={draft.text} onChange={(e) => edit({ text: e.target.value })}
-            className="absolute inset-0 grid text-base sm:text-base [&>textarea]:field-sizing-fixed [&>textarea]:h-full [&>textarea]:min-h-0 [&>textarea]:resize-none [&>textarea]:leading-[1.55]"
-          />
-        </div>
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-          <p data-count-line="" className="hint num">{`${wordCount(draft.text)} words · ${draft.text.length} characters${versioned ? " · unsaved changes" : ""}`}</p>
-          <p role="status" className="hint min-w-0 [overflow-wrap:anywhere] empty:hidden">{status}</p>
-          <div className="ms-auto flex gap-2 pointer-coarse:gap-4">
-            <Button variant="outline" data-hotkey="note" title={`Add or edit the note (${noteKey})`} onClick={() => { setNoteText(now.current.note); setNoteOpen(true); }}>
-              + Note{draft.note.trim() && <><span aria-hidden="true" data-dot="" className="size-1.5 rounded-full bg-(--text)" /><span className="sr-only">, has a note</span></>}
-              <Kbd aria-hidden="true">{noteKey}</Kbd>
-            </Button>
-            <Button data-hotkey="save" title={`Save (${saveKey})`} onClick={save}>Save<Kbd aria-hidden="true">{saveKey}</Kbd></Button>
+        {view?.compare ? (
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="me-auto font-semibold">Compare to current</h2>
+            <SegmentedControl size="sm" role="group" aria-label="Layout" className="max-sm:order-last">   {/* narrow: the close button stays beside the title */}
+              {([["Split", true], ["Unified", false]] as const).map(([name, value]) => (
+                <SegmentedControlItem key={name} className="sm:text-[13px]" aria-pressed={split === value} data-pressed={split === value ? "" : undefined} onClick={() => { splitChosen = value; setSplit(value); }}>
+                  {name}
+                </SegmentedControlItem>
+              ))}
+            </SegmentedControl>
+            <Button size="icon" variant="ghost" aria-label="Close compare" title="Close" onClick={toEditor}><XIcon /></Button>
           </div>
+        ) : (
+          <div className="flex items-center justify-between gap-2">
+            <VersionMenu
+              versions={saved.revisions} captured={saved.ts} shown={view?.old.short} popup={popup}
+              open={versionsOpen} onOpenChange={(open) => { if (open || !asking.current) setVersionsOpen(open); }}
+              pick={pick} remove={remove}
+            />
+            <div className="flex gap-2 pointer-coarse:gap-4">
+              <CopyButton text={onScreen} name="Copy prompt" />
+              <Menu modal={false}>
+                <MenuTrigger aria-label="More actions" title="More" render={<Button size="icon-sm" variant="outline" />}><EllipsisIcon /></MenuTrigger>
+                <MenuPopup align="end" className="min-w-55">
+                  {!!actions?.length && (
+                    <MenuGroup>
+                      <MenuGroupLabel>Actions</MenuGroupLabel>
+                      {actions.map((a) => <MenuItem key={a.label} className="cursor-pointer px-2.5" onClick={() => a.run(stored.current, unsaved())}>{a.label}</MenuItem>)}
+                    </MenuGroup>
+                  )}
+                  <MenuGroup>
+                    <MenuGroupLabel>Export</MenuGroupLabel>
+                    {(Object.keys(FORMATS) as Format[]).map((f) => <MenuItem key={f} className="cursor-pointer px-2.5" onClick={() => download(f)}>{FORMATS[f].label} ({FORMATS[f].ext})</MenuItem>)}
+                  </MenuGroup>
+                </MenuPopup>
+              </Menu>
+            </div>
+          </div>
+        )}
+        {view && !view.compare && <p className="hint">Viewing an older version. Nothing changes until you edit it as a new version.</p>}
+        <div className={cn("relative flex-1", view && !view.compare ? "min-h-28" : "min-h-36")}>   {/* the line above an older version takes its room from the text */}
+          {!view ? (
+            <Textarea
+              ref={text} aria-label="Prompt text" placeholder="Prompt text" spellCheck={false} value={draft.text} onChange={(e) => edit({ text: e.target.value })}
+              className="absolute inset-0 grid text-base sm:text-base [&>textarea]:field-sizing-fixed [&>textarea]:h-full [&>textarea]:min-h-0 [&>textarea]:resize-none [&>textarea]:leading-[1.55]"
+            />
+          ) : view.compare ? (
+            <div tabIndex={0} role="region" aria-label="Differences" className="absolute inset-0 overflow-auto rounded-lg border focus-visible:outline-2">
+              <Compared path={path} version={view.old} split={split} />
+            </div>
+          ) : (
+            <div tabIndex={0} role="region" aria-label="Older version" data-old="" className="absolute inset-0 overflow-auto whitespace-pre-wrap rounded-lg border bg-(--sunken) px-3 py-2.5 text-base leading-[1.55] [overflow-wrap:anywhere] focus-visible:outline-2">{view.old.text}</div>
+          )}
         </div>
+        {view ? (
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <p data-old-line="" className="hint num min-w-0 [overflow-wrap:anywhere]">{`${view.old.short} · ${stamp(view.old.ts)} · ${view.old.message}`}</p>
+            <div className="ms-auto flex flex-wrap justify-end gap-2 pointer-coarse:gap-4">
+              {!view.compare && <Button variant="outline" onClick={() => { wanted.current++; setView({ ...view, compare: true }); }}>Compare to current</Button>}
+              <Button onClick={() => restore(view.old)}>Edit as new version</Button>
+            </div>
+          </div>
+        ) : (
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <p data-count-line="" className="hint num">{`${wordCount(draft.text)} words · ${draft.text.length} characters${versioned ? " · unsaved changes" : ""}`}</p>
+            <p role="status" className="hint min-w-0 [overflow-wrap:anywhere] empty:hidden">{status}</p>
+            <div className="ms-auto flex gap-2 pointer-coarse:gap-4">
+              <Button variant="outline" data-hotkey="note" title={`Add or edit the note (${noteKey})`} onClick={() => { setNoteText(now.current.note); setNoteOpen(true); }}>
+                + Note{draft.note.trim() && <><span aria-hidden="true" data-dot="" className="size-1.5 rounded-full bg-(--text)" /><span className="sr-only">, has a note</span></>}
+                <Kbd aria-hidden="true">{noteKey}</Kbd>
+              </Button>
+              <Button data-hotkey="save" title={`Save (${saveKey})`} onClick={save}>Save<Kbd aria-hidden="true">{saveKey}</Kbd></Button>
+            </div>
+          </div>
+        )}
       </section>
+      {question}
       <FormDialog
         open={versionOpen} title="Save new version" confirm="Save"
         onCancel={() => { cancelled.current = true; setVersionOpen(false); }}
