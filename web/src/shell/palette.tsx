@@ -10,6 +10,7 @@ import { dialogOpen, focusTags } from "@/lib/hotkeys";
 import { mayLeave } from "@/lib/leave";
 import { type Findable, rank } from "@/lib/rank";
 import { PAGES } from "@/lib/route";
+import { listed, hrefOf } from "@/pages/collections/data";
 import { SAMPLES, type SamplesState, askAddSamples, askRemoveSamples, hasSamples } from "@/lib/samples";
 import { useSession } from "@/lib/session";
 import { setMode, useDark } from "@/lib/theme";
@@ -55,6 +56,14 @@ const studioActions = (): Entry[] => [
   { label: "Edit prompt properties", where: "Prompt Studio", keywords: "properties metadata purpose target use when example documentation note details header", kind: "Action", icon: <SearchIcon />,
     ...(onStudioPrompt() ? { run: () => setTimeout(() => dispatchEvent(new Event("studio-properties")), 80) } : { to: "#/studio" }) } as Entry,   // after the palette has gone
 ];
+const newCollection = () => when('[data-new-collection]', () => document.querySelector<HTMLElement>("[data-new-collection]")!.click());
+/** The collections by name, as the list last had them; My prompts last. */
+const collectionEntries = (): Entry[] => [
+  { label: "New collection", where: "Collections", keywords: "knowledge create documents rag", kind: "Action", icon: <PlusIcon />, to: "#/collections", run: newCollection },
+  link("Set up the embedding model", "Collections", "#/settings/knowledge", "knowledge embedding model ollama pull index"),
+  ...listed.filter((c) => !c.builtin).map((c) => link(c.name, "Collection", hrefOf(c.id), "open knowledge documents " + c.tags.join(" "), <SearchIcon />)),
+  ...listed.filter((c) => c.builtin).map((c) => link(c.name, "Collection", hrefOf(c.id), "open knowledge library studio prompts", <SearchIcon />)),
+];
 /** Every entry in its fixed order. The actions of a page arrive with that page. */
 const entries = ({ pinned, setPinned, signOut }: Doing, login: boolean, dark: boolean, samples: Entry[], others: Entry[]): Entry[] => [
   ...pages,
@@ -73,6 +82,7 @@ const entries = ({ pinned, setPinned, signOut }: Doing, login: boolean, dark: bo
   link("About FlowlyStack", "Settings", "#/settings/about", "version about credits licence", <InfoIcon />),
   link("Capture setup", "Prompt Library", "#/prompts?setup=1", "hook import sync codex open webui capture", <WrenchIcon />),
   ...studioActions(),
+  ...collectionEntries(),
   { label: pinned ? "Unpin sidebar (auto-hide)" : "Pin sidebar open", where: "", keywords: "navigation menu toggle", kind: "Action", icon: <PanelLeftIcon />, run: () => setPinned(!pinned) },
   ...others,
 ];

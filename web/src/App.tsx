@@ -22,6 +22,7 @@ const BUILT: Partial<Record<PageId, ComponentType>> = {
   studio: page(() => import("./pages/studio/list")),
   prompts: page(() => import("./pages/library/list")),
   dashboard: page(() => import("./pages/dashboard/dashboard")),
+  collections: page(() => import("./pages/collections/list")),
   trash: page(() => import("./pages/trash/trash")),
   whatsnew: page(() => import("./pages/whatsnew/whatsnew")),
   settings: page(() => import("./pages/settings/settings")),
@@ -40,7 +41,8 @@ export function App() {
 function Page() {
   const { page, parts } = useAddress();
   const one = !parts.length ? undefined : page === "prompts" ? Prompt : page === "studio" ? (parts[0] === "new" ? StudioNew : StudioPrompt) : undefined;
-  const Built = one ?? BUILT[page] ?? NotRebuilt;
+  // One collection's own page comes with the next step
+  const Built = page === "collections" && parts.length ? NotRebuilt : one ?? BUILT[page] ?? NotRebuilt;
   return <Broken key={page} title={PAGES[page]}><Built /></Broken>;
 }
 
