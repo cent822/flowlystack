@@ -6,21 +6,17 @@ import { Button } from "@/components/ui/button";
 import { Menu, MenuItem, MenuPopup, MenuSeparator, MenuTrigger } from "@/components/ui/menu";
 import { ago } from "@/lib/time";
 import { cn } from "@/lib/utils";
+import { State, type Tone } from "@/shared/state";
 import { type Collection, type Status, hrefOf, plural } from "./data";
 
-const STATE: Record<Status, [word: string, tone: "ok" | "info" | "plain" | "bad"]> = {
+const STATE: Record<Status, [word: string, tone: Tone]> = {
   ready: ["Ready", "ok"], preparing: ["Preparing", "info"], waiting_model: ["Waiting for a model", "plain"],
   keyword: ["Keyword search", "plain"], empty: ["Add documents", "plain"], failed: ["Failed", "bad"],
 };
-/** A word and a dot; while preparing also how far it is, with a bar. */
-function State({ c }: { c: Collection }) {
-  const [word, tone] = STATE[c.status] ?? [c.status, "plain"], percent = c.status === "preparing" ? Math.round((c.progress || 0) * 100) : null;
-  return (
-    <div data-state className="grid justify-items-end gap-1.5 max-sm:justify-items-start">
-      <Badge data-tone={tone}><span aria-hidden="true" className="size-2 rounded-full bg-current" />{word}{percent !== null && <span className="num">{percent}%</span>}</Badge>
-      {percent !== null && <span aria-hidden="true" className="block h-2 w-28 overflow-hidden rounded-sm bg-(--plain)"><span className="block h-full bg-(--ink)" style={{ width: `${percent}%` }} /></span>}
-    </div>
-  );
+/** While preparing also how far it is. */
+function CollectionState({ c }: { c: Collection }) {
+  const [word, tone] = STATE[c.status] ?? [c.status, "plain"];
+  return <State word={word} tone={tone} percent={c.status === "preparing" ? Math.round((c.progress || 0) * 100) : null} />;
 }
 
 const meta = (c: Collection) => (c.builtin
@@ -54,7 +50,7 @@ export function Rows({ items, list, at, marked, onPointerMove, star, rename, rem
               {c.description && !c.builtin && <p data-description className="truncate">{c.description}</p>}
               {!!c.tags.length && <p data-tags className="flex flex-wrap gap-1.5">{c.tags.map((t, n) => <Badge key={n} data-tone="plain" className="max-w-full"><span className="truncate">{t}</span></Badge>)}</p>}
             </div>
-            <State c={c} />
+            <CollectionState c={c} />
           </div>
           <Button data-star="" size="icon-xs" variant="ghost" aria-pressed={c.star} aria-label={c.star ? "Remove star" : "Star"} title={c.star ? "Remove star" : "Star"} className={cn(ACTION, c.star && "text-(--star)")} onClick={() => star(c)}>
             <StarIcon className={cn(c.star && "fill-current")} />

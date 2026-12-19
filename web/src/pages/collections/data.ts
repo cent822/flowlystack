@@ -12,6 +12,19 @@ export type Collection = {
 };
 export type List = { total: number; items: Collection[] };
 
+export type DocStatus = "waiting" | "reading" | "indexing" | "ready" | "failed";
+export type Doc = {
+  id: string; name: string; type: string; size: number; status: DocStatus; error: string; warnings?: string[]; passages: number;
+  /** Every collection that holds it; the file is stored once. */
+  collections?: string[];
+};
+export type Index = {
+  state: string; error?: string; model?: string; vector_pending?: number; keyword_pending?: number;
+  progress?: { docs_total?: number; docs_done?: number; current?: string; docs?: Record<string, [done: number, total: number]> };
+  prompts?: { enabled: boolean; count: number; pending: number };
+};
+export const documentsHref = (id: string) => hrefOf(id) + "/documents";
+
 export const SHOWS = { all: "All", ready: "Ready", preparing: "Preparing", starred: "Starred" } as const;
 export type Show = keyof typeof SHOWS;
 export type Sort = "name" | "documents" | "edited";

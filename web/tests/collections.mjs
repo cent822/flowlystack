@@ -93,7 +93,7 @@ await check("1.13 S6-R1 New collection: a name is asked for; a refusal keeps the
   await p.route("**/api/collections", (r) => (r.request().method() === "POST" ? r.fulfill({ status: 500, json: { detail: "The disk is full." } }) : r.fallback()));
   await noisy(async () => { await press(dialog(p), "Create"); await alert(p).getByText("Could not create the collection: The disk is full.").waitFor(); });
   out.push(await dialog(p).getByLabel("Name").inputValue(), await dialog(p).getByLabel(/Tags/).inputValue());
-  await p.unrouteAll(); await press(dialog(p), "Create"); await main(p).getByText("This page is not rebuilt yet.", { exact: false }).waitFor();
+  await p.unrouteAll(); await press(dialog(p), "Create"); await main(p).getByRole("button", { name: "Add documents" }).waitFor();
   const made = (await get(p, "collections")).items.find((c) => c.name === "Zebra notes");
   out.push(hash(p) === `#/collections/${made.id}/documents`, made.tags, made.description);
   return same(out, [["Name", "What is in it (optional)", "Tags (optional, separated by commas)"], ["Product docs", "Manuals and release notes for the app", "work, reference"], "Give the collection a name.", "Zebra notes", "pond, work, pond,", true, ["pond", "work"], "About the pond"]);
@@ -101,7 +101,7 @@ await check("1.13 S6-R1 New collection: a name is asked for; a refusal keeps the
 await check("1.7 a row: name, counts, description, tags, the state; the whole row opens it", async () => {
   const p = await open(), r = row(p, "Zebra notes");
   const out = [await r.locator("[data-meta]").innerText(), await r.locator("[data-description]").innerText(), await r.locator("[data-tags] > *").allInnerTexts(), await r.locator("[data-state]").innerText()];
-  await r.click({ position: { x: 300, y: 8 } }); await main(p).getByText("This page is not rebuilt yet.", { exact: false }).waitFor(); out.push(/^#\/collections\/col-/.test(hash(p)));
+  await r.click({ position: { x: 300, y: 8 } }); await main(p).getByRole("button", { name: "Add documents" }).waitFor(); out.push(/^#\/collections\/col-/.test(hash(p)));
   return same(out, ["0 documents · 0 passages · edited just now", "About the pond", ["pond", "work"], "Add documents", true]);
 });
 await check("1.2 1.3 1.4 1.6 S6-R5 search, Show and sorting, all in the address, without new Back steps; searching: newest first, nothing marked", async () => {
@@ -204,8 +204,8 @@ await check("1.15 the arrows from the search field, Enter opens, Esc lets go; th
   await p.keyboard.press("Meta+Shift+S"); out.push(await search(p).evaluate((e) => e === document.activeElement));
   await p.keyboard.press("ArrowDown"); await p.keyboard.press("ArrowDown"); out.push(await lit());
   await p.keyboard.press("Escape"); out.push(await lit()); await search(p).focus(); await p.keyboard.press("ArrowDown"); await p.keyboard.press("Enter");
-  await main(p).getByText("This page is not rebuilt yet.", { exact: false }).waitFor(); out.push(hash(p));
-  return same(out, [true, 1, -1, "#/collections/prompts"]);
+  await main(p).locator("[data-counts]").waitFor(); out.push(hash(p));
+  return same(out, [true, 1, -1, "#/collections/prompts/documents"]);
 });
 await check("1.17 ⌘K: New collection from anywhere, the setup entry, and each collection by name once the list has been loaded", async () => {
   const p = await signedIn("#/dashboard", undefined, APP), out = [];

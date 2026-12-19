@@ -5,15 +5,17 @@
 import { createServer } from "node:http";
 import { fileURLToPath } from "node:url";
 
-async function serve(port, answer) {
+async function serve(port, answer, wait = () => 0) {
   const seen = [];
   const server = createServer((req, res) => {
     let body = "";
     req.on("data", (d) => { body += d; });
     req.on("end", () => {
       seen.push({ method: req.method, path: req.url, key: req.headers.authorization ?? "", body });
-      const [status, data] = answer(req, body ? JSON.parse(body) : undefined) ?? [404, { error: { message: "no such route" } }];
-      res.writeHead(status, { "content-type": "application/json", connection: "close" }).end(JSON.stringify(data));
+      setTimeout(() => {
+        const [status, data] = answer(req, body ? JSON.parse(body) : undefined) ?? [404, { error: { message: "no such route" } }];
+        res.writeHead(status, { "content-type": "application/json", connection: "close" }).end(JSON.stringify(data));
+      }, wait(req));
     });
   });
   const on = () => new Promise((ok, fail) => { server.once("error", fail); server.listen(port, "127.0.0.1", () => { server.off("error", fail); port = server.address().port; ok(); }); });
@@ -24,12 +26,13 @@ async function serve(port, answer) {
 
 /** `models` can be changed while it runs. The vectors only need to have the right shape. */
 export async function fakeOllama({ port = 0, models = ["embeddinggemma:latest", "nomic-embed-text:latest", "gemma3:1b", "qwen3:4b"] } = {}) {
-  const state = { models };
+  const state = { models, delay: 0, broken: false };   // delay and broken: for the vectors only
   const s = await serve(port, (req, body) => {
     if (req.url === "/api/version") return [200, { version: "0.40.12" }];
     if (req.url === "/api/tags") return [200, { models: state.models.map((name) => ({ name })) }];
+    if (req.url === "/api/embed" && state.broken) return [500, { error: "the model crashed" }];
     if (req.url === "/api/embed") return [200, { embeddings: body.input.map((t) => Array.from({ length: 8 }, (_, i) => 0.01 + ((t.charCodeAt(i % t.length) || 1) % 13))) }];
-  });
+  }, (req) => (req.url === "/api/embed" ? state.delay : 0));
   return Object.assign(state, s, { url: s.address });
 }
 

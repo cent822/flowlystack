@@ -1,6 +1,6 @@
 // ⌘K: go to a page or run an action by its name. Not a search in prompts; the pages have their own.
 import { useQueryClient } from "@tanstack/react-query";
-import { BotIcon, BoxesIcon, InfoIcon, LogOutIcon, MoonIcon, PanelLeftIcon, PlusIcon, SearchIcon, SettingsIcon, SparklesIcon, SunIcon, TagIcon, WrenchIcon } from "lucide-react";
+import { BotIcon, BoxesIcon, FileTextIcon, InfoIcon, LogOutIcon, MoonIcon, PanelLeftIcon, PlusIcon, SearchIcon, SettingsIcon, SparklesIcon, SunIcon, TagIcon, WrenchIcon } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { Command, CommandDialog, CommandDialogPopup, CommandEmpty, CommandFooter, CommandInput, CommandItem, CommandList, CommandPanel } from "@/components/ui/command";
@@ -64,6 +64,11 @@ const collectionEntries = (): Entry[] => [
   ...listed.filter((c) => !c.builtin).map((c) => link(c.name, "Collection", hrefOf(c.id), "open knowledge documents " + c.tags.join(" "), <SearchIcon />)),
   ...listed.filter((c) => c.builtin).map((c) => link(c.name, "Collection", hrefOf(c.id), "open knowledge library studio prompts", <SearchIcon />)),
 ];
+/** On a collection's page. New chat comes with Chat. */
+const openCollection = (): Entry[] => {
+  const id = /^#\/collections\/([^/?]+)/.exec(location.hash)?.[1];
+  return id ? [link("Open Documents", "Collection", `#/collections/${id}/documents`, "files upload add documents tab", <FileTextIcon />)] : [];
+};
 /** Every entry in its fixed order. The actions of a page arrive with that page. */
 const entries = ({ pinned, setPinned, signOut }: Doing, login: boolean, dark: boolean, samples: Entry[], others: Entry[]): Entry[] => [
   ...pages,
@@ -82,6 +87,7 @@ const entries = ({ pinned, setPinned, signOut }: Doing, login: boolean, dark: bo
   link("About FlowlyStack", "Settings", "#/settings/about", "version about credits licence", <InfoIcon />),
   link("Capture setup", "Prompt Library", "#/prompts?setup=1", "hook import sync codex open webui capture", <WrenchIcon />),
   ...studioActions(),
+  ...openCollection(),
   ...collectionEntries(),
   { label: pinned ? "Unpin sidebar (auto-hide)" : "Pin sidebar open", where: "", keywords: "navigation menu toggle", kind: "Action", icon: <PanelLeftIcon />, run: () => setPinned(!pinned) },
   ...others,
