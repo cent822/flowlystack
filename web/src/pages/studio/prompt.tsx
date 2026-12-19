@@ -1,5 +1,5 @@
-// One Studio prompt (#/studio/<id>): the shared editor with what Studio adds, the status, its properties and where it came from. Status is
-// written by Save; properties are written at once by Done, and go with Save only when that failed.
+// One Studio prompt (#/studio/<id>): the shared editor with what Studio adds, the status, its properties, its notes and pictures and where
+// it came from. Status is written by Save; properties are written at once by Done, and go with Save only when that failed.
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 import { ApiError, api } from "@/lib/api";
@@ -8,6 +8,7 @@ import { Back, type Doc, Editor } from "@/shared/editor/editor";
 import { studioExport } from "@/shared/editor/export";
 import { Empty, Loading } from "@/shared/page";
 import type { Status } from "./data";
+import { NotesButton } from "./notes";
 import { PropertiesButton, type Prop, sameProps } from "./properties";
 import { FinalHint, StatusControl } from "./status";
 
@@ -51,10 +52,10 @@ function One({ id }: { id: string }) {
       ...(sameProps(properties(saved), meta.properties) ? {} : { properties: properties(saved) }),
     };
   };
-  const from = data.derived_from;
+  const from = data.derived_from, changed = () => client.invalidateQueries({ queryKey: ["studio"] });
   return (
     <Editor
-      path={path} doc={data} noNote changed={() => client.invalidateQueries({ queryKey: ["studio"] })}
+      path={path} doc={data} noNote changed={changed}
       sub={<>
         <span>{data.id}</span><span>Created {stamp(data.ts)}</span>
         {from && <span>Derived from <a className="text-(--link) underline-offset-2 hover:underline" href={"#/prompts/" + encodeURIComponent(from.id)}>{from.title || "a Library prompt"}</a>{from.title === null && " (no longer in the Library)"}</span>}
@@ -63,7 +64,10 @@ function One({ id }: { id: string }) {
       refuse={(text) => (text.trim() ? undefined : "Write some text first")}
       beside={(saved) => <StatusControl status={status(saved)} choose={(s) => choose({ status: s })} />}
       below={(saved, textChanged) => <FinalHint shown={textChanged && status(saved) === "final"} refine={() => choose({ status: "refined" })} />}
-      buttons={(hands) => <PropertiesButton path={path} hands={hands} list={properties(hands.saved)} hold={(list) => choose({ properties: list })} wrote={() => client.invalidateQueries({ queryKey: ["studio"] })} />}
+      buttons={(hands) => <>
+        <NotesButton id={data.id} path={path} hands={hands} list={properties(hands.saved)} written={() => choose({ properties: undefined })} wrote={changed} />
+        <PropertiesButton path={path} hands={hands} list={properties(hands.saved)} hold={(list) => choose({ properties: list })} wrote={changed} />
+      </>}
       exported={(saved) => {
         const d = saved as Studio;
         return studioExport({ status: status(saved), properties: properties(saved), variables: d.variables, derived_from: d.derived_from ?? null, ts: d.ts });

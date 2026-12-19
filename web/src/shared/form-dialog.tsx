@@ -1,9 +1,11 @@
 // A dialog with fields: the title, a line of explanation, the fields, the reason when something is wrong, and the buttons. Enter in a field
 // (or ⌘↵ anywhere in it) presses the main button. The caller keeps what is typed, so a refusal from the server leaves everything in place
 // (S6). One dialog can go through several steps (password, then QR code, then backup codes): only its content changes, it stays open.
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type ComponentProps, type ReactNode, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogDescription, DialogFooter, DialogHeader, DialogPanel, DialogPopup, DialogTitle } from "@/components/ui/dialog";
+import { Kbd } from "@/components/ui/kbd";
+import { cn } from "@/lib/utils";
 
 type Props = {
   open: boolean;
@@ -24,10 +26,14 @@ type Props = {
   wide?: boolean;
   /** More buttons, on the left of the row (Copy, Download). */
   extra?: ReactNode;
+  /** The keys of the main button, shown on it. */
+  confirmKbd?: string;
+  /** For the whole dialog, header and buttons included: a drop of files. */
+  drop?: Pick<ComponentProps<"div">, "onDragOver" | "onDragLeave" | "onDrop" | "className">;
   children?: ReactNode;
 };
 
-export function FormDialog({ open, onCancel, onGone, title, intro, confirm, cancel = "Cancel", submit, error, extra, wide, children }: Props) {
+export function FormDialog({ open, onCancel, onGone, title, intro, confirm, cancel = "Cancel", submit, error, extra, wide, confirmKbd, drop, children }: Props) {
   const [busy, setBusy] = useState(false), from = useRef<HTMLElement | null>(null), running = useRef(false);
   useEffect(() => { if (open) from.current = document.activeElement as HTMLElement; }, [open]);
   const run = async () => {
@@ -45,7 +51,7 @@ export function FormDialog({ open, onCancel, onGone, title, intro, confirm, canc
       onOpenChangeComplete={(v) => { if (!v) onGone?.(); }}
     >
       <DialogPopup
-        className={wide ? "max-w-180" : "max-w-120"} showCloseButton={false}
+        {...drop} className={cn(wide ? "max-w-180" : "max-w-120", drop?.className)} showCloseButton={false}
         finalFocus={() => (from.current?.isConnected ? from.current : document.getElementById("set-title") ?? true)}   // the button that was used; the section title when it is gone (S2)
       >
         <form
@@ -64,7 +70,7 @@ export function FormDialog({ open, onCancel, onGone, title, intro, confirm, canc
           <DialogFooter className="items-center">
             {extra && <div className="flex flex-wrap gap-2 sm:me-auto">{extra}</div>}
             {cancel !== null && <Button type="button" variant="outline" disabled={busy} onClick={close}>{cancel}</Button>}
-            <Button type="submit" loading={busy}>{confirm}</Button>
+            <Button type="submit" loading={busy}>{confirm}{confirmKbd && <Kbd aria-hidden="true">{confirmKbd}</Kbd>}</Button>
           </DialogFooter>
         </form>
       </DialogPopup>

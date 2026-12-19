@@ -7,7 +7,10 @@ export const MAX_IMAGES = 10;
 const MAX_BYTES = 5 * 1024 * 1024, THUMB_W = 480, THUMB_MAX_BYTES = 480 * 1024;
 export const ACCEPT = "image/png,image/jpeg,image/webp";
 
-export const imageUrl = (id: string, image: string) => `/api/studio/${encodeURIComponent(id)}/images/${image}/thumb`;
+const address = (id: string, image: string) => `/api/studio/${encodeURIComponent(id)}/images/${image}`;
+/** The small copy, and the picture as it was added. */
+export const imageUrl = (id: string, image: string) => address(id, image) + "/thumb";
+export const fullUrl = address;
 
 /** "" for a PNG, JPG or WebP of at most 5 MB; else why it was refused. */
 export async function check(file: File) {
@@ -37,6 +40,15 @@ async function thumbnail(file: Blob) {
   } catch { return null; }
 }
 
+const putThumbnail = async (id: string, image: string, file: Blob) => {
+  const small = await thumbnail(file);
+  if (small) await api(`studio/${encodeURIComponent(id)}/images/${image}/thumb`, { method: "PUT", body: small }).catch(() => {});   // a missing one only costs speed
+};
+/** The small copy of a picture the server stored by itself (a link preview's). */
+export async function thumbFor(id: string, image: string) {
+  try { await putThumbnail(id, image, await (await fetch(fullUrl(id, image))).blob()); } catch { /* the original serves as its own thumbnail */ }
+}
+
 /** Uploads one by one, until the prompt has ten; `have` is how many it holds now. A message says what was not added. Returns how many were. */
 export async function addImages(id: string, files: File[], have = 0) {
   const path = `studio/${encodeURIComponent(id)}/images`, problems: string[] = [];
@@ -48,8 +60,7 @@ export async function addImages(id: string, files: File[], have = 0) {
     try {
       const image = await api<{ id: string }>(`${path}?name=${encodeURIComponent(file.name)}`, { method: "POST", body: file });
       added++;
-      const small = await thumbnail(file);
-      if (small) await api(`${path}/${image.id}/thumb`, { method: "PUT", body: small }).catch(() => {});   // a missing one only costs speed
+      await putThumbnail(id, image.id, file);
     } catch (e) {
       problems.push(`${name}: ${e instanceof ApiError ? e.message : "could not reach the server"}`);
     }

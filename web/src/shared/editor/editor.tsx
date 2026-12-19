@@ -92,7 +92,7 @@ type Props = {
   /** Beside the tags, and below them. `textChanged`: the text in the editor is not the saved one. */
   beside?: (saved: Doc) => ReactNode;
   below?: (saved: Doc, textChanged: boolean) => ReactNode;
-  /** Buttons left of Save. */
+  /** Buttons left of Save. They stay mounted over an older version, where they are not seen. */
   buttons?: (hands: Hands) => ReactNode;
   /** No "+ Note": the page has its own place for the note. */
   noNote?: boolean;
@@ -222,6 +222,15 @@ export function Editor({ path, doc, sub, changed, actions, exported, fields, ref
   };
 
   const versioned = draft.text !== saved.text;
+  // Always on the page, out of sight over an older version: a dialog of theirs can then be opened from ⌘K there too. Their keys press
+  // only a button that can be seen.
+  const own = buttons?.({
+    saved, say: setStatus, toText,
+    wrote: (meta) => {
+      keep({ ...stored.current, meta: { ...stored.current.meta, ...meta } });
+      if (meta.note !== undefined) edit({ note: meta.note });
+    },
+  });
   return (
     <div className="grid min-h-full grid-cols-[minmax(0,1fr)] grid-rows-[auto_auto_minmax(16rem,1fr)] gap-3 px-6 py-4 max-sm:px-4">
       <h1 className="sr-only">{saved.title}</h1>
@@ -306,7 +315,7 @@ export function Editor({ path, doc, sub, changed, actions, exported, fields, ref
             <div tabIndex={0} role="region" aria-label="Older version" data-old="" className="absolute inset-0 overflow-auto whitespace-pre-wrap rounded-lg border bg-(--sunken) px-3 py-2.5 text-base leading-[1.55] [overflow-wrap:anywhere] focus-visible:outline-2">{view.old.text}</div>
           )}
         </div>
-        {view ? (
+        {view && (
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
             <p data-old-line="" className="hint num min-w-0 [overflow-wrap:anywhere]">{`${view.old.short} · ${stamp(view.old.ts)} · ${view.old.message}`}</p>
             <div className="ms-auto flex flex-wrap justify-end gap-2 pointer-coarse:gap-4">
@@ -314,26 +323,23 @@ export function Editor({ path, doc, sub, changed, actions, exported, fields, ref
               <Button onClick={() => restore(view.old)}>Edit as new version</Button>
             </div>
           </div>
-        ) : (
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        )}
+        <div className={cn("flex flex-wrap items-center gap-x-4 gap-y-2", view && "hidden")}>
+          {!view && <>
             <p data-count-line="" className="hint num">{`${wordCount(draft.text)} words · ${draft.text.length} characters${versioned ? " · unsaved changes" : ""}`}</p>
             <p role="status" className="hint min-w-0 [overflow-wrap:anywhere] empty:hidden">{status}</p>
-            <div className="ms-auto flex flex-wrap justify-end gap-2 pointer-coarse:gap-4">
-              {buttons?.({
-                saved, say: setStatus, toText,
-                wrote: (meta) => {
-                  keep({ ...stored.current, meta: { ...stored.current.meta, ...meta } });
-                  if (meta.note !== undefined) edit({ note: meta.note });
-                },
-              })}
+          </>}
+          <div className="ms-auto flex flex-wrap justify-end gap-2 pointer-coarse:gap-4">
+            {own}
+            {!view && <>
               {!noNote && <Button variant="outline" data-hotkey="note" title={`Add or edit the note (${noteKey})`} onClick={() => { setNoteText(now.current.note); setNoteOpen(true); }}>
                 + Note{draft.note.trim() && <><span aria-hidden="true" data-dot="" className="size-1.5 rounded-full bg-(--text)" /><span className="sr-only">, has a note</span></>}
                 <Kbd aria-hidden="true">{noteKey}</Kbd>
               </Button>}
               <Button data-hotkey="save" title={`Save (${saveKey})`} onClick={save}>Save<Kbd aria-hidden="true">{saveKey}</Kbd></Button>
-            </div>
+            </>}
           </div>
-        )}
+        </div>
       </section>
       {question}
       <FormDialog

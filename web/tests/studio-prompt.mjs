@@ -76,7 +76,7 @@ await check("2.4 unsaved new text: Back, a link and the browser's Back ask; Canc
 
 await check("2.5 2.6 the star, title, id and date, tags and breadcrumb are the server's; Derived from links to the Library prompt, or says it is gone", async () => {
   const p = await open(), out = [], d = await saved(p), sub = await p.locator("[data-sub] > span").allInnerTexts();
-  out.push(await title(p).inputValue(), await tags(p).inputValue(), await crumb(p), sub.length, sub[0] === p.id, sub[1].startsWith("Created "), await button(p, "Star").getAttribute("aria-pressed"), await main(p).getByRole("button", { name: /Note|Assistant|Trash/ }).count(), d.text === await text(p).inputValue());
+  out.push(await title(p).inputValue(), await tags(p).inputValue(), await crumb(p), sub.length, sub[0] === p.id, sub[1].startsWith("Created "), await button(p, "Star").getAttribute("aria-pressed"), await main(p).getByRole("button", { name: /\+ Note|Assistant|Trash/ }).count(), d.text === await text(p).inputValue());
   await button(p, "Star").click(); await wait(300); out.push((await saved(p)).meta.starred);
   const source = (await get(p, "prompts?page_size=1")).items[0], copy = (await send(p, "POST", "studio", { from_library: source.id })).id;
   await p.evaluate((id) => { location.hash = "#/studio/" + id; }, copy); await p.getByText("Derived from").waitFor();

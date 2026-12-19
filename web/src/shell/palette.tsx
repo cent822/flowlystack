@@ -48,6 +48,8 @@ const focusSearch = () => when('input[data-search="studio"]', () => { const i = 
 const studioActions = (): Entry[] => [
   link("New prompt", "Prompt Studio", "#/studio/new", "create write add studio", <PlusIcon />),
   { label: "Find a Studio prompt", where: "Prompt Studio", keywords: "search studio reusable", kind: "Action", icon: <SearchIcon />, run: focusSearch, ...(onStudio() ? {} : { to: "#/studio" }) } as Entry,
+  { label: "Notes & pictures", where: "Prompt Studio", keywords: "note notes pictures images picture link reference cover photo", kind: "Action", icon: <SearchIcon />,
+    ...(onStudioPrompt() ? { run: () => setTimeout(() => dispatchEvent(new Event("studio-notes")), 80) } : { to: "#/studio" }) } as Entry,
   { label: "Edit prompt properties", where: "Prompt Studio", keywords: "properties metadata purpose target use when example documentation note details header", kind: "Action", icon: <SearchIcon />,
     ...(onStudioPrompt() ? { run: () => setTimeout(() => dispatchEvent(new Event("studio-properties")), 80) } : { to: "#/studio" }) } as Entry,   // after the palette has gone
 ];
