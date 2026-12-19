@@ -20,9 +20,9 @@ const NAMES: Record<string, string> = {
 };
 const SLOW = "ps-slow", SLOW_NAME = "A name that came late";
 const LINKS: [string, string][] = [
-  ["A Studio prompt", "#/studio/ps-1?from=list"], ["A new prompt", "#/studio/new"],
-  ["A very long name", "#/studio/ps-long"], ["A name with <b> in it", "#/studio/ps-tag"], ["A name that comes 2 seconds late", `#/studio/${SLOW}`],
-  ["An id with / ? % and spaces", `#/studio/${encodeURIComponent("a/b?c 100% d")}`], ["A broken %", "#/studio/50%-off?q=50%"],
+  ["A Studio prompt", "#/lattice/ps-1?from=list"], ["A new prompt", "#/lattice/new"],
+  ["A very long name", "#/lattice/ps-long"], ["A name with <b> in it", "#/lattice/ps-tag"], ["A name that comes 2 seconds late", `#/lattice/${SLOW}`],
+  ["An id with / ? % and spaces", `#/lattice/${encodeURIComponent("a/b?c 100% d")}`], ["A broken %", "#/lattice/50%-off?q=50%"],
   ["A collection", "#/collections/col-1"], ["A document", "#/collections/col-1/documents/doc-1"], ["A document with a long name", "#/collections/col-1/documents/doc-long?page=2"],
   ["A project", "#/linkshell/ls-1"], ["Follow", "#/linkshell/ls-1/follow"], ["Outline", "#/linkshell/ls-1/outline"],
   ["A chart", "#/gallery/pulse?source=documents"], ["An unknown address", "#/nothing/here?x=1"],
@@ -129,7 +129,7 @@ export function MadeUpToasts() {
       <div className="flex flex-wrap gap-2">
         {b("Worked", () => toast({ message: "Saved" }))}
         {b("Failed", () => toast({ message: "Couldn't save. Check that FlowlyStack is running.", kind: "failed" }))}
-        {b("With a page to open", () => toast({ message: `“${NAMES["ps-tag"]}” created`, action: "Open in Studio", onAction: () => go("#/studio/ps-1") }))}
+        {b("With a page to open", () => toast({ message: `“${NAMES["ps-tag"]}” created`, action: "Open in Studio", onAction: () => go("#/lattice/ps-1") }))}
         {b("A long one", () => toast({ message: `${LONG}. ${LONG}. ${LONG.slice(0, 80)}`, kind: "info", action: "Undo" }))}
         {b("In 3 seconds", () => setTimeout(() => toast({ message: "Couldn't save. This one came 3 seconds later.", kind: "failed" }), 3000))}
       </div>

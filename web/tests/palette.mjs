@@ -1,9 +1,9 @@
 // ⌘K, the Search button, the shortcuts, Esc and Back to main page. The numbers are the lines of the agreed list for this step.
 // All on the test build: the test buttons are in tests/app/made-up.tsx, until real pages have them; the search field is the Library's.
-import { TEST_URL as URL_, check, press, problems, same, signedInTest as signedIn, aPrompt, edited, promptText as text } from "./setup.mjs";
+import { TEST_URL as URL_, check, press, problems, same, signedInTest as signedIn, aPrompt, aStudioPrompt, edited, promptText as text } from "./setup.mjs";
 
 const PAGES = ["Dashboard", "Prompt Library", "Prompt Studio", "Linkshell", "Trash", "Collections", "Gallery", "Lattice"];
-const ACTIONS = ["Tags", "Tags", "Sign out", "Add sample content", "Switch to night mode", "Settings", "Studio Assistant settings", "Knowledge settings", "Keyboard shortcuts", "MCP settings", "Connection settings", "What's new", "About FlowlyStack", "Capture setup", "New prompt", "Find a Studio prompt", "Pin sidebar open"];
+const ACTIONS = ["Tags", "Tags", "Sign out", "Add sample content", "Switch to night mode", "Settings", "Studio Assistant settings", "Knowledge settings", "Keyboard shortcuts", "MCP settings", "Connection settings", "What's new", "About FlowlyStack", "Capture setup", "New prompt", "Find a Studio prompt", "Edit prompt properties", "Pin sidebar open"];
 const cp = (p) => p.getByRole("dialog", { name: "Command palette" });
 const input = (p) => p.getByRole("combobox", { name: "Go to a page or run an action" });
 const rows = (p) => cp(p).getByRole("option");
@@ -49,7 +49,7 @@ await check("7.1 the Search button opens it by click, Enter, Space and tap, in t
   for (const key of ["Enter", "Space"]) { await search(p).focus(); await p.keyboard.press(key); await shut(); }
   const t = await signedIn("", { hasTouch: true, isMobile: true, viewport: { width: 400, height: 850 } });
   await search(t).tap(); await cp(t).waitFor();
-  return same(await rows(t).count(), 25);
+  return same(await rows(t).count(), 26);
 });
 await check("7.2 its name and key are announced; the tooltip is there only in the strip", async () => {
   const p = await signedIn(), look = async () => [await search(p).getAttribute("title"), await search(p).getAttribute("aria-keyshortcuts")], out = [await look()];
@@ -86,7 +86,7 @@ await check("7.7 it always opens empty, with every entry and the first one chose
   const p = await signedIn(), out = [], look = async () => out.push([await input(p).inputValue(), await rows(p).count(), await picked(p)]);
   await show(p); await look(); await type(p, "gal"); await p.keyboard.press("Escape"); await closed(p);
   await show(p); await look(); await type(p, "gal"); await p.keyboard.press("Meta+k"); await p.keyboard.press("Meta+k"); await focused(p); await isPicked(p, "Dashboard"); await look();
-  const first = ["", 25, ["Dashboard"]];
+  const first = ["", 26, ["Dashboard"]];
   return same(out, [first, first, first]);
 });
 await check("7.8 the arrows move and go round at both ends, Enter opens; Home and End move the text cursor, not the choice", async () => {
@@ -140,7 +140,7 @@ await check("7.13 T4 every entry has an icon, a name, its place and Page or Acti
       return [document.querySelector("[role=dialog]").offsetWidth, tall("[role=dialog] [data-slot=input-control]"), tall("[role=option]"), css("[role=option][data-highlighted]").backgroundColor, back.backdropFilter, back.backgroundColor, css("[role=dialog]").backdropFilter, small, css("[data-slot=command-footer]").position];   // "relative" keeps the footer above CossUI's tint
     }));
   }
-  const text = [25, ["Prompt Library", "Workspace", "Page"], "↑ ↓ move ↵ open esc close"];
+  const text = [26, ["Prompt Library", "Workspace", "Page"], "↑ ↓ move ↵ open esc close"];
   return same(out, [...text, [576, 38, 32, "rgb(228, 233, 234)", "none", "rgba(28, 43, 49, 0.36)", "none", 0, "relative"], ...text, [576, 38, 32, "rgb(49, 54, 56)", "none", "rgba(0, 0, 0, 0.55)", "none", 0, "relative"]]);
 });
 await check("7.14 at 400 wide there is 16px free at both sides and nothing scrolls sideways; on touch each entry is 44px", async () => {
@@ -158,17 +158,17 @@ await check("T6 Tab and Shift+Tab stay in the search field; typing and the arrow
 });
 
 // ---- finding
-await check("7.16 7.18 T1 the 25 entries in today's order, pages first, the sidebar last", async () => {
+await check("7.16 7.18 T1 the 26 entries in today's order, pages first, the sidebar last", async () => {
   const p = await signedIn(); await show(p);
   return same([await names(p), await rows(p).evaluateAll((l) => l.map((e) => e.lastElementChild.textContent).join(" "))], [[...PAGES, ...ACTIONS], [...PAGES.map(() => "Page"), ...ACTIONS.map(() => "Action")].join(" ")]);
 });
 await check("7.17 the order of what is found is today's (read from the released app, without the entries that come later)", async () => {
   const p = await signedIn(), out = {}, want = {
-    st: ["Studio Assistant settings", "Prompt Studio", "Find a Studio prompt", "About FlowlyStack", "Dashboard", "Prompt Library", "Linkshell", "Trash", "Gallery", "Tags", "Connection settings", "New prompt"],
+    st: ["Studio Assistant settings", "Prompt Studio", "Find a Studio prompt", "About FlowlyStack", "Dashboard", "Prompt Library", "Linkshell", "Trash", "Gallery", "Tags", "Connection settings", "New prompt", "Edit prompt properties"],
     set: ["Settings", "Studio Assistant settings", "Knowledge settings", "MCP settings", "Connection settings", "Capture setup", "Add sample content", "Switch to night mode", "Keyboard shortcuts", "About FlowlyStack"],
     bin: ["Trash", "Keyboard shortcuts"], "prompt new": ["New prompt"], gallery: ["Gallery"], "  SETTINGS  mcp ": ["MCP settings"],
     mode: ["Switch to night mode", "Studio Assistant settings", "Knowledge settings", "MCP settings"],
-    o: ["Sign out", "Pin sidebar open", "Dashboard", "Prompt Library", "Prompt Studio", "Collections", "Add sample content", "Switch to night mode", "Studio Assistant settings", "Knowledge settings", "Keyboard shortcuts", "Connection settings", "About FlowlyStack", "New prompt", "Find a Studio prompt", "Linkshell", "Trash", "Gallery", "Lattice", "Tags", "Tags", "Settings", "MCP settings", "What's new", "Capture setup"],
+    o: ["Sign out", "Pin sidebar open", "Dashboard", "Prompt Library", "Prompt Studio", "Collections", "Add sample content", "Switch to night mode", "Studio Assistant settings", "Knowledge settings", "Keyboard shortcuts", "Connection settings", "About FlowlyStack", "New prompt", "Find a Studio prompt", "Edit prompt properties", "Linkshell", "Trash", "Gallery", "Lattice", "Tags", "Tags", "Settings", "MCP settings", "What's new", "Capture setup"],
   };
   await show(p); await type(p, "sample content"); await p.getByRole("option", { name: /sample content/ }).first().waitFor();   // its entry comes with the samples' own answer
   for (const q of Object.keys(want)) { await type(p, q); out[q] = await names(p); }
@@ -206,7 +206,7 @@ await check("7.23 Sign out asks first, and Enter there signs out; the entry is m
   await choose(p, "log out"); await question(p).waitFor(); await p.waitForFunction(() => document.activeElement.textContent === "Sign out"); await p.keyboard.press("Enter"); await p.waitForURL((u) => u.pathname === "/login");
   const q = await signedIn(); await q.route("**/api/auth/state", (r) => r.fulfill({ json: { enabled: false, signed_in: false, username: "" } })); await Promise.all([q.waitForResponse("**/api/samples"), q.reload()]); await search(q).waitFor(); await q.waitForTimeout(200);   // ⌘K knows the sample entry once this answer is there
   await show(q); out.push(await rows(q).count(), (await names(q)).includes("Sign out"));
-  return same(out, [24, false]);
+  return same(out, [25, false]);
 });
 await check("7.24 after a choice the hover sidebar closes and stays closed until the pointer has left and returned", async () => {
   const out = [];
@@ -334,8 +334,8 @@ await check("⌘K over an open menu, as in the released app: the account menu cl
 const back = (p) => p.keyboard.press("Meta+Shift+b");
 await check("7.38 7.39 from any depth to the main page, never one level up; on a main page, also with filters, nothing, and the browser does not get the key", async () => {
   const p = await signedIn(), out = [];   // the cases of scripts/check_backhome.mjs
-  const deep = { "#/studio/ps-166b2928d9cc": "#/studio", "#/studio/new": "#/studio", "#/collections/co-1a2b/chat": "#/collections", "#/collections/co-1a2b/documents": "#/collections", "#/collections/co-1a2b/documents/doc-9z": "#/collections", "#/linkshell/ls-42": "#/linkshell", "#/linkshell/ls-42/follow": "#/linkshell", "#/linkshell/ls-42/outline": "#/linkshell", "#/gallery/pulse?source=documents": "#/gallery" };
-  deep[await aPrompt(p)] = "#/prompts";
+  const deep = { "#/studio/new": "#/studio", "#/collections/co-1a2b/chat": "#/collections", "#/collections/co-1a2b/documents": "#/collections", "#/collections/co-1a2b/documents/doc-9z": "#/collections", "#/linkshell/ls-42": "#/linkshell", "#/linkshell/ls-42/follow": "#/linkshell", "#/linkshell/ls-42/outline": "#/linkshell", "#/gallery/pulse?source=documents": "#/gallery" };
+  deep[await aPrompt(p)] = "#/prompts"; deep[await aStudioPrompt(p)] = "#/studio";
   for (const [from, to] of Object.entries(deep)) { await go(p, from); await back(p); await p.waitForTimeout(40); if (hash(p) !== to) out.push([from, hash(p)]); }
   for (const h of [...PAGES.keys()].map((i) => "#/" + ["dashboard", "prompts", "studio", "linkshell", "trash", "collections", "gallery", "lattice"][i]).concat("#/studio?q=video&status=draft&page=2", "#/prompts?tag=deploy", "#/linkshell?q=plan", "#/dashboard?source=codex", "#/gallery?source=documents", "#/studio/")) {
     await go(p, h); const n = await p.evaluate(() => history.length), taken = await send(p, { key: "b", code: "KeyB", metaKey: true, shiftKey: true }); await p.waitForTimeout(20); if (hash(p) !== h || !taken || await p.evaluate(() => history.length) !== n) out.push([h, hash(p), taken]);
@@ -344,8 +344,8 @@ await check("7.38 7.39 from any depth to the main page, never one level up; on a
 });
 await check("7.40 from Settings to the main page of the feature you came from, also from a deeper page; after a fresh start the Dashboard", async () => {
   const out = [];
-  for (const [from, to] of [["#/gallery", "#/settings"], ["#/studio/ps-1?x=1", "#/settings/keyboard"], ["#/whatsnew", "#/settings"], [null, "#/settings/keyboard"], [null, "#/settings"]]) {
-    const p = await signedIn(from ?? to); if (from) { await go(p, to); await go(p, "#/settings/about"); await go(p, to); } await back(p); await p.waitForFunction(() => !location.hash.startsWith("#/settings")); out.push(hash(p));
+  for (const [from, to] of [["#/gallery", "#/settings"], ["a Studio prompt", "#/settings/keyboard"], ["#/whatsnew", "#/settings"], [null, "#/settings/keyboard"], [null, "#/settings"]]) {
+    const p = await signedIn(from?.startsWith("#") ? "" : from ?? to); if (from) { await go(p, from.startsWith("#") ? from : await aStudioPrompt(p)); await go(p, to); await go(p, "#/settings/about"); await go(p, to); } await back(p); await p.waitForFunction(() => !location.hash.startsWith("#/settings")); out.push(hash(p));
   }
   return same(out, ["#/gallery", "#/studio", "#/dashboard", "#/dashboard", "#/dashboard"]);
 });
@@ -362,7 +362,7 @@ await check("7.42 unsaved text: it asks first, also while the cursor is in the t
 await check("7.43 the page name in the breadcrumb and the key give the same result on every page with something to open in it; on Settings each does its own", async () => {
   const p = await signedIn(), out = [], name = () => p.getByRole("navigation", { name: "Breadcrumb" }).getByRole("link").first();
   for (const id of ["prompts", "studio", "linkshell", "collections", "gallery", "lattice"]) {   // the Dashboard has nothing to open in it
-  const got = []; for (const act of [() => name().click(), () => back(p)]) { await go(p, id === "prompts" ? await aPrompt(p) : `#/${id}/x-1`); await name().waitFor(); await act(); await until(p, "#/" + id); got.push(hash(p)); } if (got[0] !== got[1]) out.push(got); }
+  const got = []; for (const act of [() => name().click(), () => back(p)]) { await go(p, id === "prompts" ? await aPrompt(p) : id === "studio" ? await aStudioPrompt(p) : `#/${id}/x-1`); await name().waitFor(); await act(); await until(p, "#/" + id); got.push(hash(p)); } if (got[0] !== got[1]) out.push(got); }
   await go(p, "#/gallery"); await go(p, "#/settings/keyboard"); await name().click(); await until(p, "#/settings"); await go(p, "#/settings/keyboard"); await back(p); await until(p, "#/gallery");
   return same(out, []);
 });

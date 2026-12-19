@@ -1,5 +1,5 @@
 // One prompt open for editing: Back, star, title, the line under it, tags, the text, word count, Note, Save, Copy, the saved versions
-// (an older one, compare, delete, edit as new) and export. The Prompt Library uses it and Prompt Studio will; what differs between them
+// (an older one, compare, delete, edit as new) and export. The Prompt Library and Prompt Studio use it; what differs between them
 // comes in as props. Nothing is saved until Save, except the star; only a deleted version is gone at once, after a question.
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeftIcon, EllipsisIcon, StarIcon, XIcon } from "lucide-react";
@@ -27,6 +27,17 @@ import { type Extra, exportBody, fileName, type Format, FORMATS, saveFile } from
 import { type Version, VersionMenu } from "./versions";
 
 export type Doc = { id: string; title: string; text: string; meta: { tags: string[]; note: string; starred: boolean }; revisions: Version[]; ts: number };
+/** What a page's own parts can do to the editor. */
+export type Hands = {
+  /** The prompt as the server has it. */
+  saved: Doc;
+  /** A field was written by the page itself: only that field is taken, so that unsaved edits stay. */
+  wrote: (meta: Partial<Doc["meta"]> & Record<string, unknown>) => void;
+  /** Says something in the status line. */
+  say: (words: string) => void;
+  /** Gives the focus to the text, once a dialog has gone. */
+  toText: () => void;
+};
 type Draft = { title: string; tags: string; text: string; note: string };
 
 const parseTags = (s: string) => [...new Set(s.split(",").map((t) => t.trim()).filter(Boolean))];
@@ -74,9 +85,20 @@ type Props = {
   actions?: { label: string; run: (saved: Doc, dirty: boolean) => void }[];
   /** What an export adds for this kind of prompt. */
   exported: (saved: Doc) => Extra;
+  /** Fields of the page's own, not saved until Save: whether they differ from the server's, what Save sends for them, and forgetting them. */
+  fields?: { unsaved: (saved: Doc) => boolean; patch: (saved: Doc) => object; discard: () => void };
+  /** A reason why a changed text may not be saved; nothing at all is written then. */
+  refuse?: (text: string) => string | undefined;
+  /** Beside the tags, and below them. `textChanged`: the text in the editor is not the saved one. */
+  beside?: (saved: Doc) => ReactNode;
+  below?: (saved: Doc, textChanged: boolean) => ReactNode;
+  /** Buttons left of Save. */
+  buttons?: (hands: Hands) => ReactNode;
+  /** No "+ Note": the page has its own place for the note. */
+  noNote?: boolean;
 };
 
-export function Editor({ path, doc, sub, changed, actions, exported }: Props) {
+export function Editor({ path, doc, sub, changed, actions, exported, fields, refuse, beside, below, buttons, noNote }: Props) {
   // The fields and what the server has. Each is also kept in a ref, so that the question before leaving reads them as they are this moment.
   const [saved, setSaved] = useState(doc), [draft, setDraft] = useState(() => draftOf(doc)), stored = useRef(saved), now = useRef(draft);
   const keep = (d: Doc) => { stored.current = d; setSaved(d); };
@@ -95,9 +117,9 @@ export function Editor({ path, doc, sub, changed, actions, exported }: Props) {
   const wanted = useRef(0), asking = useRef(false), popup = useRef<HTMLDivElement>(null);   // wanted: a slow answer must not replace a later pick
   const [ask, question] = useConfirm();
 
-  const unsaved = () => { const c = changes(now.current, stored.current); return c.text || Object.keys(c.patch).length > 0; };
+  const unsaved = () => { const c = changes(now.current, stored.current); return c.text || Object.keys(c.patch).length > 0 || !!fields?.unsaved(stored.current); };
   useTail([{ label: saved.title }]);
-  useLeave({ dirty: unsaved, discard: () => edit(draftOf(stored.current)) });
+  useLeave({ dirty: unsaved, discard: () => { edit(draftOf(stored.current)); fields?.discard(); } });
 
   const toEditor = () => { wanted.current++; setView(undefined); };
   const pick = async (v: Version, current: boolean) => {
@@ -163,7 +185,7 @@ export function Editor({ path, doc, sub, changed, actions, exported }: Props) {
     saving.current = true;
     setStatus("Saving…");
     try {
-      const sent = now.current, { text: versioned, patch } = changes(sent, stored.current);
+      const sent = now.current, c = changes(sent, stored.current), versioned = c.text, patch = { ...c.patch, ...fields?.patch(stored.current) };
       if (!versioned && !Object.keys(patch).length) { setStatus("No changes to save"); return; }
       if (versioned) await api(path + "/text", { method: "PUT", body: { text: sent.text, message: note } });
       if (Object.keys(patch).length) await api(path, { method: "PATCH", body: patch });
@@ -183,6 +205,8 @@ export function Editor({ path, doc, sub, changed, actions, exported }: Props) {
   const save = () => {
     if (saving.current || versionOpen) return;
     if (now.current.text === stored.current.text) { write(""); return; }
+    const no = refuse?.(now.current.text);
+    if (no) { setStatus(no); text.current?.focus(); return; }
     cancelled.current = false;
     setTyped(message);
     setVersionOpen(true);
@@ -215,13 +239,17 @@ export function Editor({ path, doc, sub, changed, actions, exported }: Props) {
           </div>
           <div data-sub="" className="hint num flex flex-wrap gap-x-4 gap-y-1 [overflow-wrap:anywhere]">{sub}</div>
         </div>
-        <label className="grid max-w-160 gap-1.5">
-          <span className="font-medium text-sm">Tags (comma separated)</span>
-          <InputGroup>
-            <InputGroupInput data-tags="" placeholder="Add tags, separated by commas" value={draft.tags} onChange={(e) => edit({ tags: e.target.value })} />
-            <InputGroupAddon align="inline-end"><Kbd aria-hidden="true">{tagsKey}</Kbd></InputGroupAddon>
-          </InputGroup>
-        </label>
+        <div className="flex flex-wrap items-end gap-x-6 gap-y-3">
+          <label className="grid min-w-0 flex-[1_1_20rem] gap-1.5 sm:max-w-160">
+            <span className="font-medium text-sm">Tags (comma separated)</span>
+            <InputGroup>
+              <InputGroupInput data-tags="" placeholder="Add tags, separated by commas" value={draft.tags} onChange={(e) => edit({ tags: e.target.value })} />
+              <InputGroupAddon align="inline-end"><Kbd aria-hidden="true">{tagsKey}</Kbd></InputGroupAddon>
+            </InputGroup>
+          </label>
+          {beside?.(saved)}
+        </div>
+        {below?.(saved, !view && versioned)}
       </header>
       <section aria-label="Prompt" className="panel flex min-w-0 flex-col gap-3 p-4">
         {view?.compare ? (
@@ -290,11 +318,18 @@ export function Editor({ path, doc, sub, changed, actions, exported }: Props) {
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
             <p data-count-line="" className="hint num">{`${wordCount(draft.text)} words · ${draft.text.length} characters${versioned ? " · unsaved changes" : ""}`}</p>
             <p role="status" className="hint min-w-0 [overflow-wrap:anywhere] empty:hidden">{status}</p>
-            <div className="ms-auto flex gap-2 pointer-coarse:gap-4">
-              <Button variant="outline" data-hotkey="note" title={`Add or edit the note (${noteKey})`} onClick={() => { setNoteText(now.current.note); setNoteOpen(true); }}>
+            <div className="ms-auto flex flex-wrap justify-end gap-2 pointer-coarse:gap-4">
+              {buttons?.({
+                saved, say: setStatus, toText,
+                wrote: (meta) => {
+                  keep({ ...stored.current, meta: { ...stored.current.meta, ...meta } });
+                  if (meta.note !== undefined) edit({ note: meta.note });
+                },
+              })}
+              {!noNote && <Button variant="outline" data-hotkey="note" title={`Add or edit the note (${noteKey})`} onClick={() => { setNoteText(now.current.note); setNoteOpen(true); }}>
                 + Note{draft.note.trim() && <><span aria-hidden="true" data-dot="" className="size-1.5 rounded-full bg-(--text)" /><span className="sr-only">, has a note</span></>}
                 <Kbd aria-hidden="true">{noteKey}</Kbd>
-              </Button>
+              </Button>}
               <Button data-hotkey="save" title={`Save (${saveKey})`} onClick={save}>Save<Kbd aria-hidden="true">{saveKey}</Kbd></Button>
             </div>
           </div>

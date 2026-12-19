@@ -63,6 +63,9 @@ const quick = (p) => p.getByRole("region", { name: "Quick add" }), words = (p) =
 const choose = async (p, files) => { const [chooser] = await Promise.all([p.waitForEvent("filechooser"), quick(p).getByRole("button", { name: "Add pictures" }).click()]); await chooser.setFiles(files); };
 const waiting = (p) => quick(p).getByRole("list", { name: "Pictures to add" }).locator("li");
 
+/** A prompt page, or the new one, is on screen. */
+const opening = (p) => p.locator('textarea[aria-label="Prompt text"]').waitFor();
+
 // ---- the page, the address, the view
 await check("1.1 1.3 the heading; cards at first; List is remembered after a reload", async () => {
   const p = await open(), out = [await p.locator("main p").first().innerText(), await p.getByText("// workspace").count(), await view(p, "Cards").getAttribute("aria-pressed"), await quick(p).count()];
@@ -91,7 +94,8 @@ await check("1.2 1.5 1.6 1.8 status with its counts and Starred: each in the add
 });
 await check("1.7 Tags: find, pick several (all must match), counts, chips with ×, Clear from two; any character", async () => {
   const p = await open(), out = [], button = p.locator("[data-tags-menu]"), panel = p.locator("[data-slot=popover-popup]"), tag = (name) => panel.getByRole("button", { name: new RegExp(`^${name}\\s*\\d+$`) });
-  await button.click(); await panel.waitFor(); out.push(await active(p));
+  await button.click(); await panel.waitFor(); await p.waitForFunction(() => document.activeElement?.getAttribute("aria-label") === "Find a tag").catch(() => {});   // the focus comes a moment after the panel
+  out.push(await active(p));
   await tag("writing").click(); const one = (await get(p, "studio?tag=writing")).matched; await counts(p, `${one} of ${TOTAL}`); out.push(await panel.count(), await button.innerText().then((t) => t.startsWith("Tags · 1")));
   await tag("a&b <b>").click(); await counts(p, `1 of ${TOTAL}`); out.push(hash(p), await filters(p).getByRole("button", { name: "Clear" }).count(), await main(p).locator("b").count());
   await p.keyboard.press("Escape"); await panel.waitFor({ state: "hidden" });
@@ -168,12 +172,12 @@ await check("1.18 Back from a prompt: the same cards and the same place, also af
   const p = await open(), out = [];
   await toEnd(p); await cards(p).nth(23).waitFor(); await toEnd(p); await cards(p).nth(35).waitFor(); await wait(300);
   const n = await cards(p).count(), link = cards(p).nth(30).locator("[data-name]"); await link.scrollIntoViewIfNeeded(); const top = await scrolled(p);
-  const away = async () => { await link.click(); await p.getByText("This page is not rebuilt yet").waitFor(); };
+  const away = async () => { await link.click(); await opening(p); };
   const same_ = async () => { await cards(p).nth(n - 1).waitFor(); await p.waitForFunction((t) => Math.abs(document.querySelector("main").scrollTop - t) < 40, top); return true; };
   await away(); await p.goBack(); out.push(await same_());
-  await away(); await p.reload(); await p.getByText("This page is not rebuilt yet").waitFor(); await p.goBack(); out.push(await same_());
+  await away(); await p.reload(); await opening(p); await p.goBack(); out.push(await same_());
   await p.evaluate(() => { location.hash = "#/trash"; }); await p.getByRole("heading", { level: 1, name: "Trash" }).waitFor(); await p.evaluate(() => { location.hash = "#/studio"; }); await cards(p).first().waitFor(); await wait(300); out.push(await scrolled(p), await cards(p).count() < n);
-  await cards(p).nth(2).locator("[data-name]").click(); await p.getByText("This page is not rebuilt yet").waitFor();
+  await cards(p).nth(2).locator("[data-name]").click(); await opening(p);
   await p.evaluate(() => { const k = "flowlystack-studio-restore", v = JSON.parse(sessionStorage.getItem(k)); sessionStorage.setItem(k, JSON.stringify({ ...v, batches: 3, at: Date.now() - 31 * 60 * 1000 })); });
   await p.goBack(); await cards(p).first().waitFor(); await wait(400); out.push(await cards(p).count());
   return same(out, [true, true, 0, true, 12]);
@@ -231,9 +235,9 @@ await check("1.22 drop and paste add pictures; pasted text is left alone, and no
 });
 
 // ---- new, Trash, keys
-await check("1.23 New prompt and ⌘⌥N go to #/studio/new, which is not rebuilt yet; so does ⌘K New prompt", async () => {
+await check("1.23 New prompt and ⌘⌥N go to #/studio/new; so does ⌘K New prompt", async () => {
   const p = await open(), out = [];
-  await p.getByRole("button", { name: /^New prompt/ }).or(p.getByRole("link", { name: /^New prompt/ })).first().click(); await p.getByText("This page is not rebuilt yet").waitFor(); out.push(hash(p));
+  await p.getByRole("button", { name: /^New prompt/ }).or(p.getByRole("link", { name: /^New prompt/ })).first().click(); await opening(p); out.push(hash(p));
   await p.goBack(); await cards(p).first().waitFor(); await p.keyboard.press("Meta+Alt+n"); await until(p, "#/studio/new"); out.push(true);
   await p.goBack(); await cards(p).first().waitFor(); await p.keyboard.press("Meta+k"); await p.getByRole("dialog").getByRole("combobox").fill("new prompt"); await p.keyboard.press("Enter"); await until(p, "#/studio/new");
   return same(out, ["#/studio/new", true]);
@@ -258,7 +262,7 @@ await check("1.25 the arrows move through the cards in four directions, also fro
   await field(p).focus(); await key("ArrowDown"); await key("ArrowRight"); await key("ArrowDown"); await key("Escape");
   await field(p).focus(); for (let i = 0; i < 4; i++) { await p.keyboard.press("ArrowDown"); await wait(80); }   // the last row of the first 12: 12 more are asked for
   await cards(p).nth(12).waitFor(); await wait(200); out.push(n.indexOf((await lit(p))[0]));
-  await p.keyboard.press("Enter"); await p.getByText("This page is not rebuilt yet").waitFor(); out.push(hash(p).startsWith("#/studio/ps-"));
+  await p.keyboard.press("Enter"); await opening(p); out.push(hash(p).startsWith("#/studio/ps-"));
   return same(out, [-1, 0, 1, 4, 3, 0, -1, -1, 0, 0, 3, -1, 9, true]);
 });
 await check("1.25 rows: ↑ ↓ and Enter; a question keeps its own keys", async () => {

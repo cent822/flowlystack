@@ -44,7 +44,7 @@ export async function window_(options = {}) {
   context.on("page", (page) => {
     page.on("console", (m) => { if (["error", "warning"].includes(m.type())) problems.push(m.text() + (m.location().url ? ` (${m.location().url})` : "")); });
     page.on("pageerror", (e) => problems.push(String(e)));
-    page.on("request", (r) => { if (!/^http:\/\/127\.0\.0\.1:(518[1-9]|519[0-5])\//.test(r.url()) && !/^(data|blob):/.test(r.url())) outside.push(r.url()); });
+    page.on("request", (r) => { if (!/^http:\/\/127\.0\.0\.1:(518[1-9]|519[0-6])\//.test(r.url()) && !/^(data|blob):/.test(r.url())) outside.push(r.url()); });
   });
   return context;
 }
@@ -62,6 +62,8 @@ export async function signedIn(query = "", options = {}, base = URL_) {
 /** A Library prompt of the shared server, for checks that need something real to leave unsaved: its address, and its text field (by its
  *  label: behind a question it has no role). */
 export const aPrompt = async (p) => "#/prompts/" + (await (await p.context().request.get(new URL("api/prompts?page_size=1", p.url()).href)).json()).items[0].id;
+/** The same for a Studio prompt: its address. */
+export const aStudioPrompt = async (p) => "#/studio/" + (await (await p.context().request.get(new URL("api/studio?page_size=1", p.url()).href)).json()).items[0].id;
 export const promptText = (p) => p.locator('textarea[aria-label="Prompt text"]');
 /** Opens that prompt and types into it; says where that was and what the text had been. */
 export async function edited(p, words = "words to keep") {

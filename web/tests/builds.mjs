@@ -13,7 +13,7 @@ const BUILT = ["dashboard", "prompts", "studio", "trash", "whatsnew", "settings"
 await check("the real build: every page that is not rebuilt shows its name, says so, and nothing else; a rebuilt one does not say it", async () => {
   const p = await signedIn(), out = [];
   for (const id of BUILT) { await p.goto(`${URL_}#/${id}`); await p.getByRole("heading", { level: 1, name: id === "dashboard" ? "Your Claude Code, at a glance" : PAGES[id], exact: true }).waitFor(); if (await p.getByText(/page is not rebuilt yet/).count()) out.push(id); }
-  for (const [id, name] of Object.entries(PAGES)) for (const rest of ["", "/some-id?x=1"]) if (!BUILT.includes(id) || (id === "studio" && rest)) {   // one Studio prompt is not rebuilt yet
+  for (const [id, name] of Object.entries(PAGES)) for (const rest of ["", "/some-id?x=1"]) if (!BUILT.includes(id)) {
     await p.goto(`${URL_}#/${id}${rest}`); await p.getByRole("heading", { level: 1, name, exact: true }).waitFor();
     const got = await p.locator("main").evaluate((e) => [e.innerText.split("\n").filter(Boolean), e.querySelectorAll("a, button, input, textarea, section").length]);
     if (same(got, [[name, "This page is not rebuilt yet. Use the released app for it."], 0]) !== true) out.push([id + rest, got]);

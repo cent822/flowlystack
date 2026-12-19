@@ -17,6 +17,7 @@ function page(load: () => Promise<{ default: ComponentType }>) {
   };
 }
 const Prompt = page(() => import("./pages/library/prompt"));
+const StudioPrompt = page(() => import("./pages/studio/prompt")), StudioNew = page(() => import("./pages/studio/new"));
 const BUILT: Partial<Record<PageId, ComponentType>> = {
   studio: page(() => import("./pages/studio/list")),
   prompts: page(() => import("./pages/library/list")),
@@ -38,8 +39,8 @@ export function App() {
 
 function Page() {
   const { page, parts } = useAddress();
-  // One Studio prompt, and a new one, are not rebuilt yet (stage 5, step 2)
-  const Built = (page === "prompts" && parts.length ? Prompt : page === "studio" && parts.length ? undefined : BUILT[page]) ?? NotRebuilt;
+  const one = !parts.length ? undefined : page === "prompts" ? Prompt : page === "studio" ? (parts[0] === "new" ? StudioNew : StudioPrompt) : undefined;
+  const Built = one ?? BUILT[page] ?? NotRebuilt;
   return <Broken key={page} title={PAGES[page]}><Built /></Broken>;
 }
 

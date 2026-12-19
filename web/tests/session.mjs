@@ -19,7 +19,7 @@ await check("not signed in: the login page, and nothing of the app before it", a
 });
 await check("wrong password is refused, the right one opens the app at the address you wanted, with real answers", async () => {
   const c = await window_(), p = await c.newPage();
-  await p.goto(TEST_URL + "?x=1#/studio/abc");
+  await p.goto(TEST_URL + "?x=1#/lattice/abc");
   await atLogin(p);
   await logIn(p, "not-the-password");
   await p.locator("#err-text").filter({ hasText: /\S/ }).waitFor();
@@ -29,7 +29,7 @@ await check("wrong password is refused, the right one opens the app at the addre
   const cookie = (await c.cookies())[0], back = p.url();
   await p.goto(TEST_URL + "?x=1#/linkshell");
   await p.getByText("6 prompts in the Library, 3 in Prompt Studio").waitFor();
-  return same([back, cookie.httpOnly, cookie.sameSite], [TEST_URL + "?x=1#/studio/abc", true, "Lax"]);
+  return same([back, cookie.httpOnly, cookie.sameSite], [TEST_URL + "?x=1#/lattice/abc", true, "Lax"]);
 });
 await check("a reload stays signed in, a new tab asks again", async () => {
   const c = await window_(), p = await c.newPage();

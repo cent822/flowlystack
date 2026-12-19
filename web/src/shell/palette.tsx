@@ -42,11 +42,14 @@ const tags = (page: "prompts" | "studio") => when(`[data-tags-menu="${page}"]`, 
 const libraryTags = (): Entry => ({ label: "Tags", where: "Prompt Library", keywords: "tag tags add edit filter label library", kind: "Action", icon: <TagIcon />, run: () => tags("prompts"),
     ...(/^#\/prompts(\?|$)/.test(location.hash) ? {} : { to: "#/prompts" }) }) as Entry;
 const onStudio = () => /^#\/studio(\?|$)/.test(location.hash);
+const onStudioPrompt = () => /^#\/studio\/ps-/.test(location.hash);
 const studioTags = (): Entry => ({ label: "Tags", where: "Prompt Studio", keywords: "tag tags add edit filter label studio", kind: "Action", icon: <TagIcon />, run: () => tags("studio"), ...(onStudio() ? {} : { to: "#/studio" }) }) as Entry;
 const focusSearch = () => when('input[data-search="studio"]', () => { const i = document.querySelector<HTMLInputElement>('input[data-search="studio"]')!; i.focus(); i.select(); });
 const studioActions = (): Entry[] => [
   link("New prompt", "Prompt Studio", "#/studio/new", "create write add studio", <PlusIcon />),
   { label: "Find a Studio prompt", where: "Prompt Studio", keywords: "search studio reusable", kind: "Action", icon: <SearchIcon />, run: focusSearch, ...(onStudio() ? {} : { to: "#/studio" }) } as Entry,
+  { label: "Edit prompt properties", where: "Prompt Studio", keywords: "properties metadata purpose target use when example documentation note details header", kind: "Action", icon: <SearchIcon />,
+    ...(onStudioPrompt() ? { run: () => setTimeout(() => dispatchEvent(new Event("studio-properties")), 80) } : { to: "#/studio" }) } as Entry,   // after the palette has gone
 ];
 /** Every entry in its fixed order. The actions of a page arrive with that page. */
 const entries = ({ pinned, setPinned, signOut }: Doing, login: boolean, dark: boolean, samples: Entry[], others: Entry[]): Entry[] => [

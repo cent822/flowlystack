@@ -46,3 +46,28 @@ export async function saveFile(name: string, body: string, format: Format) {
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   return `Sent ${name} to your browser's downloads.`;
 }
+
+/** One header line of a property: a single line is a quoted string; several lines become a YAML block so they stay readable. */
+function yamlField(key: string, value: string) {
+  const name = /^[A-Za-z_][\w-]*$/.test(key) ? key : JSON.stringify(key);
+  const v = value.replace(/\r\n/g, "\n").replace(/\n+$/, "");
+  if (!v.includes("\n") || /^\s/.test(v)) return `${name}: ${JSON.stringify(v)}`;
+  return `${name}: |-\n` + v.split("\n").map((l) => (l ? "  " + l : "")).join("\n");
+}
+
+type Studio = { status: string; properties: { key: string; value: string }[]; variables: string[]; derived_from: unknown; ts: number };
+
+/** What Prompt Studio adds to a file, all as on screen. Its note is one of the properties. */
+export function studioExport({ status, properties, variables, derived_from, ts }: Studio): Extra {
+  // The documentation fields are properties with these names
+  const field = (name: string) => properties.find((p) => p.key.trim().toLowerCase().replace(/[\s-]+/g, "_").replace(/^when_to_use(_it)?$/, "use_when") === name)?.value ?? "";
+  return {
+    note: false,
+    front: [`status: ${JSON.stringify(status)}`, ...properties.filter((p) => p.value.trim()).map((p) => yamlField(p.key, p.value))],
+    json: {
+      note: field("note"), status, purpose: field("purpose"), use_when: field("use_when"), target: field("target"), example: field("example"),
+      properties: Object.fromEntries(properties.map((p) => [p.key, p.value])),
+      variables, derived_from, created: new Date(ts * 1000).toISOString(),
+    },
+  };
+}
