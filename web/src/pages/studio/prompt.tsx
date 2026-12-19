@@ -7,6 +7,7 @@ import { useAddress } from "@/lib/route";
 import { Back, type Doc, Editor } from "@/shared/editor/editor";
 import { studioExport } from "@/shared/editor/export";
 import { Empty, Loading } from "@/shared/page";
+import { AssistantButton, AssistantPanel, useAssistantOpen } from "./assistant/panel";
 import type { Status } from "./data";
 import { NotesButton } from "./notes";
 import { PropertiesButton, type Prop, sameProps } from "./properties";
@@ -35,6 +36,7 @@ function One({ id }: { id: string }) {
   // Kept in a ref too, so that the question before leaving reads it as it is this moment
   const [, setDraft] = useState<Draft>({}), now = useRef<Draft>({});
   const choose = (patch: Draft) => { now.current = { ...now.current, ...patch }; setDraft(now.current); };
+  const assistant = useAssistantOpen();
   if (!data) {
     return (
       <div className="grid grid-cols-[minmax(0,1fr)] gap-4 p-6 max-sm:p-4">
@@ -68,6 +70,8 @@ function One({ id }: { id: string }) {
         <NotesButton id={data.id} path={path} hands={hands} list={properties(hands.saved)} written={() => choose({ properties: undefined })} wrote={changed} />
         <PropertiesButton path={path} hands={hands} list={properties(hands.saved)} hold={(list) => choose({ properties: list })} wrote={changed} />
       </>}
+      tools={<AssistantButton open={assistant.open} toggle={assistant.toggle} />}
+      side={{ open: assistant.open, panel: (hands) => assistant.opened && <AssistantPanel id={data.id} path={path} open={assistant.open} hands={hands} list={properties(hands.saved)} /> }}
       exported={(saved) => {
         const d = saved as Studio;
         return studioExport({ status: status(saved), properties: properties(saved), variables: d.variables, derived_from: d.derived_from ?? null, ts: d.ts });

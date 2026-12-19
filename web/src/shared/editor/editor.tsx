@@ -38,6 +38,17 @@ export type Hands = {
   /** Gives the focus to the text, once a dialog has gone. */
   toText: () => void;
 };
+/** What a column beside the editor can see and do. */
+export type SideHands = {
+  /** The text on screen: what is typed, or the older version that is shown. */
+  text: string;
+  /** The prompt as the server has it. */
+  saved: Doc;
+  /** Puts a text into the editor as an unsaved draft, with a "what changed" message ready. It never saves. */
+  apply: (text: string, message: string, from: string) => void;
+  /** Gives the focus to the text, once a dialog has gone. */
+  toText: () => void;
+};
 type Draft = { title: string; tags: string; text: string; note: string };
 
 const parseTags = (s: string) => [...new Set(s.split(",").map((t) => t.trim()).filter(Boolean))];
@@ -96,9 +107,13 @@ type Props = {
   buttons?: (hands: Hands) => ReactNode;
   /** No "+ Note": the page has its own place for the note. */
   noNote?: boolean;
+  /** Buttons left of Copy, above the text. */
+  tools?: ReactNode;
+  /** A column right of the editor, and below it in a narrow window. `open`: it takes its place; closed, it stays on the page out of sight. */
+  side?: { open: boolean; panel: (hands: SideHands) => ReactNode };
 };
 
-export function Editor({ path, doc, sub, changed, actions, exported, fields, refuse, beside, below, buttons, noNote }: Props) {
+export function Editor({ path, doc, sub, changed, actions, exported, fields, refuse, beside, below, buttons, noNote, tools, side }: Props) {
   // The fields and what the server has. Each is also kept in a ref, so that the question before leaving reads them as they are this moment.
   const [saved, setSaved] = useState(doc), [draft, setDraft] = useState(() => draftOf(doc)), stored = useRef(saved), now = useRef(draft);
   const keep = (d: Doc) => { stored.current = d; setSaved(d); };
@@ -231,7 +246,16 @@ export function Editor({ path, doc, sub, changed, actions, exported, fields, ref
       if (meta.note !== undefined) edit({ note: meta.note });
     },
   });
+  const apply = (words: string, note: string, from: string) => {
+    edit({ text: words });
+    setMessage(note);
+    setStatus(`Loaded from ${from}. Review it, then press Save.`);
+    toEditor();
+    toText();
+  };
   return (
+    // Always the same two boxes, so that opening the column never builds the editor anew. Without it they take no part in the layout.
+    <div className={cn("contents", side?.open && "min-[1101px]:grid min-[1101px]:min-h-full min-[1101px]:grid-cols-[minmax(0,1fr)_minmax(340px,440px)]")}>
     <div className="grid min-h-full grid-cols-[minmax(0,1fr)] grid-rows-[auto_auto_minmax(16rem,1fr)] gap-3 px-6 py-4 max-sm:px-4">
       <h1 className="sr-only">{saved.title}</h1>
       <Back />
@@ -271,16 +295,18 @@ export function Editor({ path, doc, sub, changed, actions, exported, fields, ref
                 </SegmentedControlItem>
               ))}
             </SegmentedControl>
+            {tools}
             <Button size="icon" variant="ghost" aria-label="Close compare" title="Close" onClick={toEditor}><XIcon /></Button>
           </div>
         ) : (
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <VersionMenu
               versions={saved.revisions} captured={saved.ts} shown={view?.old.short} popup={popup}
               open={versionsOpen} onOpenChange={(open) => { if (open || !asking.current) setVersionsOpen(open); }}
               pick={pick} remove={remove}
             />
-            <div className="flex gap-2 pointer-coarse:gap-4">
+            <div className="ms-auto flex gap-2 pointer-coarse:gap-4">
+              {tools}
               <CopyButton text={onScreen} name="Copy prompt" />
               <Menu modal={false}>
                 <MenuTrigger aria-label="More actions" title="More" render={<Button size="icon-sm" variant="outline" />}><EllipsisIcon /></MenuTrigger>
@@ -367,6 +393,12 @@ export function Editor({ path, doc, sub, changed, actions, exported, fields, ref
           <Textarea autoFocus rows={8} placeholder="Note" className="[&>textarea]:min-h-40" value={noteText} onChange={(e) => setNoteText(e.target.value)} />
         </label>
       </FormDialog>
+    </div>
+    {side && (
+      <div data-side-column="" className={cn("h-[72dvh] min-h-105 px-6 pb-4 max-sm:px-4 min-[1101px]:sticky min-[1101px]:top-0 min-[1101px]:h-[calc(100dvh-52px)] min-[1101px]:self-start min-[1101px]:py-4 min-[1101px]:pr-6 min-[1101px]:pl-0", !side.open && "hidden")}>
+        {side.panel({ text: onScreen, saved, apply, toText })}
+      </div>
+    )}
     </div>
   );
 }

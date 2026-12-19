@@ -46,6 +46,8 @@ const onStudioPrompt = () => /^#\/studio\/ps-/.test(location.hash);
 const studioTags = (): Entry => ({ label: "Tags", where: "Prompt Studio", keywords: "tag tags add edit filter label studio", kind: "Action", icon: <TagIcon />, run: () => tags("studio"), ...(onStudio() ? {} : { to: "#/studio" }) }) as Entry;
 const focusSearch = () => when('input[data-search="studio"]', () => { const i = document.querySelector<HTMLInputElement>('input[data-search="studio"]')!; i.focus(); i.select(); });
 const studioActions = (): Entry[] => [
+  { label: "Ask the assistant", where: "Prompt Studio", keywords: "assistant ai model ollama chat improve refine", kind: "Action", icon: <BotIcon />,
+    ...(onStudioPrompt() ? { run: () => setTimeout(() => dispatchEvent(new Event("studio-assistant")), 80) } : { to: "#/studio" }) } as Entry,
   link("New prompt", "Prompt Studio", "#/studio/new", "create write add studio", <PlusIcon />),
   { label: "Find a Studio prompt", where: "Prompt Studio", keywords: "search studio reusable", kind: "Action", icon: <SearchIcon />, run: focusSearch, ...(onStudio() ? {} : { to: "#/studio" }) } as Entry,
   { label: "Notes & pictures", where: "Prompt Studio", keywords: "note notes pictures images picture link reference cover photo", kind: "Action", icon: <SearchIcon />,
