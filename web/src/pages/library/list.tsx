@@ -1,8 +1,6 @@
 // The Prompt Library: every captured prompt as a paged list, with search, filters, tags and sorting, all kept in the address.
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowDownIcon, ArrowUpIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { Button } from "@/components/ui/button";
 import { ApiError, api } from "@/lib/api";
 import { rememberList } from "@/lib/backhome";
 import { readAddress, replaceAddress, useAddress } from "@/lib/route";
@@ -12,7 +10,8 @@ import { useConfirm } from "@/shared/confirm";
 import { useListKeys } from "@/shared/list-keys";
 import { Empty, Failed, Loading, PageHead } from "@/shared/page";
 import { Pager } from "@/shared/pager";
-import { type Filters, type List, type Prompt, type Sort, listAddress, listPath, readFilters, sortedBy } from "./data";
+import { type Order, SortRow } from "@/shared/sort-row";
+import { type Filters, type List, type Prompt, listAddress, listPath, readFilters, sortedBy } from "./data";
 import { FilterRow } from "./filters";
 import { Rows, promptHref } from "./rows";
 import { CaptureSetup } from "./setup";
@@ -93,19 +92,9 @@ export default function Library() {
     });
   };
 
-  const sorted = sortedBy(f);
-  const column = (sort: Sort, label: string) => {
-    const on = sorted === sort, Arrow = f.dir === "asc" ? ArrowUpIcon : ArrowDownIcon;
-    const choose = () => {
-      const dir = sort === "relevance" ? f.dir : on ? (f.dir === "asc" ? "desc" : "asc") : sort === "title" ? "asc" : "desc";
-      setPlain(sort === "updated" && dir === "desc");
-      set({ sort, dir, chosen: true });
-    };
-    return (
-      <Button variant="ghost" size="sm" aria-pressed={on} onClick={choose}>
-        {label}{on && sort !== "relevance" && <><Arrow /><span className="sr-only">{f.dir === "asc" ? "ascending" : "descending"}</span></>}
-      </Button>
-    );
+  const choose = ({ sort, dir }: Order) => {
+    setPlain(sort === "updated" && dir === "desc");
+    set({ sort, dir, chosen: true });
   };
   const page = (n: number) => {
     set({ page: n });
@@ -122,11 +111,7 @@ export default function Library() {
           : !items.length ? <Empty>{data.total ? "Nothing matches these filters." : "No prompts saved yet. Open Capture setup to turn on Live sync, install the hook or import past prompts."}</Empty>
           : (
             <section aria-label="Prompts" className="grid grid-cols-[minmax(0,1fr)] gap-3">
-              <div role="group" aria-label="Sort by" className="flex flex-wrap items-center gap-1 pointer-coarse:gap-4">
-                {column("title", "Title")}
-                {f.q && column("relevance", "Relevance")}
-                <span className="ms-auto">{column("updated", "Updated at")}</span>
-              </div>
+              <SortRow sorted={sortedBy(f)} dir={f.dir} searching={!!f.q} choose={choose} />
               <Rows items={items} list={rows} at={keys.at} marked={keys.marked} onPointerMove={keys.onPointerMove} trash={trash} />
               <Pager page={data.page} pages={data.pages} go={page} />
             </section>

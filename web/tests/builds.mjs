@@ -9,11 +9,11 @@ const WORDS = ["For testing only", "Only in the test build", "Garden calendar", 
 const found = (text) => WORDS.filter((w) => text.includes(w));
 
 await check("the real build holds no word of the test parts, the test build holds them all", () => same([found(all("dist")), found(all("dist-test"))], [[], WORDS]));
-const BUILT = ["dashboard", "prompts", "trash", "whatsnew", "settings"];   // these have their own checks; each stage adds its pages
+const BUILT = ["dashboard", "prompts", "studio", "trash", "whatsnew", "settings"];   // these have their own checks; each stage adds its pages
 await check("the real build: every page that is not rebuilt shows its name, says so, and nothing else; a rebuilt one does not say it", async () => {
   const p = await signedIn(), out = [];
   for (const id of BUILT) { await p.goto(`${URL_}#/${id}`); await p.getByRole("heading", { level: 1, name: id === "dashboard" ? "Your Claude Code, at a glance" : PAGES[id], exact: true }).waitFor(); if (await p.getByText(/page is not rebuilt yet/).count()) out.push(id); }
-  for (const [id, name] of Object.entries(PAGES)) if (!BUILT.includes(id)) for (const rest of ["", "/some-id?x=1"]) {
+  for (const [id, name] of Object.entries(PAGES)) for (const rest of ["", "/some-id?x=1"]) if (!BUILT.includes(id) || (id === "studio" && rest)) {   // one Studio prompt is not rebuilt yet
     await p.goto(`${URL_}#/${id}${rest}`); await p.getByRole("heading", { level: 1, name, exact: true }).waitFor();
     const got = await p.locator("main").evaluate((e) => [e.innerText.split("\n").filter(Boolean), e.querySelectorAll("a, button, input, textarea, section").length]);
     if (same(got, [[name, "This page is not rebuilt yet. Use the released app for it."], 0]) !== true) out.push([id + rest, got]);

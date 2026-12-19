@@ -1,14 +1,11 @@
 // The row above the list: search, Show, Project, Agent, the Tags panel, the tags picked and how many match.
-import { SearchIcon, XIcon } from "lucide-react";
-import { useRef, useState, type RefObject } from "react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { SearchIcon } from "lucide-react";
+import type { RefObject } from "react";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
 import { Kbd } from "@/components/ui/kbd";
-import { Popover, PopoverPopup, PopoverTrigger } from "@/components/ui/popover";
 import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useHotkeyLabel } from "@/lib/hotkeys";
-import { cn } from "@/lib/utils";
+import { TagChips, TagPanel } from "@/shared/tags";
 import type { Count, Filters, List, Show } from "./data";
 
 type Choice = { value: string | null; label: string };
@@ -47,50 +44,9 @@ export function FilterRow({ filters: f, data, text, search, field, set, opened }
       <Pick name="Show" value={f.show} choices={SHOW} set={(v) => set({ show: (v ?? "all") as Show })} opened={opened} />
       <Pick name="Project" value={f.project || null} choices={named("All projects", data?.projects ?? [], f.project)} set={(v) => set({ project: v ?? "" })} opened={opened} />
       {((data?.agents.length ?? 0) > 1 || f.agent) && <Pick name="Agent" value={f.agent || null} choices={named("All agents", data?.agents ?? [], f.agent)} set={(v) => set({ agent: v ?? "" })} opened={opened} />}
-      <Tags chosen={f.tags} all={data?.tags ?? []} set={(tags) => set({ tags })} />
-      {f.tags.length > 0 && (
-        <div role="group" aria-label="Selected tags" className="flex min-w-0 flex-wrap items-center gap-2 pointer-coarse:gap-5.5">
-          {f.tags.map((t) => (
-            <Button key={t} variant="outline" size="xs" className={cn(CHIP, "bg-(--selected)!")} title="Remove this tag filter" onClick={() => set({ tags: f.tags.filter((x) => x !== t) })}>
-              <span className="truncate">{t}</span><XIcon />
-            </Button>
-          ))}
-          {f.tags.length > 1 && <Button variant="outline" size="xs" className={CHIP} title="Clear all tag filters" onClick={() => set({ tags: [] })}>Clear</Button>}
-        </div>
-      )}
+      <TagPanel page="prompts" chosen={f.tags} all={data?.tags ?? []} set={(tags) => set({ tags })} />
+      <TagChips chosen={f.tags} set={(tags) => set({ tags })} />
       {data && <p role="status" className="hint num ms-auto">{`${data.matched} of ${data.total}`}</p>}
     </section>
-  );
-}
-
-const CHIP = "h-5.5 max-w-full gap-1 rounded-md px-2 text-xs sm:h-5.5";
-
-/** Several tags can be picked while the panel stays open. A count is what you would get by adding that tag; 0 is dimmed. */
-function Tags({ chosen, all, set }: { chosen: string[]; all: Count[]; set: (tags: string[]) => void }) {
-  const [find, setFind] = useState(""), field = useRef<HTMLInputElement>(null), key = useHotkeyLabel("tags");
-  const want = find.trim().toLowerCase(), shown = all.filter((t) => !want || t.name.toLowerCase().includes(want));
-  return (
-    <Popover>
-      <PopoverTrigger data-tags-menu="" title={`Tags (${key})`} render={<Button variant="outline" className="h-8" />}>
-        {chosen.length ? `Tags · ${chosen.length}` : `Tags${all.length ? ` (${all.length})` : ""}`}<Kbd aria-hidden="true">{key}</Kbd>
-      </PopoverTrigger>
-      <PopoverPopup align="start" aria-label="Tags" className="w-80 max-w-[calc(100vw-32px)]" initialFocus={field}>
-        <div className="grid w-full gap-3">
-          <Input ref={field} type="search" aria-label="Find a tag" placeholder="Find a tag" spellCheck={false} value={find} onChange={(e) => setFind(e.target.value)} />
-          {shown.length ? (
-            <div className="flex max-h-60 flex-wrap gap-2 overflow-y-auto p-0.5 pointer-coarse:gap-5.5">
-              {shown.map((t) => {
-                const on = chosen.includes(t.name);
-                return (
-                  <Button key={t.name} variant="outline" size="xs" aria-pressed={on} className={cn(CHIP, !on && !t.n && "opacity-50")} onClick={() => set(on ? chosen.filter((x) => x !== t.name) : [...chosen, t.name])}>
-                    <span className="truncate">{t.name}</span><span className="num text-(--soft)">{t.n}</span>
-                  </Button>
-                );
-              })}
-            </div>
-          ) : <p className="hint">{all.length ? "No tag matches." : "No tags yet."}</p>}
-        </div>
-      </PopoverPopup>
-    </Popover>
   );
 }

@@ -27,7 +27,7 @@ const warnings = (p, leave) => { const seen = []; p.on("dialog", (d) => { seen.p
 // ---- addresses
 await check("L1 a page gets the rest of its address, decoded: every form, ids with / ? % and spaces, a broken %", async () => {
   const p = await signedIn(), out = [];
-  for (const h of ["#/studio/ps-1?from=list", "#/studio/new", "#/linkshell/ls-1/follow", "#/collections/col-1/documents/doc-1?page=2&q=a%20b", "#/gallery/pulse?source=documents", "#/lattice/run-1?x=1", "#/studio/a%2Fb%3Fc%20100%25%20d", "#/studio/50%-off?q=50%", "#/studio/?x=%3Cb%3E"]) { await go(p, h); out.push((await got(p)).map(([k, v]) => `${k}=${v}`).join("; ")); }
+  for (const h of ["#/studio/ps-1?from=list", "#/studio/new", "#/linkshell/ls-1/follow", "#/collections/col-1/documents/doc-1?page=2&q=a%20b", "#/gallery/pulse?source=documents", "#/lattice/run-1?x=1", "#/studio/a%2Fb%3Fc%20100%25%20d", "#/studio/50%-off?q=50%", "#/linkshell/?x=%3Cb%3E"]) { await go(p, h); out.push((await got(p)).map(([k, v]) => `${k}=${v}`).join("; ")); }
   return same(out, ["Part 1=ps-1; Query from=list", "Part 1=new", "Part 1=ls-1; Part 2=follow", "Part 1=col-1; Part 2=documents; Part 3=doc-1; Query page=2; Query q=a b", "Part 1=pulse; Query source=documents", "Part 1=run-1; Query x=1", "Part 1=a/b?c 100% d", "Part 1=50%-off; Query q=50%", "Query x=<b>"]);
 });
 await check("L2 a filter writes itself into the address: no Back step, no jump to the top; Back goes to the page before", async () => {

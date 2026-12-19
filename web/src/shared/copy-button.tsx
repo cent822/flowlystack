@@ -21,7 +21,7 @@ export async function copyText(text: string, from: HTMLElement) {
 }
 
 /** `name`: an icon alone, called this. */
-export function CopyButton({ text, label = "Copy", name, autoFocus }: { text: string; label?: string; name?: string; autoFocus?: boolean }) {
+export function CopyButton({ text, label = "Copy", name, autoFocus, className }: { text: string; label?: string; name?: string; autoFocus?: boolean; className?: string }) {
   const [done, setDone] = useState(false), timer = useRef(0);
   useEffect(() => () => clearTimeout(timer.current), []);
   const copy = async (e: React.MouseEvent<HTMLButtonElement>) => {
@@ -32,7 +32,7 @@ export function CopyButton({ text, label = "Copy", name, autoFocus }: { text: st
     timer.current = window.setTimeout(() => setDone(false), 1500);
   };
   return (
-    <Button type="button" variant="outline" size={name ? "icon-sm" : "sm"} aria-label={name} title={name ? "Copy" : undefined} autoFocus={autoFocus} onClick={copy}>
+    <Button type="button" variant="outline" size={name ? "icon-sm" : "sm"} className={className} aria-label={name} title={name ? "Copy" : undefined} autoFocus={autoFocus} onClick={copy}>
       {done ? <CheckIcon className="text-(--ok)" /> : <CopyIcon />}{!name && <span>{label}</span>}
       <span role="status" className="sr-only">{done ? "Copied" : ""}</span>
     </Button>

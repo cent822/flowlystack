@@ -1,6 +1,6 @@
 // ⌘K: go to a page or run an action by its name. Not a search in prompts; the pages have their own.
 import { useQueryClient } from "@tanstack/react-query";
-import { BotIcon, BoxesIcon, InfoIcon, LogOutIcon, MoonIcon, PanelLeftIcon, SettingsIcon, SparklesIcon, SunIcon, TagIcon, WrenchIcon } from "lucide-react";
+import { BotIcon, BoxesIcon, InfoIcon, LogOutIcon, MoonIcon, PanelLeftIcon, PlusIcon, SearchIcon, SettingsIcon, SparklesIcon, SunIcon, TagIcon, WrenchIcon } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { Command, CommandDialog, CommandDialogPopup, CommandEmpty, CommandFooter, CommandInput, CommandItem, CommandList, CommandPanel } from "@/components/ui/command";
@@ -34,15 +34,25 @@ const agents = (offered: Source[], shown?: string): Entry[] => (offered.length <
   label: `Show ${shortName(s)} on the Dashboard`, where: "Dashboard", keywords: "agent source switch " + s.id, kind: "Action", icon: <BotIcon />,
   to: "#/dashboard", run: () => chooseAgent(s.id),
 })));
-/** Waits for the Library to be on screen (it may still be loading), then does what the Tags key does. */
-const tags = (tries = 120) => requestAnimationFrame(() => { if (!focusTags() && tries) tags(tries - 1); });
+/** Waits until that list is on screen (it may still be loading), then does `act`. */
+const when = (selector: string, act: () => void, tries = 120) => requestAnimationFrame(() => { if (document.querySelector(selector)) act(); else if (tries) when(selector, act, tries - 1); });
+/** What the Tags key does, once the page's own Tags button is there. */
+const tags = (page: "prompts" | "studio") => when(`[data-tags-menu="${page}"]`, focusTags);
 /** On the list itself Tags keeps the filters that are set. */
-const libraryTags = (): Entry => ({ label: "Tags", where: "Prompt Library", keywords: "tag tags add edit filter label library", kind: "Action", icon: <TagIcon />, run: () => tags(),
+const libraryTags = (): Entry => ({ label: "Tags", where: "Prompt Library", keywords: "tag tags add edit filter label library", kind: "Action", icon: <TagIcon />, run: () => tags("prompts"),
     ...(/^#\/prompts(\?|$)/.test(location.hash) ? {} : { to: "#/prompts" }) }) as Entry;
+const onStudio = () => /^#\/studio(\?|$)/.test(location.hash);
+const studioTags = (): Entry => ({ label: "Tags", where: "Prompt Studio", keywords: "tag tags add edit filter label studio", kind: "Action", icon: <TagIcon />, run: () => tags("studio"), ...(onStudio() ? {} : { to: "#/studio" }) }) as Entry;
+const focusSearch = () => when('input[data-search="studio"]', () => { const i = document.querySelector<HTMLInputElement>('input[data-search="studio"]')!; i.focus(); i.select(); });
+const studioActions = (): Entry[] => [
+  link("New prompt", "Prompt Studio", "#/studio/new", "create write add studio", <PlusIcon />),
+  { label: "Find a Studio prompt", where: "Prompt Studio", keywords: "search studio reusable", kind: "Action", icon: <SearchIcon />, run: focusSearch, ...(onStudio() ? {} : { to: "#/studio" }) } as Entry,
+];
 /** Every entry in its fixed order. The actions of a page arrive with that page. */
 const entries = ({ pinned, setPinned, signOut }: Doing, login: boolean, dark: boolean, samples: Entry[], others: Entry[]): Entry[] => [
   ...pages,
   libraryTags(),
+  studioTags(),
   ...(login ? [{ label: "Sign out", where: "Account", keywords: "log out logout", kind: "Action", icon: <LogOutIcon />, run: signOut } satisfies Entry] : []),
   ...samples,
   { label: `Switch to ${dark ? "day" : "night"} mode`, where: "Settings", keywords: "theme dark light appearance day night", kind: "Action", icon: dark ? <SunIcon /> : <MoonIcon />, run: () => setMode(dark ? "light" : "dark") },
@@ -55,6 +65,7 @@ const entries = ({ pinned, setPinned, signOut }: Doing, login: boolean, dark: bo
   link("What's new", "Account", "#/whatsnew", "release notes changelog version updates news", <SparklesIcon />),
   link("About FlowlyStack", "Settings", "#/settings/about", "version about credits licence", <InfoIcon />),
   link("Capture setup", "Prompt Library", "#/prompts?setup=1", "hook import sync codex open webui capture", <WrenchIcon />),
+  ...studioActions(),
   { label: pinned ? "Unpin sidebar (auto-hide)" : "Pin sidebar open", where: "", keywords: "navigation menu toggle", kind: "Action", icon: <PanelLeftIcon />, run: () => setPinned(!pinned) },
   ...others,
 ];
