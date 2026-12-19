@@ -3,16 +3,12 @@ import { fileURLToPath } from "node:url";
 import { type Plugin, defineConfig, mergeConfig } from "vite";
 import real from "../../vite.config";
 
-let swapped = false, collection = false, styled = false;
+let swapped = false, styled = false;
 const parts: Plugin = {
   name: "flowlystack-test-parts",
   enforce: "pre",
   resolveId(source, importer) {
     if (!importer?.endsWith("/src/App.tsx")) return;
-    if (source === "./pages/collections/collection") {
-      collection = true;
-      return fileURLToPath(new URL("./collection.tsx", import.meta.url));
-    }
     if (source !== "./pages/not-rebuilt") return;
     swapped = true;
     return fileURLToPath(new URL("./not-rebuilt.tsx", import.meta.url));
@@ -23,7 +19,7 @@ const parts: Plugin = {
     return { code: code + '\n@source "../tests/app";\n', map: null };
   },
   buildEnd(error) {
-    if (!error && !(swapped && collection && styled)) throw new Error("The test parts did not get into the test build: has src/App.tsx or src/index.css changed?");
+    if (!error && !(swapped && styled)) throw new Error("The test parts did not get into the test build: has src/App.tsx or src/index.css changed?");
   },
 };
 

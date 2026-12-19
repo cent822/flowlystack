@@ -1,7 +1,7 @@
 // Addresses, the breadcrumb and the unsaved question. L1 to L20 are the lines of the agreed list for this step.
 // All on the test build. The unsaved text is that of a real prompt (edited() in setup.mjs); what only the made-up page has (its own words, going
 // by code, a link in the page, the Gallery let through, "Load again") is in tests/app/made-up.tsx.
-import { PASSWORD, TEST_URL as URL_, USER, aPrompt, check, edited, expected401, press, promptText as text, same, signedInTest as signedIn } from "./setup.mjs";
+import { LONG_DOC, PASSWORD, TEST_URL as URL_, USER, aPrompt, aShelf, noShelf, check, edited, expected401, press, promptText as text, same, signedInTest as signedIn } from "./setup.mjs";
 
 const bar = (p) => p.getByRole("navigation", { name: "Breadcrumb" });
 /** The visible parts: "name" where you are, "name > address" for a link, "name v" for a menu. */
@@ -24,10 +24,15 @@ const answer = (p, name) => question(p).getByRole("button", { name, exact: true 
 /** Counts the browser's own "leave this page?" warnings and answers them. */
 const warnings = (p, leave) => { const seen = []; p.on("dialog", (d) => { seen.push(d.type()); leave ? d.accept() : d.dismiss(); }); return seen; };
 
+// The breadcrumb names a real collection and its documents (made here, gone at the end)
+const first = await signedIn(), shelf = await aShelf(first), docs = `#/collections/${shelf.id}/documents`, doc = `${docs}/${shelf.doc}`, long = `${docs}/${shelf.long}`;
+/** A document's name comes with its text. */
+const named = (p, last) => p.waitForFunction((n) => document.querySelector("nav[aria-label=Breadcrumb] [aria-current=page]")?.textContent.startsWith(n), last);
+
 // ---- addresses
 await check("L1 a page gets the rest of its address, decoded: every form, ids with / ? % and spaces, a broken %", async () => {
   const p = await signedIn(), out = [];
-  for (const h of ["#/lattice/ps-1?from=list", "#/lattice/new", "#/linkshell/ls-1/follow", "#/collections/col-1/documents/doc-1?page=2&q=a%20b", "#/gallery/pulse?source=documents", "#/lattice/run-1?x=1", "#/lattice/a%2Fb%3Fc%20100%25%20d", "#/lattice/50%-off?q=50%", "#/linkshell/?x=%3Cb%3E"]) { await go(p, h); await p.getByRole("region", { name: "What this page got from its address" }).waitFor(); out.push((await got(p)).map(([k, v]) => `${k}=${v}`).join("; ")); }
+  for (const h of ["#/lattice/ps-1?from=list", "#/lattice/new", "#/linkshell/ls-1/follow", "#/lattice/col-1/documents/doc-1?page=2&q=a%20b", "#/gallery/pulse?source=documents", "#/lattice/run-1?x=1", "#/lattice/a%2Fb%3Fc%20100%25%20d", "#/lattice/50%-off?q=50%", "#/linkshell/?x=%3Cb%3E"]) { await go(p, h); await p.getByRole("region", { name: "What this page got from its address" }).waitFor(); out.push((await got(p)).map(([k, v]) => `${k}=${v}`).join("; ")); }
   return same(out, ["Part 1=ps-1; Query from=list", "Part 1=new", "Part 1=ls-1; Part 2=follow", "Part 1=col-1; Part 2=documents; Part 3=doc-1; Query page=2; Query q=a b", "Part 1=pulse; Query source=documents", "Part 1=run-1; Query x=1", "Part 1=a/b?c 100% d", "Part 1=50%-off; Query q=50%", "Query x=<b>"]);
 });
 await check("L2 a filter writes itself into the address: no Back step, no jump to the top; Back goes to the page before", async () => {
@@ -41,10 +46,10 @@ await check("L2 a filter writes itself into the address: no Back step, no jump t
   return same(out, ["#/linkshell?q=koi+%26+a+b", [["Query q", "koi & a b"]], true, true, true, "koi & a b", "koi & a b"]);
 });
 await check("L3 reload, Back, Forward and unknown addresses, with deeper addresses; another address starts at the top", async () => {
-  const p = await signedIn("#/collections/col-1/documents/doc-1", { viewport: { width: 1180, height: 400 } }), out = [], at = async () => out.push((await trail(p)).at(-1));
-  await at(); await p.reload(); await bar(p).waitFor(); await at();
+  const p = await signedIn(doc, { viewport: { width: 1180, height: 400 } }), out = [], at = async () => out.push((await trail(p)).at(-1));
+  await named(p, "Water plants.pdf"); await at(); await p.reload(); await named(p, "Water plants.pdf"); await at();
   await go(p, "#/gallery/pulse?x=1"); await at(); await go(p, "#/nothing/here?x=1"); await at(); out.push(hash(p), await p.getByText("What this page got").count() + await p.locator("dl").count());
-  await p.goBack(); await at(); await p.goBack(); await at(); await p.goForward(); await at();
+  await p.goBack(); await at(); await p.goBack(); await named(p, "Water plants.pdf"); await at(); await p.goForward(); await at();
   await go(p, "#/linkshell"); await p.mouse.move(600, 300); await p.mouse.wheel(0, 300); await p.waitForFunction(() => document.querySelector("main").scrollTop > 50);
   await go(p, "#/linkshell/ls-1"); await p.getByText("Part 1").waitFor(); out.push(await top(p));
   return same(out, ["Water plants.pdf", "Water plants.pdf", "Pulse", "Dashboard", "#/nothing/here?x=1", 0, "Pulse", "Water plants.pdf", "Pulse", 0]);
@@ -55,9 +60,8 @@ await check("L5 every kind of page: the right parts with their addresses, the la
   const p = await signedIn(), out = {};
   const want = {
     "#/dashboard": ["Overview", "Dashboard"], "#/studio": ["Workspace v", "Prompt Studio"], "#/trash?x=1": ["Workspace v", "Trash"],
-    "#/collections/col-1": ["Knowledge v", "Collections > #/collections", "Pond notes"], "#/collections/col-1/documents": ["Knowledge v", "Collections > #/collections", "Pond notes"],
-    "#/collections/col-1/documents/doc-1": ["Knowledge v", "Collections > #/collections", "Pond notes > #/collections/col-1/documents", "Water plants.pdf"],
-    "#/collections/a%2Fb%3Fc/documents/y": ["Knowledge v", "Collections > #/collections", "a/b?c > #/collections/a%2Fb%3Fc/documents", "y"],
+    [`#/collections/${shelf.id}`]: ["Knowledge v", "Collections > #/collections", "Pond notes"], [docs]: ["Knowledge v", "Collections > #/collections", "Pond notes"],
+    [doc]: ["Knowledge v", "Collections > #/collections", `Pond notes > ${docs}`, "Water plants.pdf"],
     "#/linkshell/ls-1": ["Workspace v", "Linkshell > #/linkshell", "Paper boat"],
     "#/linkshell/ls-1/follow": ["Workspace v", "Linkshell > #/linkshell", "Paper boat > #/linkshell/ls-1", "Follow"],
     "#/linkshell/ls-1/outline": ["Workspace v", "Linkshell > #/linkshell", "Paper boat > #/linkshell/ls-1", "Outline"],
@@ -97,7 +101,8 @@ await check("L7 the group menu opens on a click, not on hover; arrows, Home, End
   return same(out, [0, "Prompt Studio", "Trash", "Prompt Library", true]);
 });
 await check("L7 touch: a tap opens the menu and chooses; every part answers to 44px", async () => {
-  const p = await signedIn("#/collections/col-1/documents/doc-1", { hasTouch: true, isMobile: true, viewport: { width: 820, height: 900 } });
+  const p = await signedIn(doc, { hasTouch: true, isMobile: true, viewport: { width: 820, height: 900 } });
+  await named(p, "Water plants.pdf");
   const tall = await bar(p).locator("a, button").evaluateAll((l) => l.map((e) => { const b = e.getBoundingClientRect(), s = getComputedStyle(e, "::after"); return b.height - parseFloat(s.top) - parseFloat(s.bottom); }));
   await bar(p).getByRole("button", { name: "Knowledge" }).tap(); await menu(p).getByRole("menuitem", { name: "Lattice" }).tap(); await until(p, "#/lattice");
   return same([tall.length, tall.every((h) => h >= 44)], [3, true]) === true || tall;
@@ -119,8 +124,8 @@ await check("L10 names over 48 characters are cut, over 24 have a tooltip; at 40
   const text = await last().innerText(), full = await last().getAttribute("title"); out.push(text.length, text.endsWith("…"), full.length > 100, full.startsWith(text.slice(0, 48)));
   await go(p, "#/lattice/ps-1"); out.push(await last().getAttribute("title"));
   await p.setViewportSize({ width: 400, height: 850 });
-  for (const h of ["#/lattice/ps-long", "#/collections/col-1/documents/doc-long"]) {
-    await go(p, h);
+  for (const [h, last] of [["#/lattice/ps-long", "A very long"], [long, LONG_DOC.slice(0, 20)]]) {
+    await go(p, h); await named(p, last);
     out.push(await bar(p).evaluate((n) => { const name = n.querySelector("a .truncate"), end = n.querySelector("[aria-current] .truncate"), box = n.getBoundingClientRect(); return [name.scrollWidth <= name.clientWidth, end.scrollWidth > end.clientWidth, end.clientWidth > 20, end.getBoundingClientRect().right <= box.right + 1, document.documentElement.scrollWidth <= innerWidth]; }));
   }
   out.push(await bar(p).getByRole("link", { name: "Pond notes" }).evaluate((e) => e.clientWidth >= 40 || e.clientWidth));   // the item you are in gives way first
@@ -154,7 +159,7 @@ await check("L14 L16 it asks for every link in the app and for code; Cancel keep
     "version line": [() => account(/^FlowlyStack v/), "#/settings/about"],
     "breadcrumb menu": [async () => { await bar(p).getByRole("button").click(); await menu(p).getByRole("menuitem", { name: "Trash" }).click(); }, "#/trash"],
     "breadcrumb page name": [() => bar(p).getByRole("link", { name: "Linkshell" }).click(), "#/linkshell", "#/linkshell/ls-1"],
-    "link in the page": [() => p.getByRole("link", { name: "A document", exact: true }).click(), "#/collections/col-1/documents/doc-1"],
+    "link in the page": [() => p.getByRole("link", { name: "A Studio prompt", exact: true }).click(), "#/lattice/ps-1?from=list"],
     code: [() => press(p, "Go to Trash by code"), "#/trash"],
   };
   for (const [name, [leave, to, from = "#/linkshell"]] of Object.entries(ways)) {
@@ -230,15 +235,16 @@ for (const leaves of [false, true]) await check(`L20 the session ended elsewhere
   return same([seen, leaves || await field(p).inputValue()], [["beforeunload"], leaves || "words to keep"]);
 });
 await check("L4 after login, back to the same deeper address with its query", async () => {
-  const p = await signedIn(), to = "#/collections/a%2Fb/documents/50%25?page=2&q=a+b";
+  const p = await signedIn(), to = "#/lattice/a%2Fb/documents/50%25?page=2&q=a+b";
   await p.context().clearCookies(); await p.goto(URL_ + "?x=1" + to); await p.waitForURL((u) => u.pathname === "/login");
   await p.locator("#u").fill(USER); await p.locator("#p").fill(PASSWORD); await p.locator("#go").click(); await bar(p).waitFor();
   return same([p.url(), (await got(p)).map((r) => r[1])], [URL_ + "?x=1" + to, ["a/b", "documents", "50%", "2", "a b"]]);
 });
 
 if (process.env.SHOTS) for (const [width, height] of [[1600, 900], [1180, 560], [400, 850]]) for (const colorScheme of ["light", "dark"]) {
-  const p = await signedIn("#/collections/col-1/documents/doc-long", { viewport: { width, height }, colorScheme }), shot = (name) => p.screenshot({ path: `${process.env.SHOTS}/address-${width}-${colorScheme}-${name}.png` });
+  const p = await signedIn(long, { viewport: { width, height }, colorScheme }), shot = (name) => p.screenshot({ path: `${process.env.SHOTS}/address-${width}-${colorScheme}-${name}.png` });
   await shot("deep");
   if (width > 480) { await bar(p).getByRole("button").click(); await menu(p).waitFor(); await settled(p); await shot("menu"); await p.keyboard.press("Escape"); }
   await typed(p); await shot("tests"); await press(p, "Go to Trash by code"); await question(p).waitFor(); await settled(p); await shot("question");
 }
+await noShelf(await signedIn(), shelf);

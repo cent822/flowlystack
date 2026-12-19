@@ -5,7 +5,7 @@ import { URL_, check, same, signedIn, signedInTest } from "./setup.mjs";
 const PAGES = { dashboard: "Dashboard", prompts: "Prompt Library", studio: "Prompt Studio", linkshell: "Linkshell", trash: "Trash", collections: "Collections", gallery: "Gallery", lattice: "Lattice", settings: "Settings", whatsnew: "What's new" };
 const all = (folder) => readdirSync(folder, { recursive: true, withFileTypes: true }).filter((f) => f.isFile() && /\.(js|css|html)$/.test(f.name)).map((f) => readFileSync(`${f.parentPath}/${f.name}`, "utf8")).join("\n");
 /** Texts and names of tests/app/ that would show up in built files. */
-const WORDS = ["For testing only", "Only in the test build", "Garden calendar", "paper boat", "Paper boat", "Pond notes", "Water plants", "ps-slow", "A name that came late", "Load again", "Unsaved text", "Łukasz"];
+const WORDS = ["For testing only", "Only in the test build", "Garden calendar", "paper boat", "Paper boat", "ps-slow", "A name that came late", "Load again", "Unsaved text", "Łukasz"];
 const found = (text) => WORDS.filter((w) => text.includes(w));
 
 await check("the real build holds no word of the test parts, the test build holds them all", () => same([found(all("dist")), found(all("dist-test"))], [[], WORDS]));

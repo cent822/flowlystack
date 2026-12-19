@@ -6,6 +6,8 @@ export type Question = {
   title: string;
   message: string;
   confirm: string;
+  /** The other button; "Cancel" when not given. */
+  cancel?: string;
   /** Nothing is deleted: the normal main button instead of the red one. */
   plain?: boolean;
   /** After Cancel, Esc or a click outside. */
@@ -47,7 +49,7 @@ export function useConfirm() {
           <DialogDescription>{q?.message}</DialogDescription>
         </DialogHeader>
         <DialogFooter>
-          <Button variant="outline" disabled={busy} onClick={cancel}>Cancel</Button>
+          <Button variant="outline" disabled={busy} onClick={cancel}>{q?.cancel ?? "Cancel"}</Button>
           <Button ref={yes} variant={q?.plain ? "default" : "destructive"} loading={busy} onClick={go}>{q?.confirm}</Button>
         </DialogFooter>
       </DialogPopup>

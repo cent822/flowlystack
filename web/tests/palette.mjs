@@ -1,6 +1,6 @@
 // ⌘K, the Search button, the shortcuts, Esc and Back to main page. The numbers are the lines of the agreed list for this step.
 // All on the test build: the test buttons are in tests/app/made-up.tsx, until real pages have them; the search field is the Library's.
-import { TEST_URL as URL_, check, press, problems, same, signedInTest as signedIn, aPrompt, aStudioPrompt, edited, promptText as text } from "./setup.mjs";
+import { TEST_URL as URL_, check, press, problems, same, signedInTest as signedIn, aPrompt, aShelf, aStudioPrompt, noShelf, edited, promptText as text } from "./setup.mjs";
 
 const PAGES = ["Dashboard", "Prompt Library", "Prompt Studio", "Linkshell", "Trash", "Collections", "Gallery", "Lattice"];
 const ACTIONS = ["Tags", "Tags", "Sign out", "Add sample content", "Switch to night mode", "Settings", "Studio Assistant settings", "Knowledge settings", "Keyboard shortcuts", "MCP settings", "Connection settings", "What's new", "About FlowlyStack", "Capture setup", "Ask the assistant", "New prompt", "Find a Studio prompt", "Notes & pictures", "Edit prompt properties", "New collection", "Set up the embedding model", "Pin sidebar open"];
@@ -333,13 +333,14 @@ await check("⌘K over an open menu, as in the released app: the account menu cl
 // ---- Back to main page
 const back = (p) => p.keyboard.press("Meta+Shift+b");
 await check("7.38 7.39 from any depth to the main page, never one level up; on a main page, also with filters, nothing, and the browser does not get the key", async () => {
-  const p = await signedIn(), out = [];   // the cases of scripts/check_backhome.mjs
-  const deep = { "#/studio/new": "#/studio", "#/collections/co-1a2b/chat": "#/collections", "#/collections/co-1a2b/documents": "#/collections", "#/collections/co-1a2b/documents/doc-9z": "#/collections", "#/linkshell/ls-42": "#/linkshell", "#/linkshell/ls-42/follow": "#/linkshell", "#/linkshell/ls-42/outline": "#/linkshell", "#/gallery/pulse?source=documents": "#/gallery" };
+  const p = await signedIn(), out = [], shelf = await aShelf(p), at = "#/collections/" + shelf.id;   // the cases of scripts/check_backhome.mjs
+  const deep = { "#/studio/new": "#/studio", [at + "/chat"]: "#/collections", [at + "/documents"]: "#/collections", [`${at}/documents/${shelf.doc}`]: "#/collections", "#/linkshell/ls-42": "#/linkshell", "#/linkshell/ls-42/follow": "#/linkshell", "#/linkshell/ls-42/outline": "#/linkshell", "#/gallery/pulse?source=documents": "#/gallery" };
   deep[await aPrompt(p)] = "#/prompts"; deep[await aStudioPrompt(p)] = "#/studio";
   for (const [from, to] of Object.entries(deep)) { await go(p, from); await back(p); await p.waitForTimeout(40); if (hash(p) !== to) out.push([from, hash(p)]); }
   for (const h of [...PAGES.keys()].map((i) => "#/" + ["dashboard", "prompts", "studio", "linkshell", "trash", "collections", "gallery", "lattice"][i]).concat("#/studio?q=video&status=draft&page=2", "#/prompts?tag=deploy", "#/linkshell?q=plan", "#/dashboard?source=codex", "#/gallery?source=documents", "#/studio/")) {
     await go(p, h); const n = await p.evaluate(() => history.length), taken = await send(p, { key: "b", code: "KeyB", metaKey: true, shiftKey: true }); await p.waitForTimeout(20); if (hash(p) !== h || !taken || await p.evaluate(() => history.length) !== n) out.push([h, hash(p), taken]);
   }
+  await noShelf(p, shelf);
   return same(out, []);
 });
 await check("7.40 from Settings to the main page of the feature you came from, also from a deeper page; after a fresh start the Dashboard", async () => {
@@ -360,10 +361,11 @@ await check("7.42 unsaved text: it asks first, also while the cursor is in the t
   return same(out, [true, "words to keep"]);
 });
 await check("7.43 the page name in the breadcrumb and the key give the same result on every page with something to open in it; on Settings each does its own", async () => {
-  const p = await signedIn(), out = [], name = () => p.getByRole("navigation", { name: "Breadcrumb" }).getByRole("link").first();
+  const p = await signedIn(), out = [], name = () => p.getByRole("navigation", { name: "Breadcrumb" }).getByRole("link").first(), shelf = await aShelf(p);
   for (const id of ["prompts", "studio", "linkshell", "collections", "gallery", "lattice"]) {   // the Dashboard has nothing to open in it
-  const got = []; for (const act of [() => name().click(), () => back(p)]) { await go(p, id === "prompts" ? await aPrompt(p) : id === "studio" ? await aStudioPrompt(p) : `#/${id}/x-1`); await name().waitFor(); await act(); await until(p, "#/" + id); got.push(hash(p)); } if (got[0] !== got[1]) out.push(got); }
+  const got = []; for (const act of [() => name().click(), () => back(p)]) { await go(p, id === "prompts" ? await aPrompt(p) : id === "studio" ? await aStudioPrompt(p) : `#/${id}/${id === "collections" ? shelf.id : "x-1"}`); await name().waitFor(); await act(); await until(p, "#/" + id); got.push(hash(p)); } if (got[0] !== got[1]) out.push(got); }
   await go(p, "#/gallery"); await go(p, "#/settings/keyboard"); await name().click(); await until(p, "#/settings"); await go(p, "#/settings/keyboard"); await back(p); await until(p, "#/gallery");
+  await noShelf(p, shelf);
   return same(out, []);
 });
 

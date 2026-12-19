@@ -12,7 +12,7 @@ import { useConfirm } from "@/shared/confirm";
 import { Empty, Failed, Loading } from "@/shared/page";
 import { State, type Tone } from "@/shared/state";
 import { AddTo, RenameDocument } from "./document-dialogs";
-import { type Collection, type Doc, type DocStatus, type Index, type List, documentsHref, plural } from "./data";
+import { type Collection, type Doc, type DocStatus, type Index, type List, documentsHref, fileSize, plural } from "./data";
 import { IndexStrip, Strip } from "./strip";
 import { addFiles, useAdding } from "./upload";
 
@@ -46,7 +46,6 @@ export function useContents(id: string) {
 const STATUS: Record<DocStatus, [word: string, tone: Tone]> = {
   waiting: ["Waiting", "plain"], reading: ["Reading", "info"], indexing: ["Indexing", "info"], ready: ["Ready", "ok"], failed: ["Failed", "bad"],
 };
-const size = (n: number) => (n < 1024 ? `${n} B` : n < 1048576 ? `${(n / 1024).toFixed(n < 10240 ? 1 : 0)} KB` : `${(n / 1048576).toFixed(1)} MB`);
 
 export function Documents({ c, contents }: { c: Collection; contents: ReturnType<typeof useContents> }) {
   const client = useQueryClient(), { query, adding } = contents, data = query.data;
@@ -145,7 +144,7 @@ export function Documents({ c, contents }: { c: Collection; contents: ReturnType
             const [word, tone] = d.status === "waiting" && index.state === "waiting_model" ? ["Waiting for a model", "plain" as Tone] : STATUS[d.status] ?? [d.status, "plain" as Tone];
             const progress = d.status === "indexing" ? index.progress?.docs?.[d.id] : undefined, percent = progress?.[1] ? Math.round((progress[0] / progress[1]) * 100) : null;
             const also = others(d).map((x) => names[x]).filter(Boolean);
-            const line = [d.type.toUpperCase(), size(d.size), d.status === "ready" || (d.status === "indexing" && d.passages) ? plural(d.passages, "passage") : "", also.length ? `also in ${also.join(", ")}` : ""].filter(Boolean).join(" · ");
+            const line = [d.type.toUpperCase(), fileSize(d.size), d.status === "ready" || (d.status === "indexing" && d.passages) ? plural(d.passages, "passage") : "", also.length ? `also in ${also.join(", ")}` : ""].filter(Boolean).join(" · ");
             return (
               <li key={d.id} data-row="hover" className="relative flex min-h-17 items-start gap-3 border-b px-4 py-3 transition-colors duration-120 ease-(--ease) last:border-b-0 hover:bg-(--hover) pointer-coarse:gap-5">
                 <FileTextIcon aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-(--soft) max-sm:hidden" strokeWidth={1.75} />

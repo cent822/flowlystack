@@ -1,13 +1,13 @@
 // One collection (#/collections/<id>/documents): the top bar with Back, the name, the settings gear, the tabs and a short line of counts,
-// then the tab's panel. Chat and a single document come with later steps.
+// then the tab's panel: the documents, or one of them (viewer.tsx). Chat comes with a later step.
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeftIcon, SettingsIcon } from "lucide-react";
-import { useEffect, useState } from "react";
+import { type CSSProperties, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Kbd } from "@/components/ui/kbd";
 import { api, ApiError } from "@/lib/api";
 import { goHome } from "@/lib/backhome";
-import { collectionTail, useTail } from "@/lib/crumbs";
+import { collectionTail, documentTail, useTail } from "@/lib/crumbs";
 import { dialogOpen, matches, useHotkeyLabel } from "@/lib/hotkeys";
 import { replaceAddress, useAddress } from "@/lib/route";
 import { toast } from "@/lib/toast";
@@ -15,6 +15,7 @@ import { Failed, Loading } from "@/shared/page";
 import { type Collection, documentsHref, hrefOf, plural } from "./data";
 import { Documents, useContents } from "./documents";
 import { Settings } from "./settings";
+import { Viewer } from "./viewer";
 
 export default function CollectionPage() {
   const { parts } = useAddress();
@@ -42,7 +43,16 @@ function One({ id, tab: asked, document: open }: { id: string; tab?: string; doc
     client.removeQueries({ queryKey: ["collections", "one", id] });
     location.replace("#/collections");
   }, [missing, client, id]);
-  useTail(c ? collectionTail(c) : []);
+  const [named, setNamed] = useState<{ id: string; name: string }>();   // the open document, once it is loaded
+  useTail(!c ? [] : open && tab === "documents" && named?.id === open ? documentTail(c, named.name) : collectionTail(c));
+  // The viewer's own columns stick just under this header, whose height depends on the width
+  const [header, setHeader] = useState<HTMLElement | null>(null), [height, setHeight] = useState(0);
+  useEffect(() => {
+    if (!header) return;
+    const watch = new ResizeObserver(() => setHeight(header.offsetHeight));
+    watch.observe(header);
+    return () => watch.disconnect();
+  }, [header]);
 
   const key = useHotkeyLabel("back"), [settings, setSettings] = useState(false);
   useEffect(() => {
@@ -66,8 +76,8 @@ function One({ id, tab: asked, document: open }: { id: string; tab?: string; doc
     );
   }
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)]">
-      <header data-top="" className="sticky top-0 z-10 grid grid-cols-[minmax(0,1fr)] gap-2 border-b bg-(--page) px-6 pt-4 max-sm:px-4">
+    <div className="grid grid-cols-[minmax(0,1fr)]" style={{ "--under": `${height}px` } as CSSProperties}>
+      <header ref={setHeader} data-top="" className="sticky top-0 z-10 grid grid-cols-[minmax(0,1fr)] gap-2 border-b bg-(--page) px-6 pt-4 max-sm:px-4">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
           <Button variant="outline" aria-label="Back to collections" onClick={goHome}><ArrowLeftIcon />Back<Kbd aria-hidden="true">{key}</Kbd></Button>
           <h1 title={c.name} className="min-w-0 flex-1 basis-20 truncate font-semibold text-[20px] leading-[1.3]">{c.name}</h1>
@@ -86,7 +96,7 @@ function One({ id, tab: asked, document: open }: { id: string; tab?: string; doc
       </header>
       <section aria-label={tab === "chat" ? "Chat" : "Documents"} className="grid grid-cols-[minmax(0,1fr)] gap-3 p-6 max-sm:p-4">
         {tab === "chat" ? <p className="hint">Chat is not rebuilt yet. Use the released app for it.</p>
-          : open ? <p className="hint">This page is not rebuilt yet. Use the released app for it.</p>
+          : open ? <Viewer c={c} contents={contents} id={open} named={setNamed} />
           : <Documents c={c} contents={contents} />}
       </section>
       {!c.builtin && <Settings of={c} open={settings} close={() => setSettings(false)} />}

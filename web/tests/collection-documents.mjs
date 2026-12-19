@@ -1,4 +1,5 @@
-// One collection and its Documents tab. The numbers are the lines of the agreed list for stage 6, step 2 (S6-R6 to R10: its repairs). It
+// One collection, its Documents tab and one document. The numbers are the lines of the agreed lists for stage 6, step 2 (S6-R6 to R10:
+// its repairs) and step 3 (3.x, S6-R11 to R15). It
 // has its own throwaway server (8396, the app on 5200), because it adds and removes documents and changes the embedding model. The model
 // server is a fake Ollama started here, which can be made slow or broken: nothing leaves the computer. Real build.
 import { fakeOllama } from "./fake-models.mjs";
@@ -97,13 +98,13 @@ await check("S6-R6 2.9 files added during an upload wait their turn, are counted
   return same(out, ["Adding 1 of 3: q2.md", "Drop files here, or choose them", ["q3.md", "q1.md", "q2.md"], 0, ["one q2.md", "one q1.md", "one q3.md"]]);
 });
 
-await check("2.11 a row: type, size, passages, also in, its state; the row opens the document, which says not rebuilt", async () => {
+await check("2.11 a row: type, size, passages, also in, its state; the row opens the document", async () => {
   const p = await open(other), out = [];
   const id = await make(p, "Row shelf"); await put(p, id, "lilies.md", "# Lilies\n\nA made up line.");
   const doc = (await get(p, `collections/${id}/documents`)).items[0]; await send(p, "POST", `collections/${id}/documents/${doc.id}/add-to`, { collection: other });
   await p.evaluate((h) => { location.hash = h; }, `#/collections/${id}/documents`); await row(p, "lilies.md").waitFor();
   out.push(await row(p, "lilies.md").locator("[data-meta]").innerText(), await until(() => row(p, "lilies.md").locator("[data-state]").innerText(), "Waiting for a model"));
-  await row(p, "lilies.md").click({ position: { x: 300, y: 8 } }); await main(p).getByText("This page is not rebuilt yet. Use the released app for it.").waitFor();
+  await row(p, "lilies.md").click({ position: { x: 300, y: 8 } }); await main(p).getByRole("heading", { level: 2, name: "lilies.md" }).waitFor();
   out.push(hash(p) === `#/collections/${id}/documents/${doc.id}`);
   return same(out, ["MARKDOWN · 25 B · also in Other shelf", "Waiting for a model", true]);
 });
@@ -253,5 +254,207 @@ await check("day, night, 1180 x 560 and 400 wide: nothing runs off the side, the
     out.push(await dialog(p).evaluate((e) => { const r = e.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth + 0.5 && r.bottom <= innerHeight + 0.5; }));
   }
   return same(out, Array(4).fill([true, 0, true]).flat());
+});
+// ---- step 3: the document page
+const view = (p) => main(p).getByRole("region", { name: "Document", exact: true }), meta = (p) => view(p).locator("[data-meta]"), body = (p) => view(p).locator("[data-body]");
+const files_ = (p) => main(p).getByRole("complementary", { name: "Documents in this collection" }), file = (p, name) => files_(p).getByRole("button", { name: new RegExp("^" + name.replace(/[.]/g, "\\.")) });
+const title = (p) => view(p).getByRole("heading", { level: 2 }), field = (p) => view(p).getByRole("textbox", { name: "Document name" }), box = (p) => view(p).locator("textarea");
+const tab = (p, name) => view(p).getByRole("group", { name: "Show" }).getByRole("button", { name, exact: true });
+const save = (p) => view(p).getByRole("button", { name: "Save", exact: true }), ask = (p) => p.getByRole("alertdialog");
+const crumbs = async (p) => (await p.getByRole("navigation", { name: "Breadcrumb" }).innerText()).replace(/\s+/g, " ");
+const HOSTILE = "# Koi pond\n\nCheck the **water** once a *week*, see [the **guide**](https://example.com/koi) and `ph`.\n\n## Steps\n\n1. Look\n2. Test\n\n- net\n  by the door\n\n| Month | Task |\n|---|---|\n| March | Feed |\n\n> Never at noon.\n\n---\n\n```\nph 7.4\n```\n\n<script>window.hit=1</script> <img src=x onerror=window.hit=2> [bad](javascript:window.hit=3) ![pic](https://example.com/a.png)\n";
+let pond = "", second = "";
+const ids = {};
+const docHash = (name, col = pond) => `#/collections/${col}/documents/${ids[name]}`;
+async function see(name, options, col = pond) {
+  const p = await signedIn("#/dashboard", options, APP);
+  await p.evaluate((h) => { location.hash = h; }, docHash(name, col));
+  await view(p).waitFor();
+  return p;
+}
+const edit = async (p, words) => { await tab(p, "Edit").click(); await box(p).waitFor(); if (words !== undefined) await box(p).fill(words); };
+const fresh = async (p, name, text) => { ids[name] = (await put(p, pond, name, text)).document.id; return name; };
+
+await check("3.1 3.2 3.3 3.4 3.5 a document: the file list with search and sizes, its header, the breadcrumb; another file adds no Back step", async () => {
+  const p = await open(other), out = [];
+  await send(p, "PUT", "settings/knowledge", { embedding_model: "embeddinggemma:latest", auto_index: true });
+  pond = await make(p, "Garden notes"); second = await make(p, "Second shelf");
+  await fresh(p, "list.json", '{"b":[1,2]}'); await fresh(p, "notes.txt", "plain <b>words</b>"); await fresh(p, "care.md", HOSTILE);
+  await p.evaluate((h) => { location.hash = h; }, `#/collections/${pond}/documents`); await list(p).getByRole("link", { name: "list.json" }).click();
+  await title(p).waitFor(); await meta(p).filter({ hasText: "passage" }).waitFor();
+  out.push(await files_(p).getByRole("listitem").allInnerTexts().then((l) => l.map((t) => t.replace(/\s+/g, " "))), await file(p, "list.json").getAttribute("aria-current"), await crumbs(p), await meta(p).innerText());
+  await p.reload(); await title(p).filter({ hasText: "list.json" }).waitFor();
+  const before = await p.evaluate(() => history.length);
+  await file(p, "notes.txt").click(); await title(p).filter({ hasText: "notes.txt" }).waitFor(); await file(p, "care.md").click(); await title(p).filter({ hasText: "care.md" }).waitFor();
+  out.push(await p.evaluate(() => history.length) - before, hash(p) === docHash("care.md"));
+  await p.goBack(); await list(p).waitFor(); out.push(hash(p) === `#/collections/${pond}/documents`);
+  await p.goForward(); await title(p).filter({ hasText: "care.md" }).waitFor();
+  const search = files_(p).getByRole("searchbox", { name: "Search documents by name" });
+  await search.fill("NOT"); out.push(await files_(p).getByRole("listitem").count()); await search.fill("zzz"); out.push(await files_(p).getByRole("listitem").innerText());
+  await files_(p).getByRole("link", { name: "All documents" }).click(); await list(p).waitFor(); out.push(hash(p).endsWith("/documents"));
+  return same(out, [[`care.md ${Buffer.byteLength(HOSTILE)} B`, "notes.txt 18 B", "list.json 11 B"], "true", "Knowledge / Collections / Garden notes / list.json", "JSON · 11 B · 1 passage", 0, true, true, 1, "No document matches.", true]);
+});
+
+await check("3.6 Preview: Markdown with every part; HTML and javascript: links stay text; JSON indented; others as stored", async () => {
+  const p = await see("care.md"), out = [], md = body(p);
+  await md.locator("h1").waitFor();
+  out.push(await md.evaluate((b) => ["h1", "h2", "strong", "em", "a", "code", "ol li", "ul li", "th", "td", "blockquote", "hr", "pre", "script", "img"].map((s) => b.querySelectorAll(s).length)));
+  out.push(await md.locator("a").first().evaluate((a) => [a.textContent, a.href, a.target, a.rel]), await md.locator("ul li").innerText(), await p.evaluate(() => window.hit ?? null));
+  const last = await md.locator("p").last().innerText(); out.push(last.includes("<script>window.hit=1</script>"), last.includes("[bad](javascript:window.hit=3)"), await md.locator("a[href^='javascript']").count());
+  await file(p, "list.json").click(); await title(p).filter({ hasText: "list.json" }).waitFor(); await body(p).locator("pre").waitFor(); out.push(await body(p).locator("pre").innerText());
+  await file(p, "notes.txt").click(); await title(p).filter({ hasText: "notes.txt" }).waitFor(); await body(p).locator("pre").waitFor(); out.push(await body(p).locator("pre").innerText(), await body(p).locator("b").count());
+  return same(out, [[1, 1, 2, 1, 2, 2, 2, 1, 2, 2, 1, 1, 1, 0, 0], ["the guide", "https://example.com/koi", "_blank", "noopener noreferrer"], "net by the door", null, true, true, 0, '{\n  "b": [\n    1,\n    2\n  ]\n}', "plain <b>words</b>", 0]);
+});
+
+await check("3.7 3.9 S6-R12 Indexed text; an unreadable file and why; Try again when the list, the text or the passages can't be loaded", async () => {
+  const p = await see("care.md"), out = [];
+  await tab(p, "Indexed text").click(); await body(p).locator("article").first().waitFor();
+  out.push((await body(p).locator("p").first().innerText()).replace(/^\d+ passages?/, "n"), (await body(p).locator("article p").first().innerText()).startsWith("Passage 1"));
+  await fresh(p, "broken.json", "{broken"); await p.reload(); await view(p).waitFor();
+  await file(p, "broken.json").click(); await title(p).filter({ hasText: "broken.json" }).waitFor(); await view(p).locator("[data-failed]").waitFor();
+  out.push(await meta(p).innerText(), (await view(p).locator("[data-failed]").innerText()).startsWith("The file is not valid JSON"), await body(p).locator("pre").innerText());
+  await tab(p, "Indexed text").click(); await body(p).getByText("Nothing is indexed yet: the file could not be read.").waitFor();
+  await noisy(async () => {
+    for (const [route, words] of [[`**/api/collections/${pond}/documents`, "Could not load the documents."], ["**/api/collections/docs/*/text", "Could not read this document: no"], ["**/api/collections/docs/*/passages", "Could not load: no"]]) {
+      let fail = true;
+      await p.route(route, (r) => (fail ? r.fulfill({ status: 500, json: { detail: "no" } }) : r.fallback()));
+      await p.reload(); await counts(p).waitFor();
+      if (route.endsWith("passages")) { await tab(p, "Indexed text").click(); }
+      await main(p).getByText(words).waitFor(); fail = false; await press(main(p), "Try again"); await (route.endsWith("passages") ? body(p).getByText("Nothing is indexed", { exact: false }) : title(p)).waitFor();
+      await p.unrouteAll();
+    }
+  });
+  return same(out, ["n: the pieces of this document that search and the model work with.", true, "JSON · 7 B · could not be read", true, "{broken"]);
+});
+
+await check("3.8 S6-R13 3.17 a PDF and a file over 2 MB have no Edit and say why, only that; an unknown document", async () => {
+  const p = await see("care.md"), out = [];
+  await fresh(p, "scan.pdf", "not a pdf"); await fresh(p, "big.txt", "a line of words\n".repeat(131100));
+  await p.reload(); await view(p).waitFor();
+  for (const name of ["scan.pdf", "big.txt"]) { await file(p, name).click(); await title(p).filter({ hasText: name }).waitFor(); await view(p).locator("[data-reason]").waitFor(); out.push(await tab(p, "Edit").count(), await view(p).locator("[data-reason]").innerText()); }
+  out.push(await body(p).count());
+  await p.evaluate((h) => { location.hash = h; }, `#/collections/${pond}/documents/kd-000000000000`); await main(p).getByText("That document is not in this collection.", { exact: false }).waitFor();
+  await main(p).getByRole("link", { name: "Back to the documents" }).click(); await list(p).waitFor(); out.push(hash(p).endsWith("/documents"));
+  await more(p, "big.txt", "Remove from this collection"); await more(p, "scan.pdf", "Remove from this collection");
+  return same(out, [0, "A PDF cannot be edited here; the text shown is what was read from it.", 0, "This file is over 2 MB, too big to edit here.", 0, true]);
+});
+
+await check("3.10 3.11 3.12 S6-R15 Edit: name, line numbers, no wrap, the cursor in the text; Save off until a change; ⌘S, Enter in the name; the status is followed", async () => {
+  await fresh(await open(pond), "edit.md", "# one\n\ntwo");
+  const p = await see("edit.md"), out = [];
+  await edit(p);
+  out.push(await box(p).evaluate((e) => [e === document.activeElement, e.getAttribute("wrap"), e.getAttribute("aria-label")]), await view(p).locator("[data-numbers]").innerText(), await field(p).inputValue(), await save(p).isDisabled());
+  await p.keyboard.press("Meta+s"); await wait(300); out.push(await box(p).count());
+  await box(p).fill("# one\n\n" + "long ".repeat(200) + "\n\nfour\n"); out.push(await view(p).locator("[data-numbers]").innerText(), await box(p).evaluate((e) => e.scrollWidth > e.clientWidth && e.scrollHeight <= e.clientHeight));
+  ollama.delay = 34000;   // longer than the released app follows the status
+  await p.keyboard.press("Meta+s"); await said(p, "Saved “edit.md”. Re-indexing.");
+  await body(p).locator("h1").waitFor(); out.push(await meta(p).innerText().then((t) => /(waiting to index|indexing)$/.test(t)));
+  await meta(p).filter({ hasText: /passages?$/ }).waitFor({ timeout: 60000 }); ollama.delay = 0;
+  await edit(p); await field(p).fill("  renamed   notes.md "); out.push(await save(p).isDisabled()); await field(p).press("Enter"); await said(p, "Renamed to “renamed notes.md”.");
+  out.push(await title(p).innerText(), await crumbs(p), await file(p, "renamed notes.md").count());
+  await edit(p); await field(p).fill(" "); out.push(await save(p).isDisabled()); await view(p).getByRole("button", { name: "Cancel" }).click(); await body(p).waitFor(); out.push(await box(p).count());
+  return same(out, [[true, "off", "Edit edit.md"], "1\n2\n3", "edit.md", true, 1, "1\n2\n3\n4\n5\n6", true, true, false, "renamed notes.md", "Knowledge / Collections / Garden notes / renamed notes.md", 1, true, 0]);
+});
+
+await check("Q2 Save follows the key set in Settings", async () => {
+  const p = await open(pond), out = [];
+  await send(p, "PUT", "settings/hotkeys", { save: "mod+shift+y" });
+  try {
+    await fresh(p, "keys.md", "a");
+    const q = await see("keys.md"); await edit(q, "b"); out.push(await save(q).getAttribute("title"));
+    await q.keyboard.press("Meta+s"); await wait(300); out.push(await box(q).count()); await q.keyboard.press("Meta+Shift+y"); await said(q, "Saved “keys.md”. Re-indexing.");
+  } finally { await send(p, "PUT", "settings/hotkeys", { save: "mod+s" }); }
+  return same(out, ["Save (⌘⇧Y)", 1]);
+});
+
+await check("3.13 a shared document asks \"Save for every collection?\" and names them; Cancel saves nothing", async () => {
+  const p = await open(pond), out = [];
+  await fresh(p, "shared.md", "shared words"); await send(p, "POST", `collections/${pond}/documents/${ids["shared.md"]}/add-to`, { collection: second });
+  const q = await see("shared.md"); await meta(q).filter({ hasText: "also in 1 other collection" }).waitFor(); await edit(q, "new shared words");
+  await save(q).click(); await ask(q).waitFor(); out.push(await ask(q).getByRole("heading").innerText(), await ask(q).locator("[data-slot=dialog-description]").innerText(), await ask(q).getByRole("button").allInnerTexts());
+  await press(ask(q), "Cancel"); await ask(q).waitFor({ state: "hidden" }); out.push((await get(q, `collections/docs/${ids["shared.md"]}/text`)).text, await box(q).inputValue());
+  await save(q).click(); await press(ask(q), "Save"); await said(q, "Saved “shared.md”. Re-indexing."); out.push((await get(q, `collections/docs/${ids["shared.md"]}/text`)).text);
+  return same(out, ["Save for every collection?", "“shared.md” is also in Second shelf. They share one copy, so the change shows up there too.", ["Cancel", "Save"], "shared words", "new shared words", "new shared words"]);
+});
+
+await check("3.14 changed meanwhile: nothing is saved; Load the new text asks, Keep editing keeps, Load loads", async () => {
+  await fresh(await open(pond), "stale.md", "first");
+  const p = await see("stale.md"), out = [], url = `collections/docs/${ids["stale.md"]}/text`;
+  await edit(p, "mine"); await send(p, "PUT", url, { text: "theirs", base_sha: (await get(p, url)).sha256 });
+  await noisy(async () => { await save(p).click(); await view(p).getByRole("alert").waitFor(); });
+  out.push((await view(p).getByRole("alert").innerText()).split("\n")[0], (await get(p, url)).text, await box(p).inputValue());
+  await press(view(p), "Load the new text"); await ask(p).waitFor(); out.push(await ask(p).getByRole("heading").innerText(), await ask(p).getByRole("button").allInnerTexts());
+  await press(ask(p), "Keep editing"); await ask(p).waitFor({ state: "hidden" }); out.push(await box(p).inputValue());
+  await press(view(p), "Load the new text"); await press(ask(p), "Load"); await body(p).getByText("theirs").waitFor(); out.push(await box(p).count(), await view(p).getByRole("alert").count());
+  return same(out, ["This document changed since you opened it, so nothing was saved.", "theirs", "mine", "Load the new text?", ["Keep editing", "Load"], "mine", 0, 0]);
+});
+
+await check("3.15 S6-R14 text that no longer parses is saved and stays in the editor; a refused name says only that; a refused text keeps both", async () => {
+  await fresh(await open(pond), "data.json", "[1]");
+  const p = await see("data.json"), out = [], url = `**/api/collections/docs/${ids["data.json"]}`;
+  await edit(p, "{nope"); await save(p).click(); await said(p, "Saved, but the text cannot be read as a JSON file.");
+  await view(p).locator("[data-failed]").waitFor(); out.push(await box(p).inputValue(), (await view(p).locator("[data-failed]").innerText()).endsWith(" Fix the text and save again."), await save(p).isDisabled());
+  await box(p).fill("[2]"); await save(p).click(); await said(p, "Saved “data.json”. Re-indexing."); await body(p).locator("pre").waitFor();
+  await p.route(url, (r) => r.fulfill({ status: 500, json: { detail: "The disk is full." } }));
+  await noisy(async () => {
+    await edit(p); await field(p).fill("other.json"); await save(p).click(); await view(p).getByRole("alert").waitFor();
+    out.push(await view(p).getByRole("alert").innerText(), await field(p).inputValue());
+    await box(p).fill("[3]"); await save(p).click(); await view(p).getByRole("alert").getByText("The text was saved", { exact: false }).waitFor();
+    out.push(await view(p).getByRole("alert").innerText(), (await get(p, `collections/docs/${ids["data.json"]}/text`)).text);
+    await p.route(url + "/text", (r) => (r.request().method() === "PUT" ? r.fulfill({ status: 500, json: { detail: "no room" } }) : r.fallback()));
+    await box(p).fill("[4]"); await save(p).click(); await view(p).getByRole("alert").getByText("Could not save: no room").waitFor(); out.push(await box(p).inputValue(), await field(p).inputValue());
+  });
+  return same(out, ["{nope", true, true, "Could not rename: The disk is full.", "other.json", "The text was saved, but the name could not be changed: The disk is full.", "[3]", "[4]", "other.json"]);
+});
+
+await check("3.16 S6-R11 an unsaved edit asks before every way out: files, links, sidebar, breadcrumb, Back, the key, Cancel, ⌘K; reload warns", async () => {
+  await fresh(await open(pond), "leave.md", "keep");
+  const p = await see("leave.md"), out = [];
+  await p.evaluate((h) => { location.hash = h; }, `#/collections/${pond}/documents`); await list(p).getByRole("link", { name: "leave.md" }).click(); await view(p).waitFor();
+  await edit(p, "typed");
+  const side = () => p.getByRole("complementary", { name: "Primary" }).getByRole("link", { name: "Trash" }).click();
+  const ways = {
+    file: () => file(p, "care.md").click(),
+    "all documents": () => files_(p).getByRole("link", { name: "All documents" }).click(),
+    tab: () => main(p).getByRole("navigation", { name: "Collection" }).getByRole("link", { name: "Chat" }).click(),
+    sidebar: side,
+    breadcrumb: () => p.getByRole("navigation", { name: "Breadcrumb" }).getByRole("link", { name: "Collections" }).click(),
+    "browser Back": () => p.evaluate(() => history.back()),
+    key: () => p.keyboard.press("Meta+Shift+B"),
+    "Back button": () => press(main(p), "Back to collections"),
+    Cancel: () => press(view(p), "Cancel"),
+    palette: async () => { await p.keyboard.press("Meta+K"); await p.getByRole("combobox").fill("trash"); await p.keyboard.press("Enter"); },
+  };
+  const words = async () => [await ask(p).getByRole("heading").innerText(), await ask(p).locator("[data-slot=dialog-description]").innerText(), ...await ask(p).getByRole("button").allInnerTexts()];
+  const want = ["Discard your changes?", "The edit to “leave.md” has not been saved.", "Keep editing", "Discard"];
+  for (const [name, leave] of Object.entries(ways)) {
+    await p.mouse.move(1200, 500); await leave(); await ask(p).waitFor();
+    const got = await words(); await press(ask(p), "Keep editing"); await ask(p).waitFor({ state: "hidden" });
+    if (JSON.stringify(got) !== JSON.stringify(want) || hash(p) !== docHash("leave.md") || await box(p).inputValue() !== "typed") out.push([name, got, hash(p)]);
+  }
+  const seen = []; p.on("dialog", (d) => { seen.push(d.type()); d.dismiss(); }); await box(p).click(); await p.evaluate(() => location.reload()); await wait(500); out.push(seen, await box(p).inputValue());
+  await file(p, "care.md").click(); await press(ask(p), "Discard"); await title(p).filter({ hasText: "care.md" }).waitFor(); out.push(await box(p).count(), (await get(p, `collections/docs/${ids["leave.md"]}/text`)).text);
+  await file(p, "leave.md").click(); await title(p).filter({ hasText: "leave.md" }).waitFor(); await edit(p, "again"); await press(view(p), "Cancel"); await press(ask(p), "Discard"); await body(p).getByText("keep").waitFor(); out.push(await box(p).count());
+  await edit(p, "again"); await p.evaluate(() => history.back()); await press(ask(p), "Discard"); await list(p).waitFor(); out.push(hash(p).endsWith("/documents"));
+  return same(out, [["beforeunload"], "typed", 0, "keep", 0, true]);
+});
+
+await check("3.18 day, night, 1180 x 560 and 400 wide: nothing runs off the side, the header stays on top, one column when narrow, dialogs fit; touch", async () => {
+  const p0 = await open(pond); await fresh(p0, "a-very-long-name-" + "lantern".repeat(12) + ".md", "# Long\n\n" + "A made up line about koi.\n\n".repeat(80) + "word".repeat(100));
+  const name = Object.keys(ids).at(-1), out = [];
+  for (const [viewport, colorScheme, touch] of [[{ width: 1600, height: 900 }, "light"], [{ width: 1600, height: 900 }, "dark"], [{ width: 1180, height: 560 }, "light"], [{ width: 400, height: 800 }, "dark", true]]) {
+    const p = await see(name, { viewport, colorScheme, ...(touch ? { hasTouch: true, isMobile: true } : {}) }), fits = () => p.evaluate(() => { const m = document.querySelector("main"); return document.documentElement.scrollWidth <= innerWidth && m.scrollWidth <= m.clientWidth; });
+    const shot = async (what) => { if (process.env.SHOTS) await p.screenshot({ path: `${process.env.SHOTS}/document-${viewport.width}-${colorScheme}-${what}.png` }); };
+    await body(p).locator("h1").waitFor(); out.push(await fits() && await files_(p).locator("ul").evaluate((u) => u.scrollWidth <= u.clientWidth)); await shot("preview");   // a long name is cut, the sizes stay
+    const [a, s] = [await files_(p).boundingBox(), await view(p).boundingBox()]; out.push(viewport.width < 900 ? a.y + a.height <= s.y : a.x + a.width <= s.x);
+    const gap = () => main(p).evaluate((m) => Math.round(m.querySelector("[data-head]").getBoundingClientRect().top - m.querySelector("[data-top]").getBoundingClientRect().bottom));
+    await main(p).evaluate((m) => m.scrollTo(0, 1500)); await wait(200); out.push(await gap()); await shot("scrolled"); await main(p).evaluate((m) => m.scrollTo(0, 0));
+    const go = (l) => (touch ? l.tap() : l.click());
+    await go(tab(p, "Indexed text")); await body(p).locator("article").first().waitFor(); out.push(await fits()); await shot("indexed");
+    await go(tab(p, "Edit")); await box(p).waitFor(); out.push(await fits()); await box(p).fill("changed"); await shot("edit");
+    await go(view(p).getByRole("button", { name: "Cancel" })); await ask(p).waitFor(); await wait(400);
+    out.push(await ask(p).evaluate((e) => { const r = e.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth + 0.5 && r.bottom <= innerHeight + 0.5; })); await shot("question");
+  }
+  return same(out, Array(4).fill([true, true, 0, true, true, true]).flat());
 });
 await ollama.off();

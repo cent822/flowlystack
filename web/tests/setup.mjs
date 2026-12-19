@@ -64,6 +64,20 @@ export async function signedIn(query = "", options = {}, base = URL_) {
 export const aPrompt = async (p) => "#/prompts/" + (await (await p.context().request.get(new URL("api/prompts?page_size=1", p.url()).href)).json()).items[0].id;
 /** The same for a Studio prompt: its address. */
 export const aStudioPrompt = async (p) => "#/studio/" + (await (await p.context().request.get(new URL("api/studio?page_size=1", p.url()).href)).json()).items[0].id;
+/** A real collection of the shared server with two documents, for the checks that need a deeper page: "Pond notes" with "Water plants.pdf"
+ *  and one with a very long name. noShelf() takes it away again, out of the Trash too, so the other checks find the server as it was. */
+export const LONG_DOC = "A very long made-up name about a paper boat that sails around the koi pond and comes back before evening.pdf";
+export async function aShelf(p) {
+  const api = new URL("api/", p.url()).href, headers = { Origin: new URL(p.url()).origin };
+  const json = async (r) => { const a = await r; if (!a.ok()) throw new Error(`${a.url()}: ${a.status()}`); return a.json(); };
+  const request = p.context().request, id = (await json(request.post(api + "collections", { data: { name: "Pond notes" }, headers }))).id;
+  const add = async (name) => (await json(request.put(api + `collections/${id}/documents?name=${encodeURIComponent(name)}`, { data: Buffer.from("made up " + name), headers }))).document.id;
+  return { id, doc: await add("Water plants.pdf"), long: await add(LONG_DOC) };
+}
+export async function noShelf(p, shelf) {
+  const api = new URL("api/", p.url()).href, headers = { Origin: new URL(p.url()).origin };
+  for (const path of ["collections/" + shelf.id, "trash/" + shelf.id]) { const r = await p.context().request.delete(api + path, { headers }); if (!r.ok()) throw new Error(path + " " + r.status()); }
+}
 export const promptText = (p) => p.locator('textarea[aria-label="Prompt text"]');
 /** Opens that prompt and types into it; says where that was and what the text had been. */
 export async function edited(p, words = "words to keep") {

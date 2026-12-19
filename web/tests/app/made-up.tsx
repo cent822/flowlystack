@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Kbd } from "@/components/ui/kbd";
 import { Textarea } from "@/components/ui/textarea";
-import { type Crumb, collectionTail, documentTail, projectTail, setTail, useTail } from "@/lib/crumbs";
+import { type Crumb, projectTail, setTail, useTail } from "@/lib/crumbs";
 import { useHotkeyLabel } from "@/lib/hotkeys";
 import { go, useLeave } from "@/lib/leave";
 import { useConnected } from "@/lib/live";
@@ -16,22 +16,20 @@ import { toast } from "@/lib/toast";
 const LONG = "A very long made-up name about a paper boat that sails around the koi pond and comes back before the evening";
 const NAMES: Record<string, string> = {
   "ps-1": "Garden calendar", "ps-long": LONG, "ps-tag": "A boat with a <b>bold</b> sail", new: "New prompt",
-  "col-1": "Pond notes", "doc-1": "Water plants.pdf", "doc-long": LONG + ".pdf", "ls-1": "Paper boat", pulse: "Pulse",
+  "ls-1": "Paper boat", pulse: "Pulse",
 };
 const SLOW = "ps-slow", SLOW_NAME = "A name that came late";
 const LINKS: [string, string][] = [
   ["A Studio prompt", "#/lattice/ps-1?from=list"], ["A new prompt", "#/lattice/new"],
   ["A very long name", "#/lattice/ps-long"], ["A name with <b> in it", "#/lattice/ps-tag"], ["A name that comes 2 seconds late", `#/lattice/${SLOW}`],
   ["An id with / ? % and spaces", `#/lattice/${encodeURIComponent("a/b?c 100% d")}`], ["A broken %", "#/lattice/50%-off?q=50%"],
-  ["A collection", "#/collections/col-1"], ["A document", "#/collections/col-1/documents/doc-1"], ["A document with a long name", "#/collections/col-1/documents/doc-long?page=2"],
   ["A project", "#/linkshell/ls-1"], ["Follow", "#/linkshell/ls-1/follow"], ["Outline", "#/linkshell/ls-1/outline"],
   ["A chart", "#/gallery/pulse?source=documents"], ["An unknown address", "#/nothing/here?x=1"],
 ];
 
-function tailFor({ page, parts: [id, second, third] }: Address): Crumb[] {
+function tailFor({ page, parts: [id, second] }: Address): Crumb[] {
   if (!id || id === SLOW) return [];
   const it = { id, name: NAMES[id] ?? id };
-  if (page === "collections") return third ? documentTail(it, NAMES[third] ?? third) : collectionTail(it);
   return page === "linkshell" ? projectTail(it, second) : [{ label: it.name }];
 }
 

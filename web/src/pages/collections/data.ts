@@ -62,6 +62,7 @@ export function listPath(f: Filters) {
 
 export const hrefOf = (id: string) => "#/collections/" + encodeURIComponent(id);
 export const plural = (n: number, word: string) => `${n.toLocaleString()} ${word}${n === 1 ? "" : "s"}`;
+export const fileSize = (n: number) => (n < 1024 ? `${n} B` : n < 1048576 ? `${(n / 1024).toFixed(n < 10240 ? 1 : 0)} KB` : `${(n / 1048576).toFixed(1)} MB`);
 export const splitTags = (text: string) => [...new Set(text.split(",").map((t) => t.trim()).filter(Boolean))];
 
 /** The collections of the list as it was last loaded, so ⌘K can name them. */

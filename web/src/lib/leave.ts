@@ -3,7 +3,7 @@
 // the app hears of it, so we go back to where the edits are, ask, and go on only after Discard.
 import { useEffect, useRef, useSyncExternalStore } from "react";
 
-type Words = { title: string; message: string; confirm: string };
+type Words = { title: string; message: string; confirm: string; /** The button that keeps the edit; "Cancel" when not given. */ cancel?: string };
 /** `dirty(to)`: true when leaving for the address `to` would lose an edit; `to` is "" when the whole app is left (reload, closing the tab).
  *  `ask()`: the page's own words. `discard()`: forget the edit. */
 export type Guard = { dirty: (to: string) => boolean; ask?: () => Partial<Words>; discard?: () => void };
