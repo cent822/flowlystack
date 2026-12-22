@@ -1,5 +1,5 @@
 // One collection (#/collections/<id>/documents): the top bar with Back, the name, the settings gear, the tabs and a short line of counts,
-// then the tab's panel: the documents, or one of them (viewer.tsx). Chat comes with a later step.
+// then the tab's panel: the chat (chat/), the documents, or one of them (viewer.tsx).
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeftIcon, SettingsIcon } from "lucide-react";
 import { type CSSProperties, useEffect, useState } from "react";
@@ -12,6 +12,7 @@ import { dialogOpen, matches, useHotkeyLabel } from "@/lib/hotkeys";
 import { replaceAddress, useAddress } from "@/lib/route";
 import { toast } from "@/lib/toast";
 import { Failed, Loading } from "@/shared/page";
+import { Chat } from "./chat/chat";
 import { type Collection, documentsHref, hrefOf, plural } from "./data";
 import { Documents, useContents } from "./documents";
 import { Settings } from "./settings";
@@ -28,13 +29,14 @@ const meta = (c: Collection) => (c.builtin
   : `${plural(c.documents, "document")} · ${plural(c.passages, "passage")}`) + ` · ${WORDS[c.status] ?? c.status}`;
 
 function One({ id, tab: asked, document: open }: { id: string; tab?: string; document?: string }) {
-  const client = useQueryClient(), tab = asked === "chat" ? "chat" : "documents";
-  // Until Chat is rebuilt, every collection opens on Documents (Q1)
-  useEffect(() => { if (asked !== tab) replaceAddress(`${hrefOf(id)}/${tab}`); }, [asked, id, tab]);
-
+  const client = useQueryClient();
   const contents = useContents(id);
   const head = useQuery({ queryKey: ["collections", "one", id], queryFn: ({ signal }) => api<Collection>("collections/" + encodeURIComponent(id), { signal }), refetchInterval: contents.every });
   const c = head.data;
+  // Without a tab in the address: a new, empty collection opens on Documents, one with documents, and My prompts, on Chat. Decided from a
+  // fresh answer, not from one that was kept
+  const tab = asked === "chat" || asked === "documents" ? asked : c && head.isFetchedAfterMount ? (c.builtin || c.documents > 0 ? "chat" : "documents") : undefined;
+  useEffect(() => { if (tab && asked !== tab) replaceAddress(`${hrefOf(id)}/${tab}`); }, [asked, id, tab]);
   // Only a missing collection sends the user away (S6-R9)
   const missing = head.error instanceof ApiError && head.error.status === 404;
   useEffect(() => {
@@ -65,7 +67,7 @@ function One({ id, tab: asked, document: open }: { id: string; tab?: string; doc
     return () => removeEventListener("keydown", press);
   }, [id]);
 
-  if (!c || missing) {
+  if (!c || !tab || missing) {
     return (
       <div className="grid grid-cols-[minmax(0,1fr)] justify-items-start gap-4 p-6 max-sm:p-4">
         <Button variant="outline" onClick={goHome}><ArrowLeftIcon />Back<Kbd aria-hidden="true">{key}</Kbd></Button>
@@ -95,7 +97,7 @@ function One({ id, tab: asked, document: open }: { id: string; tab?: string; doc
         </div>
       </header>
       <section aria-label={tab === "chat" ? "Chat" : "Documents"} className="grid grid-cols-[minmax(0,1fr)] gap-3 p-6 max-sm:p-4">
-        {tab === "chat" ? <p className="hint">Chat is not rebuilt yet. Use the released app for it.</p>
+        {tab === "chat" ? <Chat c={c} />
           : open ? <Viewer c={c} contents={contents} id={open} named={setNamed} />
           : <Documents c={c} contents={contents} />}
       </section>

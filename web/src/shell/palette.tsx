@@ -10,6 +10,7 @@ import { dialogOpen, focusTags } from "@/lib/hotkeys";
 import { mayLeave } from "@/lib/leave";
 import { type Findable, rank } from "@/lib/rank";
 import { PAGES } from "@/lib/route";
+import { newChat } from "@/pages/collections/chat/store";
 import { listed, hrefOf } from "@/pages/collections/data";
 import { SAMPLES, type SamplesState, askAddSamples, askRemoveSamples, hasSamples } from "@/lib/samples";
 import { useSession } from "@/lib/session";
@@ -64,10 +65,15 @@ const collectionEntries = (): Entry[] => [
   ...listed.filter((c) => !c.builtin).map((c) => link(c.name, "Collection", hrefOf(c.id), "open knowledge documents " + c.tags.join(" "), <SearchIcon />)),
   ...listed.filter((c) => c.builtin).map((c) => link(c.name, "Collection", hrefOf(c.id), "open knowledge library studio prompts", <SearchIcon />)),
 ];
-/** On a collection's page. New chat comes with Chat. */
+/** On a collection's page. */
 const openCollection = (): Entry[] => {
   const id = /^#\/collections\/([^/?]+)/.exec(location.hash)?.[1];
-  return id ? [link("Open Documents", "Collection", `#/collections/${id}/documents`, "files upload add documents tab", <FileTextIcon />)] : [];
+  if (!id) return [];
+  const chat = `#/collections/${id}/chat`;
+  return [
+    { label: "New chat", where: "Collection", keywords: "conversation ask question start fresh", kind: "Action", icon: <PlusIcon />, run: () => newChat(decodeURIComponent(id)), ...(location.hash.startsWith(chat) ? {} : { to: chat }) } as Entry,
+    link("Open Documents", "Collection", `#/collections/${id}/documents`, "files upload add documents tab", <FileTextIcon />),
+  ];
 };
 /** Every entry in its fixed order. The actions of a page arrive with that page. */
 const entries = ({ pinned, setPinned, signOut }: Doing, login: boolean, dark: boolean, samples: Entry[], others: Entry[]): Entry[] => [

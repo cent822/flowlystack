@@ -13,7 +13,9 @@ async function serve(port, answer, wait = () => 0) {
     req.on("end", () => {
       seen.push({ method: req.method, path: req.url, key: req.headers.authorization ?? "", body });
       setTimeout(() => {
-        const [status, data] = answer(req, body ? JSON.parse(body) : undefined) ?? [404, { error: { message: "no such route" } }];
+        const out = answer(req, body ? JSON.parse(body) : undefined);
+        if (typeof out === "function") return out(res);   // an answer that arrives bit by bit
+        const [status, data] = out ?? [404, { error: { message: "no such route" } }];
         res.writeHead(status, { "content-type": "application/json", connection: "close" }).end(JSON.stringify(data));
       }, wait(req));
     });
@@ -24,13 +26,35 @@ async function serve(port, answer, wait = () => 0) {
   return { seen, on, off, address: `http://127.0.0.1:${port}` };
 }
 
+/** A chat answer, chosen by the words of the question: "slow" comes piece by piece, "stuck" sends nothing, "long" is many lines, "break"
+ *  fails half way, "refuse" at once; anything else is one short answer. `state.cut` counts the answers the app closed before their end. */
+const chat = (state, question) => async (res) => {
+  const line = (o) => res.write(JSON.stringify(o) + "\n"), say = (content) => line({ message: { content }, done: false });
+  const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
+  let finished = false;
+  res.on("close", () => { if (!finished) state.cut++; });
+  res.writeHead(200, { "content-type": "application/x-ndjson", connection: "close" });
+  res.flushHeaders();
+  const end = (last) => { finished = true; res.end(JSON.stringify(last) + "\n"); };
+  if (question.startsWith("refuse")) return end({ error: "the model crashed" });
+  if (question.startsWith("break")) { say("Half an "); say("answer"); await wait(200); return end({ error: "the model ran out of memory" }); }
+  if (question.startsWith("stuck")) return;
+  if (question.startsWith("slow")) {
+    for (let i = 1; i <= 100 && !res.destroyed; i++) { say(`piece ${i} `); await wait(state.pace); }
+  } else if (question.startsWith("long")) {
+    for (let i = 1; i <= 90 && !res.destroyed; i++) { say(`Line ${i} about the pond.\n`); await wait(state.pace / 4); }
+  } else say(state.reply);
+  if (!res.destroyed) end({ done: true });
+};
+
 /** `models` can be changed while it runs. The vectors only need to have the right shape. */
 export async function fakeOllama({ port = 0, models = ["embeddinggemma:latest", "nomic-embed-text:latest", "gemma3:1b", "qwen3:4b"] } = {}) {
-  const state = { models, delay: 0, broken: false };   // delay and broken: for the vectors only
+  const state = { models, delay: 0, broken: false, reply: "Feed a pinch [1].", pace: 100, cut: 0 };   // delay and broken: for the vectors only
   const s = await serve(port, (req, body) => {
     if (req.url === "/api/version") return [200, { version: "0.40.12" }];
     if (req.url === "/api/tags") return [200, { models: state.models.map((name) => ({ name })) }];
     if (req.url === "/api/embed" && state.broken) return [500, { error: "the model crashed" }];
+    if (req.url === "/api/chat") return chat(state, body.messages.at(-1).content);
     if (req.url === "/api/embed") return [200, { embeddings: body.input.map((t) => Array.from({ length: 8 }, (_, i) => 0.01 + ((t.charCodeAt(i % t.length) || 1) % 13))) }];
   }, (req) => (req.url === "/api/embed" ? state.delay : 0));
   return Object.assign(state, s, { url: s.address });

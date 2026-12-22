@@ -205,7 +205,7 @@ await check("1.15 the arrows from the search field, Enter opens, Esc lets go; th
   await p.keyboard.press("ArrowDown"); await p.keyboard.press("ArrowDown"); out.push(await lit());
   await p.keyboard.press("Escape"); out.push(await lit()); await search(p).focus(); await p.keyboard.press("ArrowDown"); await p.keyboard.press("Enter");
   await main(p).locator("[data-counts]").waitFor(); out.push(hash(p));
-  return same(out, [true, 1, -1, "#/collections/prompts/documents"]);
+  return same(out, [true, 1, -1, "#/collections/prompts/chat"]);
 });
 await check("1.17 ⌘K: New collection from anywhere, the setup entry, and each collection by name once the list has been loaded", async () => {
   const p = await signedIn("#/dashboard", undefined, APP), out = [];

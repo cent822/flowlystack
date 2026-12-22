@@ -2,6 +2,7 @@
 // its repairs) and step 3 (3.x, S6-R11 to R15). It
 // has its own throwaway server (8396, the app on 5200), because it adds and removes documents and changes the embedding model. The model
 // server is a fake Ollama started here, which can be made slow or broken: nothing leaves the computer. Real build.
+import { chatChecks } from "./collection-chat.mjs";
 import { fakeOllama } from "./fake-models.mjs";
 import { check, noisy, same, serveApp, serveBackend, signedIn } from "./setup.mjs";
 
@@ -36,7 +37,7 @@ async function open(id, options, tab = "documents") {
 }
 
 let shelf = "", other = "";
-await check("2.1 2.2 2.3 a new collection opens on Documents: top bar, tabs, counts, breadcrumb, the drop area; Chat says not rebuilt; Back", async () => {
+await check("2.1 2.2 2.3 a new collection opens on Documents: top bar, tabs, counts, breadcrumb, the drop area; the Chat tab; Back", async () => {
   const p = await signedIn("#/dashboard", undefined, APP);
   await send(p, "PUT", "settings/connections", { ollama: { url: ollama.url } });
   shelf = await make(p, "Shelf"); other = await make(p, "Other shelf");
@@ -44,7 +45,7 @@ await check("2.1 2.2 2.3 a new collection opens on Documents: top bar, tabs, cou
   const nav = main(p).getByRole("navigation", { name: "Collection" });
   const out = [hash(p) === `#/collections/${shelf}/documents`, await main(p).getByRole("heading", { level: 1 }).innerText(), await nav.getByRole("link").allInnerTexts(), await nav.locator("[aria-current=page]").innerText(),
     await counts(p).innerText(), (await p.getByRole("navigation", { name: "Breadcrumb" }).innerText()).replace(/\s+/g, " "), await zone(p).innerText(), await main(p).getByText("No documents yet. Drop files above to add the first one.").count()];
-  await nav.getByRole("link", { name: "Chat" }).click(); await main(p).getByText("Chat is not rebuilt yet. Use the released app for it.").waitFor(); out.push(hash(p).endsWith("/chat"));
+  await nav.getByRole("link", { name: "Chat" }).click(); await main(p).getByRole("textbox", { name: "Your question" }).waitFor(); out.push(hash(p).endsWith("/chat"));
   await press(main(p), "Back to collections"); await main(p).getByRole("region", { name: "Collections" }).waitFor(); out.push(hash(p));
   await p.evaluate((h) => { location.hash = h; }, "#/collections/" + shelf); await counts(p).waitFor(); out.push(hash(p).endsWith("/documents"));
   await p.keyboard.press("Meta+Shift+B"); await main(p).getByRole("region", { name: "Collections" }).waitFor(); out.push(hash(p));
@@ -231,7 +232,7 @@ await check("2.17 My prompts: no drop area, no settings; the card says how many 
 await check("2.18 ⌘K offers Open Documents on a collection; the Documents key", async () => {
   const p = await open(shelf, undefined, "chat"), out = [];
   await p.keyboard.press("Meta+K"); await p.getByRole("option", { name: /^Open Documents/ }).click(); await drop(p).waitFor(); out.push(hash(p).endsWith("/documents"));
-  await main(p).getByRole("link", { name: "Chat" }).click(); await main(p).getByText("Chat is not rebuilt yet.", { exact: false }).waitFor(); await p.keyboard.press("Meta+Alt+D"); await drop(p).waitFor(); out.push(hash(p).endsWith("/documents"));
+  await main(p).getByRole("link", { name: "Chat" }).click(); await main(p).getByRole("textbox", { name: "Your question" }).waitFor(); await p.keyboard.press("Meta+Alt+D"); await drop(p).waitFor(); out.push(hash(p).endsWith("/documents"));
   await p.evaluate(() => { location.hash = "#/dashboard"; }); await wait(300); await p.keyboard.press("Meta+K"); await p.getByRole("option").first().waitFor();
   out.push(await p.getByRole("option", { name: /^Open Documents/ }).count());
   return same(out, [true, true, 0]);
@@ -457,4 +458,5 @@ await check("3.18 day, night, 1180 x 560 and 400 wide: nothing runs off the side
   }
   return same(out, Array(4).fill([true, true, 0, true, true, true]).flat());
 });
+await chatChecks({ APP, ollama, send, put, get, make, open, until, wait, said, hash, main });
 await ollama.off();
