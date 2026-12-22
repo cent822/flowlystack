@@ -25,7 +25,7 @@ export const keep = (key: string, value: string) => { try { localStorage.setItem
 export const BLOCK = /<<<PROMPT[ \t]*\r?\n/;
 const CLOSE = /\r?\n?[ \t]*PROMPT[<>]{2,3}/;
 export const tidy = (t: string) => t.replace(/\n{3,}/g, "\n\n").trim();
-export function shown(e: Exchange) {
+export function shown(e: { response: string; proposal?: { text: string } | null }) {
   const text = e.response || "", m = BLOCK.exec(text);
   if (!m) return tidy(text);
   const before = text.slice(0, m.index), rest = text.slice(m.index + m[0].length), c = CLOSE.exec(rest);

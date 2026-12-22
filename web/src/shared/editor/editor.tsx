@@ -3,7 +3,7 @@
 // comes in as props. Nothing is saved until Save, except the star; only a deleted version is gone at once, after a question.
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeftIcon, EllipsisIcon, StarIcon, XIcon } from "lucide-react";
-import { type ReactNode, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
@@ -14,6 +14,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { api } from "@/lib/api";
 import { goHome } from "@/lib/backhome";
 import { useTail } from "@/lib/crumbs";
+import { takeDraft } from "@/lib/handoff";
 import { useHotkeyLabel } from "@/lib/hotkeys";
 import { useLeave } from "@/lib/leave";
 import { toast } from "@/lib/toast";
@@ -131,6 +132,16 @@ export function Editor({ path, doc, sub, changed, actions, exported, fields, ref
   const [split, setSplit] = useState(() => splitChosen ?? !matchMedia("(max-width: 639px)").matches);
   const wanted = useRef(0), asking = useRef(false), popup = useRef<HTMLDivElement>(null);   // wanted: a slow answer must not replace a later pick
   const [ask, question] = useConfirm();
+
+  // A text handed over from Collections for this prompt: taken once, when the prompt is on screen, as an unsaved draft
+  useEffect(() => {
+    const d = takeDraft(doc.id);
+    if (!d) return;
+    edit({ text: d.text });
+    setMessage(d.message);
+    setStatus(`Loaded from ${d.from}. Review it, then press Save.`);
+    toText();
+  }, []);
 
   const unsaved = () => { const c = changes(now.current, stored.current); return c.text || Object.keys(c.patch).length > 0 || !!fields?.unsaved(stored.current); };
   useTail([{ label: saved.title }]);

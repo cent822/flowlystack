@@ -13,6 +13,7 @@ import { replaceAddress, useAddress } from "@/lib/route";
 import { toast } from "@/lib/toast";
 import { Failed, Loading } from "@/shared/page";
 import { Chat } from "./chat/chat";
+import { SourcesButton } from "./chat/sources";
 import { type Collection, documentsHref, hrefOf, plural } from "./data";
 import { Documents, useContents } from "./documents";
 import { Settings } from "./settings";
@@ -83,6 +84,7 @@ function One({ id, tab: asked, document: open }: { id: string; tab?: string; doc
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
           <Button variant="outline" aria-label="Back to collections" onClick={goHome}><ArrowLeftIcon />Back<Kbd aria-hidden="true">{key}</Kbd></Button>
           <h1 title={c.name} className="min-w-0 flex-1 basis-20 truncate font-semibold text-[20px] leading-[1.3]">{c.name}</h1>
+          {tab === "chat" && <SourcesButton cid={c.id} />}
           {!c.builtin && <Button variant="outline" size="icon" aria-label="Collection settings" title="Collection settings" onClick={() => setSettings(true)}><SettingsIcon /></Button>}
         </div>
         <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-1">
@@ -97,7 +99,7 @@ function One({ id, tab: asked, document: open }: { id: string; tab?: string; doc
         </div>
       </header>
       <section aria-label={tab === "chat" ? "Chat" : "Documents"} className="grid grid-cols-[minmax(0,1fr)] gap-3 p-6 max-sm:p-4">
-        {tab === "chat" ? <Chat c={c} />
+        {tab === "chat" ? <Chat c={c} contents={contents} />
           : open ? <Viewer c={c} contents={contents} id={open} named={setNamed} />
           : <Documents c={c} contents={contents} />}
       </section>

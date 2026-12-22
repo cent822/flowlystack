@@ -1,5 +1,6 @@
 // "Back to main page": the feature a page belongs to and its main page, from any depth and never one level up. The key (hotkeys.ts) and
 // the page name in the breadcrumb both get their address here, so a list can later come back with its filters in one place.
+import { handedFrom } from "./handoff";
 import { go, mayLeave, previousAddress } from "./leave";
 import { PAGES, pageOf } from "./route";
 
@@ -30,7 +31,8 @@ export const settingsFrom = () => before;
 export function goHome() {
   const here = location.hash;
   if (pageOf(here) === "settings") { go(homeOf(before) ?? "#/dashboard"); return; }
-  const home = homeOf(here);
+  const sender = handedFrom(here);   // a text handed over from a chat: Back returns to that thread
+  const home = sender ?? homeOf(here);
   if (home && !atHome(here)) back(home);
 }
 /** Goes to a list; when it is the entry before this one, as the browser's Back would, so that Back does not lead here again. */

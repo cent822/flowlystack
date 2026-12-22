@@ -1,5 +1,5 @@
-// The chat of a collection: the conversations on the left, the thread in the middle and the question box under it. The numbers are the
-// lines of the agreed list for stage 6, step 4 (S6-R16 to R22: its repairs). A model is contacted only when a question is sent.
+// The chat of a collection: the conversations on the left, the thread in the middle, the question box under it and, when asked for, Sources
+// on the right. The numbers are the lines of the agreed list for stage 6, steps 4 and 5. A model is contacted only when a question is sent.
 import { useQueryClient } from "@tanstack/react-query";
 import { ArrowDownIcon } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -8,13 +8,24 @@ import { api, ApiError } from "@/lib/api";
 import { dialogOpen, matches } from "@/lib/hotkeys";
 import { toast } from "@/lib/toast";
 import type { Collection } from "../data";
+import type { useContents } from "../documents";
 import { Composer, useModels, useRetrieval } from "./composer";
 import { ChatList, ChatMenu, chatPath, useChatActions, useChats } from "./list";
+import { Sources, useWide } from "./sources";
 import * as store from "./store";
 import { ThreadView } from "./thread";
 
-export function Chat({ c }: { c: Collection }) {
-  const cid = c.id, client = useQueryClient(), thread = store.useThread(cid), chats = useChats(cid);
+export function Chat({ c, contents }: { c: Collection; contents: ReturnType<typeof useContents> }) {
+  const cid = c.id, client = useQueryClient(), thread = store.useThread(cid), chats = useChats(cid), side = store.useSide(cid), big = useWide();
+  // The passage just asked for (a number in an answer) is lit for a moment
+  const [flash, setFlash] = useState<number | null>(null), lit = useRef(0);
+  const choose = (key: number, n?: number) => {
+    store.pick(cid, key);
+    clearTimeout(lit.current);
+    setFlash(n ?? null);
+    if (n) lit.current = window.setTimeout(() => setFlash(null), 1800);
+  };
+  useEffect(() => () => clearTimeout(lit.current), []);
   const box = useRef<HTMLTextAreaElement>(null), [draft, setDraft] = useState("");
   const [retrieval, setRetrieval] = useRetrieval(), models = useModels(thread.busy);
   const { parts, ...on } = useChatActions(cid, () => box.current);
@@ -69,6 +80,7 @@ export function Chat({ c }: { c: Collection }) {
       if (matches(e, "cofocus")) box.current?.focus();
       else if (matches(e, "cosend")) { if (store.threadOf(cid).busy) store.stop(cid); else press.current.send(); }
       else if (matches(e, "conewchat")) press.current.fresh();
+      else if (matches(e, "cosources")) store.showSide(cid, !store.isSide(cid));
       else return;
       e.preventDefault();
     };
@@ -78,11 +90,11 @@ export function Chat({ c }: { c: Collection }) {
 
   const chat = thread.chat;
   return (
-    <div ref={root} className="grid grid-cols-[minmax(0,1fr)] gap-6 min-[800px]:grid-cols-[200px_minmax(0,1fr)] min-[1280px]:grid-cols-[minmax(200px,1fr)_minmax(0,900px)_minmax(200px,1fr)]">
+    <div ref={root} className={`grid grid-cols-[minmax(0,1fr)] gap-6 min-[800px]:grid-cols-[200px_minmax(0,1fr)] ${side ? "min-[1280px]:grid-cols-[200px_minmax(0,1fr)_240px]" : "min-[1280px]:grid-cols-[minmax(200px,1fr)_minmax(0,900px)_minmax(200px,1fr)]"}`}>
       <aside aria-label="Conversations" className="grid max-h-55 grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)] gap-2 self-start min-[800px]:sticky min-[800px]:top-[calc(var(--under)+12px)] min-[800px]:max-h-[calc(100dvh-52px-var(--under)-24px)]">
         <ChatList cid={cid} current={chat?.id} open={open} fresh={fresh} on={on} />
       </aside>
-      <section aria-label="Conversation" className="mx-auto flex w-full min-w-0 max-w-225 flex-col gap-4 min-[800px]:min-h-[calc(100dvh-52px-var(--under)-48px)]">
+      <section aria-label="Conversation" className={`mx-auto flex w-full min-w-0 ${side && big ? "" : "max-w-225"} flex-col gap-4 min-[800px]:min-h-[calc(100dvh-52px-var(--under)-48px)]`}>
         {chat && !!thread.turns.length && (
           <div className="flex items-center gap-2">
             <h2 className="min-w-0 flex-1 truncate font-semibold text-[17px]">{chat.title || "Conversation"}</h2>
@@ -90,7 +102,7 @@ export function Chat({ c }: { c: Collection }) {
           </div>
         )}
         <div data-thread="" aria-live="polite" className="grid grid-cols-[minmax(0,1fr)] content-start gap-4">
-          <ThreadView c={c} turns={thread.turns} busy={thread.busy} />
+          <ThreadView c={c} turns={thread.turns} busy={thread.busy} choose={choose} />
         </div>
         <div className="sticky bottom-0 z-4 mt-auto bg-(--page) pt-1 pb-1">
           {thread.busy && !following && (
@@ -102,6 +114,7 @@ export function Chat({ c }: { c: Collection }) {
           />
         </div>
       </section>
+      <Sources c={c} contents={contents} flash={flash} />
       {parts}
     </div>
   );

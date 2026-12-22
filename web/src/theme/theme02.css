@@ -92,3 +92,9 @@ code,pre{font-variant-ligatures:none}/* "--" and "://" are shown as they are typ
 .md hr{border:0;border-top:1px solid var(--line);margin:1.2em 0}
 .md [data-table]{overflow:auto}.md table{border-collapse:collapse;font-size:14px;min-width:50%}
 .md :is(th,td){border:1px solid var(--line);padding:5px 12px;text-align:start;vertical-align:top}.md th{font-weight:600;font-size:13px}
+
+/* Sources under 1280px: a drawer over the page that does not block it (a number in the thread can still be pressed), so no backdrop, and the
+   page around it keeps its clicks */
+[data-slot=sheet-backdrop]:has(+ [data-slot=sheet-viewport] [data-side-sheet]){display:none}
+[data-slot=sheet-viewport]:has([data-side-sheet]){pointer-events:none}
+[data-side-sheet]{pointer-events:auto}

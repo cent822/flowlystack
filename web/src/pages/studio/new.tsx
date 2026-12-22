@@ -1,13 +1,14 @@
 // A new Studio prompt (#/studio/new). Nothing is written until the first Save, which creates the prompt and opens it in this same place in
 // the history, so that Back does not return to the empty form.
 import { useQueryClient } from "@tanstack/react-query";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
 import { Kbd } from "@/components/ui/kbd";
 import { Textarea } from "@/components/ui/textarea";
 import { api } from "@/lib/api";
 import { useTail } from "@/lib/crumbs";
+import { takeDraft } from "@/lib/handoff";
 import { useHotkeyLabel } from "@/lib/hotkeys";
 import { useLeave } from "@/lib/leave";
 import { replaceAddress, useAddress } from "@/lib/route";
@@ -28,6 +29,14 @@ function New() {
   const edit = (patch: Partial<typeof EMPTY>) => { now.current = { ...now.current, ...patch }; setDraft(now.current); };
   const [status, setStatus] = useState("");
   const saveKey = useHotkeyLabel("save"), tagsKey = useHotkeyLabel("tags");
+  // A text handed over from Collections: taken once, as an unsaved draft
+  useEffect(() => {
+    const d = takeDraft("new");
+    if (!d) return;
+    edit({ title: d.title, text: d.text });
+    setStatus(`Loaded from ${d.from}. Review it, then press Save.`);
+    requestAnimationFrame(() => text.current?.focus());
+  }, []);
   useTail([{ label: "New prompt" }]);
   useLeave({ dirty: () => !made.current && Object.values(now.current).some((v) => v.trim()), discard: () => edit(EMPTY) });
 

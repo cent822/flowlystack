@@ -53,7 +53,7 @@ export async function chatChecks({ APP, ollama, send, put, get, make, open, unti
     return same(out, [56, true, 240, "one\n", 0, 0]);
   });
 
-  await check("4.9 4.18 4.21 S6-R16 Thinking, then the text as it arrives, with Stop; Enter does nothing meanwhile; the status line; the answer as written, never HTML", async () => {
+  await check("4.9 4.18 4.21 S6-R16 Thinking, then the text as it arrives, with Stop; Enter does nothing meanwhile; the status line; the answer as text, never HTML (its numbers are buttons and its proposal a card, step 5)", async () => {
     const p = await chat(), out = [], before = asked().length;
     ollama.pace = 30;
     await say(p, "stuck here"); await main(p).getByText("Thinking…").waitFor(); out.push(await stopButton(p).count());
@@ -66,7 +66,7 @@ export async function chatChecks({ APP, ollama, send, put, get, make, open, unti
     const sent = asked().at(-1);
     out.push(sent.model, sent.messages.at(-1).content, sent.messages[0].content.includes("pinch in the morning"));
     ollama.reply = "Feed a pinch [1].";
-    return same(out, [1, "typed meanwhile", 1, 1, "Feed a <b>pinch</b> [1].\n\n<<<PROMPT\nnew words\nPROMPT>>>", 0, "Last message: 2 passages sent · meaning + keyword search. gemma3:1b, 8,192 tokens of context.", "", true, "What about the fish?", ["What about the fish?"], "gemma3:1b", "What about the fish?", false]);
+    return same(out, [1, "typed meanwhile", 1, 1, "Feed a <b>pinch</b> 1.", 0, "Last message: 2 passages sent · meaning + keyword search. gemma3:1b, 8,192 tokens of context.", "", true, "What about the fish?", ["What about the fish?"], "gemma3:1b", "What about the fish?", false]);
   });
 
   await check("4.21 Copy takes the answer; 4.3 rows under Pinned, Today and the older days", async () => {
@@ -178,7 +178,7 @@ export async function chatChecks({ APP, ollama, send, put, get, make, open, unti
     await ask(p).getByRole("button", { name: "Cancel" }).click(); await ask(p).waitFor({ state: "hidden" }); out.push(await rows(p).count(), await turns(p).count());
     await pick(p, "both shelves", "Delete"); await ask(p).getByRole("button", { name: "Delete" }).click(); await side(p).getByText("Your conversations will be listed here.").waitFor();
     out.push(await turns(p).count(), await head(p).count());
-    return same(out, ["", 0, "2 collections", 1, "Feed a pinch [1].", "both shelves", "", "Delete “both shelves” for good? Its saved questions, answers and sources are removed and can't be restored.", 1, 1, 0, 0]);
+    return same(out, ["", 0, "2 collections", 1, "Feed a pinch 1.", "both shelves", "", "Delete “both shelves” for good? Its saved questions, answers and sources are removed and can't be restored.", 1, 1, 0, 0]);
   });
 
   await check("4.15 4.16 4.18 S6-R21 the + menu stays open; the search switch is remembered; at least one stays; the note and the status line say what went", async () => {

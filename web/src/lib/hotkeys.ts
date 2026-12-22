@@ -43,7 +43,7 @@ export function label(combo: string) {
 }
 
 /** A dialog, a question or ⌘K is on screen (not one that is just fading out): the shortcuts wait. A popover is not one: it counts as a menu. */
-export const dialogOpen = () => !!document.querySelector(":is([role=dialog],[role=alertdialog])[data-open]:not([data-slot=popover-popup])");
+export const dialogOpen = () => !!document.querySelector(":is([role=dialog],[role=alertdialog])[data-open]:not([data-slot=popover-popup],[data-side-sheet])");
 export const menuOpen = () => !!document.querySelector("[role=menu][data-open],[data-slot=popover-popup][data-open]");
 const visible = <T extends HTMLElement>(selector: string) => [...document.querySelectorAll<T>(selector)].find((el) => el.getClientRects().length && !el.matches(":disabled,[aria-disabled=true]"));
 

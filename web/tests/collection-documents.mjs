@@ -3,6 +3,7 @@
 // has its own throwaway server (8396, the app on 5200), because it adds and removes documents and changes the embedding model. The model
 // server is a fake Ollama started here, which can be made slow or broken: nothing leaves the computer. Real build.
 import { chatChecks } from "./collection-chat.mjs";
+import { sourcesChecks } from "./collection-sources.mjs";
 import { fakeOllama } from "./fake-models.mjs";
 import { check, noisy, same, serveApp, serveBackend, signedIn } from "./setup.mjs";
 
@@ -459,4 +460,5 @@ await check("3.18 day, night, 1180 x 560 and 400 wide: nothing runs off the side
   return same(out, Array(4).fill([true, true, 0, true, true, true]).flat());
 });
 await chatChecks({ APP, ollama, send, put, get, make, open, until, wait, said, hash, main });
+await sourcesChecks({ APP, ollama, send, put, get, make, open, until, wait, main });
 await ollama.off();

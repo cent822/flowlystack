@@ -26,7 +26,7 @@ async function serve(port, answer, wait = () => 0) {
   return { seen, on, off, address: `http://127.0.0.1:${port}` };
 }
 
-/** A chat answer, chosen by the words of the question: "slow" comes piece by piece, "stuck" sends nothing, "long" is many lines, "break"
+/** A chat answer, chosen by the words of the question: "slow" comes piece by piece, "drafting" is the reply in small pieces, "stuck" sends nothing, "long" is many lines, "break"
  *  fails half way, "refuse" at once; anything else is one short answer. `state.cut` counts the answers the app closed before their end. */
 const chat = (state, question) => async (res) => {
   const line = (o) => res.write(JSON.stringify(o) + "\n"), say = (content) => line({ message: { content }, done: false });
@@ -43,6 +43,8 @@ const chat = (state, question) => async (res) => {
     for (let i = 1; i <= 100 && !res.destroyed; i++) { say(`piece ${i} `); await wait(state.pace); }
   } else if (question.startsWith("long")) {
     for (let i = 1; i <= 90 && !res.destroyed; i++) { say(`Line ${i} about the pond.\n`); await wait(state.pace / 4); }
+  } else if (question.startsWith("drafting")) {   // the set reply, a few characters at a time: a proposed edit being written
+    for (let i = 0; i < state.reply.length && !res.destroyed; i += 4) { say(state.reply.slice(i, i + 4)); await wait(state.pace); }
   } else say(state.reply);
   if (!res.destroyed) end({ done: true });
 };
