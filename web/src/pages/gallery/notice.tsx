@@ -1,10 +1,10 @@
-// The notice on Structure (and, in step 3, Repeats): the groups and the map come from the words, not from the meaning, when the stored embeddings do not cover the
+// The notice on Structure and Repeats: the groups and the map come from the words, not from the meaning, when the stored embeddings do not cover the
 // prompts. Today's two sentences (../frontend/js/gallery/home.js, notice()). Below 50 prompts the charts themselves say they need more.
 import { InfoIcon } from "lucide-react";
 import { useView } from "./view";
 
-/** The slides that draw groups, the map or repeats. Repeats joins in step 3. */
-export const GROUPED_SLIDES = ["structure"];
+/** The slides that draw groups, the map or repeats. */
+export const GROUPED_SLIDES = ["structure", "repeats"];
 
 export function Notice({ slide }: { slide: string }) {
   const { snap, status } = useView();

@@ -3,8 +3,10 @@
 import { useSyncExternalStore } from "react";
 
 /** `sel`: a free selection (a box on the map, a dot, a phrase, ...). `ids` are row numbers. `key` says which phrase or group it is; `box` is the map's
- *  box as fractions of the map's size (so it survives a resize), drawn while the selection is the map's. */
-export type Sel = { label: string; ids: number[]; src: string; key?: number | string; box?: [number, number, number, number] };
+ *  box as fractions of the map's size (so it survives a resize), drawn while the selection is the map's; `bars` are the style chart's brushes, the same way. */
+export type Sel = { label: string; ids: number[]; src: string; key?: number | string; box?: [number, number, number, number];
+  /** The style chart's brushes: for each measurement, where along its axis (0 at the top, 1 at the bottom) the range starts and ends. */
+  bars?: Record<string, [number, number]> };
 export type Filters = { agents: string[]; range: [number, number] | null; word: string | null; cluster: number | null; sel: Sel | null; snap: number };
 
 const NONE: Filters = { agents: [], range: null, word: null, cluster: null, sel: null, snap: 0 };

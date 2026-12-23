@@ -6,6 +6,7 @@
     .venv/bin/python scripts/test_server.py --empty       no account and no data: the first visit
     .venv/bin/python scripts/test_server.py --rich        more made-up usage for the Dashboard: three agents, running sessions
     .venv/bin/python scripts/test_server.py --library     about 70 more Library prompts: tags, projects, notes, stars, edits, three agents
+    .venv/bin/python scripts/test_server.py --thousands   3,000 made-up Library prompts, to see how the Gallery draws a big Library (instead of --library)
     .venv/bin/python scripts/test_server.py --open-settings   Settings may change the Ollama address, the update check and link previews
 
 While it runs, from a second Terminal window (with the same --port, if you chose one), to see live updates:
@@ -256,6 +257,39 @@ def big_library() -> list:
     return out
 
 
+def thousands(n: int = 3000) -> list:
+    """--thousands: n made-up prompts, always the same ones (a fixed seed): lengths from a line to a page, questions, {{variables}}, code blocks, three agents,
+    about eight topics, spread over half a year, with groups of near-identical ones. For measuring the Gallery, not for the checks."""
+    rnd = random.Random(7)
+    topics = ["orchard gate", "release note", "slow query", "pond colour", "boat names", "abstract", "pull request", "seed list", "meeting notes", "log lines", "contract clause", "recipe"]
+    verbs = ["Plan", "Draft", "Review", "Trace", "Sort", "Explain", "Shorten", "Translate", "Compare", "Rewrite"]
+    extra = ["Keep it short.", "Say what you are unsure of.", "Use plain words.", "List the edge cases.", "Give two options.", "Number the steps.", "Name the reader first."]
+    out = []
+    for i in range(n):
+        topic, verb = topics[rnd.randrange(len(topics))], verbs[rnd.randrange(len(verbs))]
+        lines = ["%s the %s, part %d." % (verb, topic, rnd.randrange(1, 40))]
+        lines += [rnd.choice(extra) for _ in range(rnd.choice([0, 1, 1, 2, 4, 9, 25]))]
+        if rnd.random() < 0.3:
+            lines.append("Is that clear? What is missing?")
+        if rnd.random() < 0.15:
+            lines.append("Use {{audience}} as the reader and {{tone}} as the tone.")
+        if rnd.random() < 0.12:
+            lines += ["```", "select * from pond where id = %d;" % i, "```"]
+        if i % 25 < 4:   # near-identical groups
+            lines = ["Sort the seed list, part 1. Keep it short and say what you are unsure of.", "Item %d of the made-up library." % (i % 9)]
+        out.append({"text": "\n".join(lines), "project": rnd.choice(["orchard", "lighthouse", "paper-boat"]), "agent": rnd.choice(["claude"] * 6 + ["codex"] * 3 + ["ollama"]), "tags": [rnd.choice(["garden", "writing", "code"])]})
+    return out
+
+
+def write_thousands(env: dict) -> None:
+    code = ("import json, sys, time; from backend import promptstore as ps\n"
+            "for i, o in enumerate(json.load(sys.stdin)):\n"
+            "    pid = ps.write_prompt(o['text'], time.time() - 86400 - 5000 * i, 'big-%04d' % i, '/x/' + o['project'],\n"
+            "                          extra={} if o['agent'] == 'claude' else {'agent': o['agent']})\n"
+            "    ps.update_meta(pid, {'tags': o['tags'], 'title': '', 'note': '', 'starred': False})")
+    subprocess.run([str(PYTHON), "-c", code], cwd=str(ROOT), env=env, check=True, input=json.dumps(thousands()).encode())
+
+
 def write_big_library(tmp: Path, env: dict) -> None:
     """The prompts of --library, through the app's own writer; and a made-up Codex session and Open WebUI message to import."""
     code = ("import json, sys, time; from backend import promptstore as ps\n"
@@ -388,6 +422,7 @@ def main() -> None:
     ap.add_argument("--empty", action="store_true", help="no account and no data: the first visit")
     ap.add_argument("--rich", action="store_true", help="other made-up usage, for the Dashboard: three agents, days without work, running sessions")
     ap.add_argument("--library", action="store_true", help="about 70 more Library prompts, and Codex and Open WebUI ones to import")
+    ap.add_argument("--thousands", action="store_true", help="3,000 made-up Library prompts (instead of --library), to measure the Gallery")
     ap.add_argument("--open-settings", action="store_true", help="leave the Ollama address, the update check and link previews to Settings instead of locking them through the environment; the update check and Ollama still point where nothing answers")
     a = ap.parse_args()
     if a.port not in PORTS:
@@ -419,6 +454,8 @@ def main() -> None:
             write_library(env)
             if a.library:
                 write_big_library(tmp, env)
+            if a.thousands:
+                write_thousands(env)
         server = start()
         wait_for(base, server)
         if not a.empty:

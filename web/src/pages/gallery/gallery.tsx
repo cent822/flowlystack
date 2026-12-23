@@ -1,11 +1,12 @@
 // The Gallery (#/gallery[/<slide>]): the user's own prompts as patterns. One page: the heading, a filter bar that crosses slides, a frame you
-// slide through and the panel of the prompts behind the filters. It only reads: nothing is saved and nothing is sent. Words are today's
-// (../frontend/js/gallery/home.js); the slides after Structure are built in steps 3 and 4.
+// slide through and the panel of the prompts behind the filters. It reads: only Tag and Promote save, after a dialog has asked, and nothing is sent. Words are today's
+// (../frontend/js/gallery/home.js); Tag and Promote (step 3) are the only parts that write, after asking; Lifecycle is built in step 4.
 import { useEffect, useMemo } from "react";
 import { useTail } from "@/lib/crumbs";
 import { useAddress } from "@/lib/route";
 import { ChartTip } from "@/shared/chart-tip";
 import { Failed } from "@/shared/page";
+import { ActionsProvider } from "./actions/provider";
 import { type Snapshot, type Status, rebuildGallery, useGallery } from "./data";
 import { FilterBar } from "./filter-bar";
 import { forSnapshot, adopt, useFilters } from "./store";
@@ -46,6 +47,7 @@ function Ready({ snap, status, at, charts }: { snap: Snapshot; status: Status; a
   const map = snap.map?.kind !== "none" && snap.map?.shown != null && snap.map.shown < snap.n ? ` The map shows your newest ${snap.map.shown.toLocaleString("en-US")} prompts.` : "";
   return (
     <ViewContext.Provider value={view}>
+      <ActionsProvider snap={snap}>
       {charts && <FilterBar snap={snap} filters={filters} shown={kept.length} />}
       <div className="grid gap-4 min-[1100px]:min-h-140 min-[1100px]:flex-1 min-[1100px]:grid-cols-[minmax(0,1fr)_340px]">
         {charts && <Frame at={at} n={snap.n} />}
@@ -53,6 +55,7 @@ function Ready({ snap, status, at, charts }: { snap: Snapshot; status: Status; a
       </div>
       <p className="small">{`Everything here is computed on this machine from your Library; looking at this page saves and sends nothing.${how ? ` Groups and the map use ${how}.` : ""}${map}`}</p>
       <p className="sr-only" role="status" aria-live="polite">{`${kept.length.toLocaleString("en-US")} of ${snap.n.toLocaleString("en-US")} prompts match`}</p>
+      </ActionsProvider>
     </ViewContext.Provider>
   );
 }

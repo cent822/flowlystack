@@ -139,6 +139,54 @@ export function useBox(b: BoxOptions) {
   };
 }
 
+type AxisBrushOptions = {
+  /** The axes: a key and where it stands (pixels from the left). A drag may start within `half` pixels of one, between `top` and `bottom`. */
+  axes: { k: string; x: number }[]; top: number; bottom: number; half?: number;
+  /** A finished drag on an axis: where it started and ended, as fractions of the axis (0 at the top). A click on an axis that has a brush clears it. */
+  done: (k: string, from: number, to: number) => void; clear: (k: string) => void; has: (k: string) => boolean; hide: () => void;
+};
+
+/** The style chart's brushes: a drag along an axis keeps the prompts in that range. Our own pointer code, the vertical twin of useBrush (S7-R5: a drag starts where you press).
+ *  Mouse, and touch on the axis, which holds still for it (`touch-action: none` on the strips). */
+export function useAxisBrush(b: AxisBrushOptions) {
+  const [drag, setDrag] = useState<{ k: string; from: number; to: number } | null>(null);
+  const s = useRef({ on: false, moved: false, k: "", y: 0, id: -1 }), now = useRef(b);
+  now.current = b;
+  const at = (e: PointerEvent<SVGSVGElement>) => { const r = e.currentTarget.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+  const frac = (y: number) => Math.max(0, Math.min(1, (y - now.current.top) / (now.current.bottom - now.current.top)));
+  return {
+    drag,
+    props: {
+      onPointerDown: (e: PointerEvent<SVGSVGElement>) => {
+        const { x, y } = at(e), { axes, top, bottom, half = 12 } = now.current, hit = axes.find((a) => Math.abs(a.x - x) <= half);
+        if (e.button !== 0 || !hit || y < top || y > bottom) return;
+        Object.assign(s.current, { on: true, moved: false, k: hit.k, y, id: e.pointerId });
+      },
+      onPointerMove: (e: PointerEvent<SVGSVGElement>) => {
+        if (!s.current.on || e.pointerId !== s.current.id) return;
+        const y = Math.max(now.current.top, Math.min(now.current.bottom, at(e).y));
+        if (!s.current.moved) {
+          if (Math.abs(y - s.current.y) < THRESHOLD) return;
+          s.current.moved = true;
+          e.currentTarget.setPointerCapture(e.pointerId);
+          now.current.hide();
+        }
+        setDrag({ k: s.current.k, from: frac(Math.min(s.current.y, y)), to: frac(Math.max(s.current.y, y)) });
+      },
+      onPointerUp: (e: PointerEvent<SVGSVGElement>) => {
+        if (!s.current.on || e.pointerId !== s.current.id) return;
+        const { k, y, moved } = s.current, end = Math.max(now.current.top, Math.min(now.current.bottom, at(e).y));
+        s.current.on = false;
+        s.current.moved = false;
+        setDrag(null);
+        if (!moved) { if (now.current.has(k)) now.current.clear(k); return; }
+        if (Math.abs(end - y) >= 1) now.current.done(k, frac(Math.min(y, end)), frac(Math.max(y, end)));
+      },
+      onPointerCancel: () => { Object.assign(s.current, { on: false, moved: false }); setDrag(null); },
+    },
+  };
+}
+
 /** The chosen range, drawn over the chart: it takes no clicks. */
 export function Chosen({ x0, x1, top, bottom }: { x0: number; x1: number; top: number; bottom: number }) {
   return <rect data-chosen="" x={x0} y={top} width={Math.max(1, x1 - x0)} height={bottom - top} pointerEvents="none" style={{ fill: "var(--ink)", fillOpacity: 0.1, stroke: "var(--ink)" }} />;
