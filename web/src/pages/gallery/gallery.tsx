@@ -1,6 +1,6 @@
 // The Gallery (#/gallery[/<slide>]): the user's own prompts as patterns. One page: the heading, a filter bar that crosses slides, a frame you
 // slide through and the panel of the prompts behind the filters. It only reads: nothing is saved and nothing is sent. Words are today's
-// (../frontend/js/gallery/home.js); the slides after Pulse are built in steps 2 to 4.
+// (../frontend/js/gallery/home.js); the slides after Structure are built in steps 3 and 4.
 import { useEffect, useMemo } from "react";
 import { useTail } from "@/lib/crumbs";
 import { useAddress } from "@/lib/route";
@@ -39,7 +39,8 @@ function Ready({ snap, status, at, charts }: { snap: Snapshot; status: Status; a
   useEffect(() => adopt(id, new Set(snap.terms.map((t) => t.w)), snap.clusters.length), [id, snap]);
   const filters = forSnapshot(f, id), pass = useMemo(() => passer(filters, words), [filters, words]);
   const kept = useMemo(() => snap.rows.filter((r) => pass(r)), [snap, pass]);
-  const view = useMemo(() => ({ snap, filters, pass, kept }), [snap, filters, pass, kept]);
+  const ids = useMemo(() => new Set(kept.map((r) => r.i)), [kept]);
+  const view = useMemo(() => ({ snap, status, filters, pass, kept, ids }), [snap, status, filters, pass, kept, ids]);
   const how = snap.method === "embeddings" ? "stored embeddings (meaning)"
     : snap.method === "tfidf-svd" ? "word statistics, because no embedding model is set or the prompts are not indexed yet" : "";
   const map = snap.map?.kind !== "none" && snap.map?.shown != null && snap.map.shown < snap.n ? ` The map shows your newest ${snap.map.shown.toLocaleString("en-US")} prompts.` : "";

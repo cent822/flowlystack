@@ -1,12 +1,18 @@
 // The six slides: their words are today's (../frontend/js/gallery/slides.js). A card with a `chart` draws it; a card without one says it is
-// not rebuilt yet (steps 2 to 4 give each its chart). `min`: fewest prompts the chart needs; below it the card says so.
+// not rebuilt yet (steps 3 and 4 give each its chart). `min`: fewest prompts the chart needs; below it the card says so. `control`: a small control in the card's title.
 import type { ComponentType } from "react";
 import { SLIDE_TITLES as T } from "./names";
 import { Calendar } from "./pulse/calendar";
 import { Ridge } from "./pulse/ridge";
 import { Stream } from "./pulse/stream";
+import { Dendro } from "./structure/dendro";
+import { MapColours, PromptMap } from "./structure/map";
+import { Pack } from "./structure/pack";
+import { Arcs } from "./vocabulary/arcs";
+import { Cloud } from "./vocabulary/cloud";
+import { Network } from "./vocabulary/network";
 
-export type Card = { key: string; title: string; caption: string; span: 12 | 7 | 6 | 5; min?: number; chart?: ComponentType };
+export type Card = { key: string; title: string; caption: string; span: 12 | 7 | 6 | 5; min?: number; chart?: ComponentType; control?: ComponentType };
 export type Slide = { id: string; title: string; how: string; cards: Card[] };
 
 export const SLIDES: Slide[] = [
@@ -15,13 +21,13 @@ export const SLIDES: Slide[] = [
     { key: "stream", title: "Topics over time", caption: "Each colour is a group of similar prompts; thicker means more of them that month. Click a colour to focus.", span: 7, chart: Stream },
     { key: "ridge", title: "Time of day, per agent", caption: "Higher means more prompts at that hour. Click a ridge to filter by agent.", span: 5, chart: Ridge }] },
   { id: "vocabulary", title: T.vocabulary, how: "What you write about. Click a word to see only the prompts that use it.", cards: [
-    { key: "cloud", title: "Your words", caption: "Bigger words are in more prompts. Greetings and filler are left out; Settings > Knowledge lets you add your own words to ignore.", span: 6 },
-    { key: "net", title: "Words that go together", caption: "Words joined by a line often appear in the same prompt. Click a word to filter by it.", span: 6, min: 50 },
-    { key: "arcs", title: "Phrases you repeat", caption: "An arc joins two words you keep writing next to each other; thicker means more often. Click an arc.", span: 12, min: 50 }] },
+    { key: "cloud", title: "Your words", caption: "Bigger words are in more prompts. Greetings and filler are left out; Settings > Knowledge lets you add your own words to ignore.", span: 6, chart: Cloud },
+    { key: "net", title: "Words that go together", caption: "Words joined by a line often appear in the same prompt. Click a word to filter by it.", span: 6, min: 50, chart: Network },
+    { key: "arcs", title: "Phrases you repeat", caption: "An arc joins two words you keep writing next to each other; thicker means more often. Click an arc.", span: 12, min: 50, chart: Arcs }] },
   { id: "structure", title: T.structure, how: "How your prompts group by meaning. Drag a box on the map to select; click a bubble to focus a group.", cards: [
-    { key: "map", title: "Map of your prompts", caption: "Each dot is a prompt. Dots close together say similar things; rings show where they crowd.", span: 7, min: 50 },
-    { key: "pack", title: "Topics and their words", caption: "Each large bubble is a group of similar prompts; the small bubbles inside are its words.", span: 5, min: 50 },
-    { key: "dendro", title: "Which topics are close", caption: "Groups that join early are the most alike.", span: 12, min: 50 }] },
+    { key: "map", title: "Map of your prompts", caption: "Each dot is a prompt. Dots close together say similar things; rings show where they crowd.", span: 7, min: 50, chart: PromptMap, control: MapColours },
+    { key: "pack", title: "Topics and their words", caption: "Each large bubble is a group of similar prompts; the small bubbles inside are its words.", span: 5, min: 50, chart: Pack },
+    { key: "dendro", title: "Which topics are close", caption: "Groups that join early are the most alike.", span: 12, min: 50, chart: Dendro }] },
   { id: "repeats", title: T.repeats, how: "What you rewrite. Prompts that say nearly the same thing are good candidates for one template.", cards: [
     { key: "repeats", title: "The same idea, written again", caption: "Each arc joins two similar prompts; a long arc means you came back to it months later. Click an arc to select the group.", span: 12, min: 50 }] },
   { id: "craft", title: T.craft, how: "How your prompts differ in style. Drag on an axis to select, for example long prompts with code.", cards: [

@@ -2,8 +2,9 @@
 // never in the address and are forgotten by a reload, as in the released app. A selection holds row numbers of ONE snapshot: `snap` says which.
 import { useSyncExternalStore } from "react";
 
-/** `sel`: a free selection (a box on the map, a phrase, ...), which later steps make. `ids` are row numbers. */
-export type Sel = { label: string; ids: number[]; src: string; key?: number };
+/** `sel`: a free selection (a box on the map, a dot, a phrase, ...). `ids` are row numbers. `key` says which phrase or group it is; `box` is the map's
+ *  box as fractions of the map's size (so it survives a resize), drawn while the selection is the map's. */
+export type Sel = { label: string; ids: number[]; src: string; key?: number | string; box?: [number, number, number, number] };
 export type Filters = { agents: string[]; range: [number, number] | null; word: string | null; cluster: number | null; sel: Sel | null; snap: number };
 
 const NONE: Filters = { agents: [], range: null, word: null, cluster: null, sel: null, snap: 0 };
@@ -29,3 +30,10 @@ export function adopt(snap: number, words: Set<string>, groups: number) {
 }
 /** The filters as they apply to the snapshot in use: a selection made on another one is not used. */
 export const forSnapshot = (f: Filters, snap: number): Filters => (f.sel && f.snap !== snap ? { ...f, sel: null } : f);
+
+/** What the map's dots are coloured by. Not a filter: it outlives "Clear all" and a new snapshot, as in the released app. */
+export type MapColour = "cluster" | "agent";
+let colour: MapColour = "cluster";
+const colourListeners = new Set<() => void>();
+export const useMapColour = () => useSyncExternalStore((f) => { colourListeners.add(f); return () => { colourListeners.delete(f); }; }, () => colour);
+export const setMapColour = (c: MapColour) => { colour = c; colourListeners.forEach((f) => f()); };

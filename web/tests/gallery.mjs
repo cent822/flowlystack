@@ -1,4 +1,4 @@
-// The Gallery, stage 7 step 1: frame, filters and Pulse. The numbers are the lines of the agreed list (react-stage7-checklist.md, section C),
+// The Gallery, stage 7 step 1: frame, filters and Pulse (step 2, Vocabulary and Structure, is in gallery-words.mjs, loaded at the end). The numbers are the lines of the agreed list (react-stage7-checklist.md, section C),
 // and S7-R1 to R5 are its repairs. Loaded by library.mjs (Q6): it uses that file's throwaway server (--library, about 70 prompts), real build.
 // Faked answers of the server (a build in progress, a failure, a small Library) are made in the browser with route(); nothing leaves the computer.
 import { check, noisy, same, signedIn, window_ } from "./setup.mjs";
@@ -88,7 +88,7 @@ export async function galleryChecks({ APP }) {
     const few = [await text(p, "[data-card=net]"), await text(p, "[data-card=cloud]")];
     return same([none, tiny, few], [[0, 0, 0, "Newest prompts No prompts yet. Prompts you send to Claude, Codex or Open WebUI are captured here once the hook is set up."], [0, 0, 3],
       ["Words that go together Words joined by a line often appear in the same prompt. Click a word to filter by it. This chart needs about 50 prompts to say anything; you have 20.",
-        "Your words Bigger words are in more prompts. Greetings and filler are left out; Settings > Knowledge lets you add your own words to ignore. This card is not rebuilt yet. Use the released app for it."]]);
+        "Your words Bigger words are in more prompts. Greetings and filler are left out; Settings > Knowledge lets you add your own words to ignore. Not enough different words yet."]]);
   });
   await check("1.8 1.9 1.13 1.15 the filter bar and the panel: a chip toggles, the count and the panel follow, the focus stays on the chip, Clear all, 'N of M prompts match' is said", async () => {
     const p = await open(); await ready(p);
@@ -165,16 +165,16 @@ export async function galleryChecks({ APP }) {
     await p.mouse.click(x, y); await p.waitForFunction(() => !document.querySelector("[data-agent][aria-pressed=true]"));
     return same([await p.locator("[data-card=ridge] path[data-agent]").count(), new RegExp(`^${name} \\d+ prompts? · peak around \\d+:00$`).test(tip)], [s.agents.length, true]);
   });
-  await check("1.21 1.22 the captions are today's words; the other five slides have their dots, titles, how lines and cards that say they are not rebuilt yet", async () => {
+  await check("1.21 1.22 the captions are today's words; the other five slides have their dots, titles, how lines and cards; Repeats, Craft and Lifecycle say they are not rebuilt yet (steps 3 and 4)", async () => {
     const p = await open(); await ready(p); const out = [];
     out.push(await text(p, "[data-how]"), await p.locator("[data-slide=pulse] [data-card]").evaluateAll((c) => c.map((e) => e.querySelector("p").textContent)));
     for (const id of ["vocabulary", "structure", "repeats", "craft", "lifecycle"]) {
       await p.evaluate((h) => { location.hash = h; }, "#/gallery/" + id); await p.waitForFunction((i) => document.querySelector("[data-dot][aria-current]")?.dataset.dot === i, id);
-      out.push([await text(p, "[data-how]"), await p.locator(`[data-slide=${id}] [data-card]`).count(), await p.locator(`[data-slide=${id}] [data-card] .hint`).allInnerTexts().then((t) => t.every((x) => /not rebuilt yet|needs about 50/.test(x)))]);
+      out.push([await text(p, "[data-how]"), await p.locator(`[data-slide=${id}] [data-card]`).count(), await p.locator(`[data-slide=${id}] [data-card] .hint`).allInnerTexts().then((t) => t.filter((x) => /not rebuilt yet/.test(x)).length)]);
     }
     return same([out[0], out[1], out.slice(2).map((o) => o[2]), out.slice(2).map((o) => o[1]), out.slice(2).map((o) => o[0])], ["When and how you work. Drag across the calendar or the streamgraph to pick a time range.",
       ["Each square is a day; the more it stands out, the more prompts.", "Each colour is a group of similar prompts; thicker means more of them that month. Click a colour to focus.", "Higher means more prompts at that hour. Click a ridge to filter by agent."],
-      [true, true, true, true, true], [3, 3, 1, 2, 3],
+      [0, 0, 1, 2, 3], [3, 3, 1, 2, 3],
       ["What you write about. Click a word to see only the prompts that use it.", "How your prompts group by meaning. Drag a box on the map to select; click a bubble to focus a group.", "What you rewrite. Prompts that say nearly the same thing are good candidates for one template.",
         "How your prompts differ in style. Drag on an axis to select, for example long prompts with code.", "Which prompts grow up. Most are never touched after capture; this shows where the ones that are go."]]);
   });
@@ -184,9 +184,9 @@ export async function galleryChecks({ APP }) {
     await p.emulateMedia({ colorScheme: "dark" }); await p.waitForFunction((d) => getComputedStyle(document.querySelector("[data-card=stream] path[data-group='6']")).fill !== d, day);
     return same([day, await fill()], ["rgb(142, 44, 90)", "rgb(242, 145, 165)"]);
   });
-  for (const [width, height] of [[1600, 900], [1180, 560], [400, 850]]) for (const colorScheme of ["light", "dark"]) await check(`the look at ${width} x ${height}, ${colorScheme}: S7-R3 chart text is 12px, nothing under 12px, no sideways scroll, S7-R4 the tooltip stays inside the window`, async () => {
+  for (const [width, height] of [[1600, 900], [1180, 560], [400, 850]]) for (const colorScheme of ["light", "dark"]) await check(`the look at ${width} x ${height}, ${colorScheme}: S7-R3 chart text is 12px (the words of the cloud are 13 to 46px), nothing under 12px, no sideways scroll, S7-R4 the tooltip stays inside the window`, async () => {
     const p = await open("#/gallery", { viewport: { width, height }, colorScheme }); await ready(p);
-    const r = await p.evaluate(() => { const main = document.querySelector("main"), sizes = new Set([...document.querySelectorAll("main svg text")].map((t) => getComputedStyle(t).fontSize));
+    const r = await p.evaluate(() => { const main = document.querySelector("main"), sizes = new Set([...document.querySelectorAll("main [data-card]:not([data-card=cloud]) svg text")].map((t) => getComputedStyle(t).fontSize));
       const small = [...main.querySelectorAll("*")].filter((e) => [...e.childNodes].some((n) => n.nodeType === 3 && n.data.trim()) && parseFloat(getComputedStyle(e).fontSize) < 12).length;
       return [[...sizes].sort(), small, main.scrollWidth <= main.clientWidth]; });
     const box = await p.locator("[data-card=cal] rect[data-day]").last().boundingBox(); await p.mouse.move(box.x + 2, box.y + 2);
@@ -202,4 +202,6 @@ export async function galleryChecks({ APP }) {
     await p.keyboard.press("Meta+k"); await p.keyboard.type("gallery: craft"); await p.getByRole("option", { name: /Gallery: Craft/ }).click(); await p.waitForFunction(() => location.hash === "#/gallery/craft");
     return same([names, rebuilt], [["Gallery: Pulse", "Gallery: Vocabulary", "Gallery: Structure", "Gallery: Repeats", "Gallery: Craft", "Gallery: Lifecycle"], 1]);
   });
+  // step 2: Vocabulary and Structure (Q6: a second file, on the same server)
+  await (await import("./gallery-words.mjs")).wordsChecks({ APP, open, ready, fake, real, text, bar, drag, first });
 }

@@ -84,6 +84,61 @@ export function useBrush(b: Brush) {
   };
 }
 
+type BoxOptions = {
+  /** The area a drag may use: the whole drawing, 0 to `width` and 0 to `height`. */
+  width: number; height: number;
+  /** A finished drag (pixels), and a click on empty space while a box is set. */
+  done: (x0: number, y0: number, x1: number, y1: number) => void; clear: () => void; hasBox: boolean; hide: () => void;
+};
+
+/** The map's box: a drag in two directions, starting anywhere (also on a dot). A click is not a drag and reaches the dot under it; a click on empty space clears the
+ *  box. The same pointer code as useBrush, in two directions. Mouse, and touch where the page does not scroll. */
+export function useBox(b: BoxOptions) {
+  const [drag, setDrag] = useState<[number, number, number, number] | null>(null);
+  const s = useRef({ on: false, moved: false, x: 0, y: 0, swallow: false, id: -1 }), now = useRef(b);
+  now.current = b;
+  const at = (e: PointerEvent<SVGSVGElement>) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    return { x: Math.max(0, Math.min(now.current.width, e.clientX - r.left)), y: Math.max(0, Math.min(now.current.height, e.clientY - r.top)) };
+  };
+  const box = (x: number, y: number): [number, number, number, number] => [Math.min(s.current.x, x), Math.min(s.current.y, y), Math.max(s.current.x, x), Math.max(s.current.y, y)];
+  return {
+    drag, dragging: () => s.current.moved,
+    props: {
+      onPointerDown: (e: PointerEvent<SVGSVGElement>) => {
+        s.current.swallow = false;
+        if (e.button !== 0) return;
+        Object.assign(s.current, { on: true, moved: false, ...at(e), id: e.pointerId });
+      },
+      onPointerMove: (e: PointerEvent<SVGSVGElement>) => {
+        if (!s.current.on || e.pointerId !== s.current.id) return;
+        const { x, y } = at(e);
+        if (!s.current.moved) {
+          if (Math.max(Math.abs(x - s.current.x), Math.abs(y - s.current.y)) < THRESHOLD) return;
+          s.current.moved = true;
+          e.currentTarget.setPointerCapture(e.pointerId);
+          now.current.hide();
+        }
+        setDrag(box(x, y));
+      },
+      onPointerUp: (e: PointerEvent<SVGSVGElement>) => {
+        if (!s.current.on || e.pointerId !== s.current.id) return;
+        const moved = s.current.moved;
+        s.current.on = false;
+        if (!moved) return;
+        const [x0, y0, x1, y1] = box(at(e).x, at(e).y);
+        s.current.swallow = true;   // the click that ends a drag is not a click on a dot
+        s.current.moved = false;
+        setDrag(null);
+        if (x1 - x0 >= 1 && y1 - y0 >= 1) now.current.done(x0, y0, x1, y1);
+      },
+      onPointerCancel: () => { Object.assign(s.current, { on: false, moved: false }); setDrag(null); },
+      onClickCapture: (e: React.MouseEvent) => { if (s.current.swallow) { s.current.swallow = false; e.stopPropagation(); } },
+      onClick: (e: React.MouseEvent) => { if (now.current.hasBox && !(e.target as Element).closest("[data-mark]")) now.current.clear(); },
+    },
+  };
+}
+
 /** The chosen range, drawn over the chart: it takes no clicks. */
 export function Chosen({ x0, x1, top, bottom }: { x0: number; x1: number; top: number; bottom: number }) {
   return <rect data-chosen="" x={x0} y={top} width={Math.max(1, x1 - x0)} height={bottom - top} pointerEvents="none" style={{ fill: "var(--ink)", fillOpacity: 0.1, stroke: "var(--ink)" }} />;

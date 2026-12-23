@@ -7,6 +7,7 @@ import { dialogOpen, menuOpen } from "@/lib/hotkeys";
 import { replaceAddress } from "@/lib/route";
 import { cn } from "@/lib/utils";
 import { LabelContext } from "./chart-parts";
+import { Notice } from "./notice";
 import { SLIDES, type Card } from "./slides";
 
 const SPAN = { 12: "min-[1100px]:col-span-12", 7: "min-[1100px]:col-span-7", 6: "min-[1100px]:col-span-6", 5: "min-[1100px]:col-span-5" };
@@ -29,12 +30,13 @@ function useArrows(at: number) {
 }
 
 function CardBox({ card, n }: { card: Card; n: number }) {
-  const Chart = card.chart;
+  const Chart = card.chart, Control = card.control;
   return (
     <section data-card={card.key} className={cn("panel grid min-w-0 content-start gap-2 p-4 col-span-12", SPAN[card.span])}>
-      <div>
+      <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
         <h3 className="font-semibold text-[17px] leading-[1.35]">{card.title}</h3>
-        <p className="small">{card.caption}</p>
+        {Control && <Control />}
+        <p className="small basis-full">{card.caption}</p>
       </div>
       {card.min && n < card.min ? <p className="hint">This chart needs about {card.min} prompts to say anything; you have {n}.</p>
         : Chart ? <LabelContext.Provider value={`${card.title}. ${card.caption}`}><Chart /></LabelContext.Provider>
@@ -67,6 +69,7 @@ export function Frame({ at, n }: { at: number; n: number }) {
           <Button variant="ghost" size="icon-sm" aria-label="Next slide" title="Next slide (→)" onClick={() => goTo(at + 1)}><ChevronRightIcon /></Button>
         </nav>
       </header>
+      <Notice slide={slide.id} />
       {/* overflow: clip, not hidden: hidden can be scrolled sideways and leaves the track misaligned */}
       <div className="min-h-0 flex-1 overflow-clip">
         <div data-track="" className={cn("flex min-[1100px]:h-full", !still && "transition-transform duration-300 ease-(--ease) motion-reduce:transition-none")} style={{ transform: `translateX(${-100 * at}%)` }}>
