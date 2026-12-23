@@ -1,5 +1,5 @@
 // The six slides: their words are today's (../frontend/js/gallery/slides.js). A card with a `chart` draws it; a card without one says it is
-// not rebuilt yet (step 4 gives the rest their chart). `min`: fewest prompts the chart needs; below it the card says so. `control`: a small control in the card's title.
+// not rebuilt yet (every card has one since step 4). `min`: fewest prompts the chart needs; below it the card says so. `control`: a small control in the card's title.
 import type { ComponentType } from "react";
 import { SLIDE_TITLES as T } from "./names";
 import { Calendar } from "./pulse/calendar";
@@ -11,6 +11,9 @@ import { Repeats } from "./repeats/repeats";
 import { Dendro } from "./structure/dendro";
 import { MapColours, PromptMap } from "./structure/map";
 import { Pack } from "./structure/pack";
+import { Sankey } from "./lifecycle/sankey";
+import { Where } from "./lifecycle/treemap";
+import { Versions } from "./lifecycle/versions";
 import { Arcs } from "./vocabulary/arcs";
 import { Cloud } from "./vocabulary/cloud";
 import { Network } from "./vocabulary/network";
@@ -37,9 +40,9 @@ export const SLIDES: Slide[] = [
     { key: "pcp", title: "Style of each prompt", caption: "Each line is a prompt across six measurements. Brush an axis to select. The numbers on an axis are real values; the top of a count axis is the 99th percentile.", span: 7, min: 50, chart: Style },
     { key: "corr", title: "How the measurements relate", caption: "Dots show two measurements against each other; the curve on the diagonal shows how common each value is.", span: 5, min: 50, chart: Matrix }] },
   { id: "lifecycle", title: T.lifecycle, how: "Which prompts grow up. Most are never touched after capture; this shows where the ones that are go.", cards: [
-    { key: "sankey", title: "From capture to Studio", caption: "Thin flows are drawn at a minimum width so they stay visible. Click a Library group to select it.", span: 12 },
-    { key: "tree", title: "Where prompts live", caption: "Each tile is a project or model, grouped by agent. Click an agent to filter by it.", span: 7 },
-    { key: "versions", title: "Version history (Studio)", caption: "Each dot is a saved version of one Studio prompt.", span: 5 }] },
+    { key: "sankey", title: "From capture to Studio", caption: "Thin flows are drawn at a minimum width so they stay visible. Click a Library group to select it.", span: 12, chart: Sankey },
+    { key: "tree", title: "Where prompts live", caption: "Each tile is a project or model, grouped by agent. Click an agent to filter by it.", span: 7, chart: Where },
+    { key: "versions", title: "Version history (Studio)", caption: "Each dot is a saved version of one Studio prompt.", span: 5, chart: Versions }] },
 ];
 /** An unknown name shows the first slide, and the address is left as it is. */
 export const slideAt = (id: string | undefined) => Math.max(0, SLIDES.findIndex((s) => s.id === id));

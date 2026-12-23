@@ -1,4 +1,4 @@
-// The Gallery, stage 7 step 1: frame, filters and Pulse (step 2, Vocabulary and Structure, is in gallery-words.mjs, step 3, Repeats, Craft and the actions, in gallery-repeats.mjs, both loaded at the end). The numbers are the lines of the agreed list (react-stage7-checklist.md, section C),
+// The Gallery, stage 7 step 1: frame, filters and Pulse (step 2, Vocabulary and Structure, is in gallery-words.mjs, step 3, Repeats, Craft and the actions, in gallery-repeats.mjs, step 4, Lifecycle, in gallery-lifecycle.mjs, all loaded at the end). The numbers are the lines of the agreed list (react-stage7-checklist.md, section C),
 // and S7-R1 to R5 are its repairs. Loaded by library.mjs (Q6): it uses that file's throwaway server (--library, about 70 prompts), real build.
 // Faked answers of the server (a build in progress, a failure, a small Library) are made in the browser with route(); nothing leaves the computer.
 import { check, noisy, same, signedIn, window_ } from "./setup.mjs";
@@ -165,7 +165,7 @@ export async function galleryChecks({ APP }) {
     await p.mouse.click(x, y); await p.waitForFunction(() => !document.querySelector("[data-agent][aria-pressed=true]"));
     return same([await p.locator("[data-card=ridge] path[data-agent]").count(), new RegExp(`^${name} \\d+ prompts? · peak around \\d+:00$`).test(tip)], [s.agents.length, true]);
   });
-  await check("1.21 1.22 the captions are today's words; the other five slides have their dots, titles, how lines and cards; Lifecycle says it is not rebuilt yet (step 4)", async () => {
+  await check("1.21 1.22 the captions are today's words; the other five slides have their dots, titles, how lines and cards; no card says it is not rebuilt yet (Lifecycle came in step 4)", async () => {
     const p = await open(); await ready(p); const out = [];
     out.push(await text(p, "[data-how]"), await p.locator("[data-slide=pulse] [data-card]").evaluateAll((c) => c.map((e) => e.querySelector("p").textContent)));
     for (const id of ["vocabulary", "structure", "repeats", "craft", "lifecycle"]) {
@@ -174,7 +174,7 @@ export async function galleryChecks({ APP }) {
     }
     return same([out[0], out[1], out.slice(2).map((o) => o[2]), out.slice(2).map((o) => o[1]), out.slice(2).map((o) => o[0])], ["When and how you work. Drag across the calendar or the streamgraph to pick a time range.",
       ["Each square is a day; the more it stands out, the more prompts.", "Each colour is a group of similar prompts; thicker means more of them that month. Click a colour to focus.", "Higher means more prompts at that hour. Click a ridge to filter by agent."],
-      [0, 0, 0, 0, 3], [3, 3, 1, 2, 3],
+      [0, 0, 0, 0, 0], [3, 3, 1, 2, 3],
       ["What you write about. Click a word to see only the prompts that use it.", "How your prompts group by meaning. Drag a box on the map to select; click a bubble to focus a group.", "What you rewrite. Prompts that say nearly the same thing are good candidates for one template.",
         "How your prompts differ in style. Drag on an axis to select, for example long prompts with code.", "Which prompts grow up. Most are never touched after capture; this shows where the ones that are go."]]);
   });
@@ -206,4 +206,6 @@ export async function galleryChecks({ APP }) {
   await (await import("./gallery-words.mjs")).wordsChecks({ APP, open, ready, fake, real, text, bar, drag, first });
   // step 3: Repeats and Craft, and the actions (Q7: a third file, on the same server; it writes, and puts everything back)
   await (await import("./gallery-repeats.mjs")).repeatsChecks({ APP, open, ready, fake, real, text, bar, drag, first });
+  // step 4: Lifecycle (Q7: a fourth file, on the same server; it only reads, except one Tag that it puts back)
+  await (await import("./gallery-lifecycle.mjs")).lifecycleChecks({ APP, open, ready, fake, real, text });
 }
