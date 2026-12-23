@@ -7,6 +7,7 @@
     .venv/bin/python scripts/test_server.py --rich        more made-up usage for the Dashboard: three agents, running sessions
     .venv/bin/python scripts/test_server.py --library     about 70 more Library prompts: tags, projects, notes, stars, edits, three agents
     .venv/bin/python scripts/test_server.py --thousands   3,000 made-up Library prompts, to see how the Gallery draws a big Library (instead of --library)
+    .venv/bin/python scripts/test_server.py --documents   about 30 made-up documents in three collections, two saved chats that cite some of them (with --library or alone)
     .venv/bin/python scripts/test_server.py --open-settings   Settings may change the Ollama address, the update check and link previews
 
 While it runs, from a second Terminal window (with the same --port, if you chose one), to see live updates:
@@ -317,6 +318,111 @@ def write_big_library(tmp: Path, env: dict) -> None:
     db.commit()
     db.close()
 
+DOC_TOPICS = {
+    "garden": "orchard seed soil prune graft bloom compost harvest trellis mulch pollen root sprout blossom furrow shed".split(),
+    "boats": "hull keel rudder sail mast anchor harbour tide rope knot deck oar lantern jetty paddle plank".split(),
+    "pond": "koi lily reed ripple algae filter depth willow frog dragonfly shore pebble current shade lotus".split(),
+}
+DOC_SHELVES = [("Garden notes", "garden"), ("Boat house", "boats"),
+               ("A very long made-up shelf name about a paper boat that sails around the koi pond and comes back before evening", "pond")]
+
+
+def make_documents() -> list[dict]:
+    """--documents: 30 made-up documents, always the same: markdown, text, JSON and JSONL, three topics, lengths from a line to a few pages, two pairs and one triple of
+    near-copies, one file made mostly of numbers, one with markup in its name, one in two collections. `days` = how long ago it was imported (6 on one day: a bulk import)."""
+    rnd = random.Random(11)
+    out = []
+
+    own: list[str] = []   # words only this document uses, so two documents are alike only when they are copies of one another
+
+    def para(topic, n=40):
+        w, everyone = DOC_TOPICS[topic], sum(DOC_TOPICS.values(), [])
+        pick = lambda: rnd.choice(own) if rnd.random() < 0.3 else rnd.choice(w) if rnd.random() < 0.75 else rnd.choice(everyone)
+        return " ".join(pick() for _ in range(n)).capitalize() + "."
+
+    def fresh():
+        own[:] = ["".join(rnd.choice(["ba", "ko", "ri", "lu", "men", "sho", "tan", "vel"]) for _ in range(rnd.choice([2, 3]))) for _ in range(14)]
+
+    def md(topic, title, sections=3, size=40):
+        t = "# %s\n\n%s\n\n" % (title, para(topic, size))
+        for i in range(sections):
+            t += "## Part %d\n\n%s\n\n- %s\n- %s\n- %s\n\n" % (i + 1, para(topic, size), para(topic, 6), para(topic, 6), para(topic, 6))
+            if i % 2:
+                t += "```\nselect * from %s where id = %d;\n```\n\nCounted %d of %d.\n\n" % (topic, i, rnd.randrange(10, 900), rnd.randrange(900, 9000))
+        return t
+    shelf = {"garden": 0, "boats": 1, "pond": 2}
+    for i in range(30):
+        topic = ("garden", "boats", "pond")[i % 3]
+        kind = ("markdown", "markdown", "text", "markdown", "json", "jsonl")[i % 6]
+        title = "%s %02d" % (topic.capitalize(), i)
+        fresh()
+        if kind == "markdown":
+            name, text = title.lower().replace(" ", "-") + ".md", md(topic, title, sections=1 + i % 5, size=30 + 25 * (i % 4))
+        elif kind == "text":
+            name, text = title.lower().replace(" ", "-") + ".txt", "\n\n".join(para(topic, 50) for _ in range(1 + i % 4))
+        elif kind == "json":
+            name, text = title.lower().replace(" ", "-") + ".json", json.dumps({"title": title, "notes": [para(topic, 12) for _ in range(3 + i % 4)]}, indent=1)
+        else:
+            name, text = title.lower().replace(" ", "-") + ".jsonl", "".join(json.dumps({"n": k, "text": para(topic, 14)}) + "\n" for k in range(4 + i % 5))
+        out.append({"name": name, "text": text, "shelf": shelf[topic], "days": 3 + (i * 4) % 118})
+    fresh()
+    big = md("garden", "The long garden book", sections=14, size=140)
+    out[0].update(name="the-long-garden-book.md", text=big)
+    out[4].update(name="a-very-long-name-" + "heron-" * 20 + ".json")
+    out[7].update(name="<b>Boat notes & more.md")
+    out[1].update(text="# One line\n\nMade up.\n")   # the shortest
+    fresh()
+    base = md("pond", "Pond care", sections=3, size=45)
+    for k, d in enumerate((3, 5, 7)):   # three near-copies, three versions of one file
+        out[9 + 3 * k].update(name="pond-care-v%d.md" % (k + 1), text=base + "".join("\nRevised line %d." % j for j in range(k)), shelf=2, days=20 + 30 * k)
+    fresh()
+    base2 = md("boats", "Boat house rules", sections=2, size=40)
+    for k in range(2):   # a pair
+        out[2 + 12 * k].update(name="boat-rules-%s.md" % "ab"[k], text=base2 + ("\nOne more rule." if k else ""), shelf=1, days=40 + 25 * k)
+    out[13].update(name="measurements.txt", text=" ".join("%d.%d%%" % (rnd.randrange(1000), rnd.randrange(100)) + (" #" if j % 3 == 0 else "") for j in range(160)), shelf=2)   # mostly numbers
+    for j in range(6):   # a bulk import: six documents on one day
+        out[24 + j]["days"] = 5
+    return out
+
+
+def write_documents(base: str, tmp: Path, env: dict) -> None:
+    """--documents: the documents through the real upload route (as add_trash does), their import times set back in the throwaway folder (the API cannot), one document
+    added to a second collection, then two saved chats written by the app's own chat code: one inside a collection and one in My prompts that searches several."""
+    import urllib.parse
+    cookie = post(base, "/api/auth/login", {"username": USER, "password": PASSWORD})
+    cols = [call(base, "/api/collections", {"name": n}, cookie)[0]["id"] for n, _ in DOC_SHELVES]
+    now, root, ids = time.time(), tmp / "prompts" / "collections", []
+    for k, d in enumerate(make_documents()):
+        doc = call(base, "/api/collections/%s/documents?name=%s" % (cols[d["shelf"]], urllib.parse.quote(d["name"])), d["text"].encode(), cookie, "PUT")[0]["document"]
+        f = root / "docs" / doc["id"] / "doc.json"
+        meta = json.loads(f.read_text())
+        meta["ts"] = now - d["days"] * 86400 - 3600 * (k % 7)
+        f.write_text(json.dumps(meta, ensure_ascii=False, indent=2))
+        ids.append(doc["id"])
+    call(base, "/api/collections/%s/documents/%s/add-to" % (cols[1], ids[1]), {"collection": cols[0]}, cookie)   # one document in two collections
+    code = ("import json, sys\nfrom backend import collections as co\nfrom backend.rag import chat as ragchat\n"
+            "cols = json.load(sys.stdin)\n"
+            "def ask(cid, scope, question, picks, below=()):\n"
+            "    ch = co.create_chat(cid, scope)\n"
+            "    for q, docs in picks:\n"
+            "        found = []\n"
+            "        for rank, did in enumerate(docs):\n"
+            "            d = co.get_document(did); p = co.passages(did)[0]\n"
+            "            found.append({'id': '%s#%d' % (did, p['n']), 'ref': did, 'n': p['n'], 'source': 'document', 'name': d['name'], 'locator': p.get('locator', ''), 'text': p['text'], 'tags': [],\n"
+            "                          'collections': sorted(d['collections']), 'score': round(1 - rank * 0.1, 3), 'vector_score': None, 'keyword_rank': rank + 1})\n"
+            "        plan = ragchat.build_messages(q, found[:len(found) - below[0]] if below else found, '', [], ragchat.CONTEXT_TURNS, 8192)\n"
+            "        cites = {pid: n for n, pid in enumerate(plan['included'], 1)}\n"
+            "        shown = [{**x, 'cite': cites.get(x['id'])} for x in found]\n"
+            "        co.add_exchange(cid, ch['id'], {'prompt': q, 'response': 'A made-up answer.', 'system': plan['system'], 'context': plan['context'], 'model': {'provider': 'made-up', 'name': 'made-up'},\n"
+            "            'params': {'temperature': 0.2, 'num_ctx': 8192}, 'partial': False, 'searched': True, 'mode': 'keyword', 'note': '', 'included': plan['included'], 'retrieved': shown,\n"
+            "            'info': {'why': 'made up', 'best': None, 'cutoff': 0, 'below': 0}, 'dropped': plan['dropped'], 'cut': plan['cut'], 'trimmed': plan['trimmed'], 'proposal': None}, scope)\n"
+            "docs = [d['id'] for d in co.all_documents()]\n"
+            "by = {c: [d['id'] for d in co.documents(c)] for c in cols}\n"
+            "a, b, c = cols\n"
+            "ask(a, [a], '', [('What do I know about pruning?', by[a][:3]), ('Which seeds go first?', by[a][1:4]), ('Plan the compost heap.', by[a][2:5])])\n"
+            "ask('prompts', [b, c], '', [('How do I tie a bowline?', by[b][:3]), ('Keep the pond clear in summer.', by[c][:2] + by[b][3:4])], below=(1,))\n")
+    subprocess.run([str(PYTHON), "-c", code], cwd=str(ROOT), env=env, check=True, input=json.dumps(cols).encode())
+
 
 def call(base: str, path: str, body=None, cookie: str = "", method: str = "POST"):
     """The answer and its cookie. `body` is sent as JSON, or as it is when it is bytes (an upload)."""
@@ -423,6 +529,7 @@ def main() -> None:
     ap.add_argument("--rich", action="store_true", help="other made-up usage, for the Dashboard: three agents, days without work, running sessions")
     ap.add_argument("--library", action="store_true", help="about 70 more Library prompts, and Codex and Open WebUI ones to import")
     ap.add_argument("--thousands", action="store_true", help="3,000 made-up Library prompts (instead of --library), to measure the Gallery")
+    ap.add_argument("--documents", action="store_true", help="about 30 made-up documents in three collections and two saved chats that cite some of them")
     ap.add_argument("--open-settings", action="store_true", help="leave the Ollama address, the update check and link previews to Settings instead of locking them through the environment; the update check and Ollama still point where nothing answers")
     a = ap.parse_args()
     if a.port not in PORTS:
@@ -462,6 +569,8 @@ def main() -> None:
             cookie = post(base, "/api/auth/signup", {"username": USER, "password": PASSWORD})
             for title, text, tags in STUDIO:
                 post(base, "/api/studio", {"title": title, "text": text, "tags": tags}, cookie)
+        if a.documents and not a.empty:
+            write_documents(base, tmp, env)
         note(tmp, a.port, 1)
         print("\nTest server: %s\n%s\nData folder: %s (deleted when this stops)\nStop it with Ctrl+C.\n"
               % (base, "No account yet: the page asks you to create one." if a.empty else "Log in with: %s / %s" % (USER, PASSWORD), tmp), flush=True)

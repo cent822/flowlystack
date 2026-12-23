@@ -10,9 +10,9 @@ export const USER = "tester", PASSWORD = "koi-pond-test";
 const children = [];
 process.on("exit", () => children.forEach((c) => c.kill()));   // the test server deletes its data when it is stopped
 
-/** One throwaway server. `rich`: more usage, for the Dashboard (test_server.py --rich). `library`: many more prompts (--library). `openSettings`: Settings may change what the environment locks otherwise (test_server.py --open-settings). */
-export async function serveBackend(backendPort, openSettings = false, rich = false, library = false) {
-  const backend = spawn("../.venv/bin/python", ["-u", "../scripts/test_server.py", "--port", String(backendPort), ...(openSettings ? ["--open-settings"] : []), ...(rich ? ["--rich"] : []), ...(library ? ["--library"] : [])], { stdio: ["ignore", "pipe", "inherit"] });
+/** One throwaway server. `rich`: more usage, for the Dashboard (test_server.py --rich). `library`: many more prompts (--library). `documents`: about 30 made-up documents in three collections and two saved chats (--documents). `openSettings`: Settings may change what the environment locks otherwise (test_server.py --open-settings). */
+export async function serveBackend(backendPort, openSettings = false, rich = false, library = false, documents = false) {
+  const backend = spawn("../.venv/bin/python", ["-u", "../scripts/test_server.py", "--port", String(backendPort), ...(openSettings ? ["--open-settings"] : []), ...(rich ? ["--rich"] : []), ...(library ? ["--library"] : []), ...(documents ? ["--documents"] : [])], { stdio: ["ignore", "pipe", "inherit"] });
   children.push(backend);
   await new Promise((ready, fail) => {
     let text = "";

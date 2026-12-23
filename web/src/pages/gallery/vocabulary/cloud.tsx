@@ -16,7 +16,7 @@ export function Cloud() {
 }
 
 function Words() {
-  const { snap, filters, ids } = useView(), [ref, w] = useWidth<HTMLDivElement>(), tip = useTip(), fonts = useFontReady();
+  const { snap, filters, ids, words: w_ } = useView(), [ref, w] = useWidth<HTMLDivElement>(), tip = useTip(), fonts = useFontReady();
   const words = useMemo(() => (fonts && w ? cloudLayout(snap.terms, w, HEIGHT) : []), [snap.terms, w, fonts]);
   return (
     <div ref={ref}>
@@ -28,7 +28,7 @@ function Words() {
             return (
               <text key={t.w} data-mark="" data-word={t.w} x={x} y={y} textAnchor="middle" dominantBaseline="central" className="cursor-pointer"
                 style={{ fontSize: fs, fontWeight: 600, fill: groupColour(t.cluster), opacity, textDecoration: chosen ? "underline" : "none" }}
-                onPointerMove={(e) => { if (e.pointerType === "mouse") tip.show(e, [t.w, `in ${plural(t.df, "prompt")} · click to filter`]); }}
+                onPointerMove={(e) => { if (e.pointerType === "mouse") tip.show(e, [t.w, `in ${plural(t.df, w_.noun)} · click to filter`]); }}
                 onClick={() => setWord(chosen ? null : t.w)}>{t.w}</text>
             );
           })}

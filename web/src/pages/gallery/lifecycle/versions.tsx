@@ -5,7 +5,7 @@ import { scalePoint } from "d3";
 import { Svg, useTip, useWidth } from "../chart-parts";
 import { fit, useFontReady } from "../measure";
 import { day } from "../text";
-import { useView } from "../view";
+import { usePromptView as useView } from "../view";
 
 const ROW = 58, TOP = 20, END = 40, DOT = 6, MIN_MESSAGE = 28;
 

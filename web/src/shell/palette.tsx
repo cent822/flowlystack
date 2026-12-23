@@ -12,7 +12,7 @@ import { type Findable, rank } from "@/lib/rank";
 import { PAGES } from "@/lib/route";
 import { newChat } from "@/pages/collections/chat/store";
 import { rebuildGallery } from "@/pages/gallery/data";
-import { SLIDE_TITLES } from "@/pages/gallery/names";
+import { currentSource, remember, slideHref, slideIds, slideTitles } from "@/pages/gallery/mode";
 import { listed, hrefOf } from "@/pages/collections/data";
 import { SAMPLES, type SamplesState, askAddSamples, askRemoveSamples, hasSamples } from "@/lib/samples";
 import { useSession } from "@/lib/session";
@@ -60,13 +60,19 @@ const studioActions = (): Entry[] => [
   { label: "Edit prompt properties", where: "Prompt Studio", keywords: "properties metadata purpose target use when example documentation note details header", kind: "Action", icon: <SearchIcon />,
     ...(onStudioPrompt() ? { run: () => setTimeout(() => dispatchEvent(new Event("studio-properties")), 80) } : { to: "#/studio" }) } as Entry,   // after the palette has gone
 ];
-/** The slides, and a new snapshot on request. */
-const galleryEntries = (client: QueryClient): Entry[] => [
-  ...Object.entries(SLIDE_TITLES).map(([id, title]) => link(`Gallery: ${title}`, "Gallery", `#/gallery/${id}`, "knowledge patterns charts insights dashboard " + id, <SearchIcon />)),
-  { label: "Refresh Gallery", where: "Gallery", keywords: "knowledge rebuild map charts", kind: "Action", icon: <SearchIcon />, run: async () => {
-    try { await rebuildGallery(); toast({ message: "Rebuilding the Gallery.", kind: "info" }); client.invalidateQueries({ queryKey: ["gallery"] }); } catch { toast({ message: "The Gallery could not be rebuilt.", kind: "failed" }); }
-  } },
-];
+/** The slides of the mode you are in (the address says, else the remembered choice), a way to the other mode, and a new snapshot on request. */
+const galleryEntries = (client: QueryClient): Entry[] => {
+  const source = currentSource(), titles = slideTitles(source), other = source === "documents" ? "prompts" : "documents";
+  return [
+    ...Object.entries(titles).map(([id, title]) => link(`Gallery: ${title}`, "Gallery", slideHref(source, id), "knowledge patterns charts insights dashboard " + id, <SearchIcon />)),
+    // the switch: goes to the other mode's first slide and remembers the choice (the segment on the page does the same)
+    { label: other === "documents" ? "Gallery: Documents" : "Gallery: Prompts", where: "Gallery", keywords: "knowledge switch " + (other === "documents" ? "collections documents files" : "library prompts"), kind: "Action", icon: <SearchIcon />,
+      to: slideHref(other, slideIds(other)[0]), run: () => remember(other) },
+    { label: "Refresh Gallery", where: "Gallery", keywords: "knowledge rebuild map charts", kind: "Action", icon: <SearchIcon />, run: async () => {
+      try { await rebuildGallery(source); toast({ message: "Rebuilding the Gallery.", kind: "info" }); client.invalidateQueries({ queryKey: ["gallery"] }); } catch { toast({ message: "The Gallery could not be rebuilt.", kind: "failed" }); }
+    } },
+  ];
+};
 const newCollection = () => when('[data-new-collection]', () => document.querySelector<HTMLElement>("[data-new-collection]")!.click());
 /** The collections by name, as the list last had them; My prompts last. */
 const collectionEntries = (): Entry[] => [

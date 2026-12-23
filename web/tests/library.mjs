@@ -4,7 +4,7 @@ import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { check, noisy, same, serveApp, serveBackend, signedIn } from "./setup.mjs";
 
-await serveBackend(8391, false, false, true);
+await serveBackend(8391, false, false, true, true);
 await serveApp(8391, 5193, false);
 const APP = "http://127.0.0.1:5193/", API = APP + "api/";
 const server = (...words) => promisify(execFile)("../.venv/bin/python", ["../scripts/test_server.py", ...words, "--port", "8391"]);

@@ -5,7 +5,7 @@ import { useMemo } from "react";
 import { Chosen, Svg, useBrush, useTip, useWidth } from "../chart-parts";
 import { clearFilter, setRange } from "../store";
 import { plural } from "../text";
-import { useView } from "../view";
+import { usePromptView as useView } from "../view";
 
 /** Empty is the plain surface; the others mix it with teal (as pages/dashboard/cell-map.tsx). */
 const step = (share: number) => (share ? `color-mix(in srgb, var(--chart-1) ${share}%, var(--plain))` : "var(--plain)");

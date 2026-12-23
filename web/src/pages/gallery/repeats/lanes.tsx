@@ -8,7 +8,7 @@ import { chosenGroup, toggleGroup } from "./group";
 const LANE = 30, LEFT = 54, AXIS = 34, DAY = 864e5;
 
 export function Lanes() {
-  const { snap, filters } = useView(), [ref, w] = useWidth<HTMLDivElement>(), tip = useTip();
+  const { snap, filters, words } = useView(), [ref, w] = useWidth<HTMLDivElement>(), tip = useTip();
   const G = snap.repeats, h = G.length * LANE + AXIS, chosen = chosenGroup(filters);
   const first = snap.rows[0]?.t ?? 0, last = snap.rows.at(-1)?.t ?? 0;
   // everything inside one week (a bulk import): the axis gets room at both ends, so that its ticks are days and not milliseconds
@@ -34,12 +34,12 @@ export function Lanes() {
                   return (
                     <path key={p.i} data-mark="" data-arc={gi} fill="none" strokeWidth={2} className="cursor-pointer" style={{ stroke: colour, opacity: on(gi) ? 0.95 : 0.15 }}
                       d={`M${x1},${base}A${Math.max(r, 0.5)},${Math.min(Math.max(r, 5), LANE - 8)} 0 0 1 ${x2},${base}`}
-                      onPointerMove={say} onClick={() => toggleGroup(snap, filters, gi)} />
+                      onPointerMove={say} onClick={() => toggleGroup(snap, filters, gi, words)} />
                   );
                 })}
                 {m.map((p) => (
                   <circle key={p.i} data-mark="" data-point={gi} cx={x(p.t)} cy={base} r={3} className="cursor-pointer" style={{ fill: colour, opacity: on(gi) ? 1 : 0.3 }}
-                    onPointerMove={say} onClick={() => toggleGroup(snap, filters, gi)} />
+                    onPointerMove={say} onClick={() => toggleGroup(snap, filters, gi, words)} />
                 ))}
               </g>
             );

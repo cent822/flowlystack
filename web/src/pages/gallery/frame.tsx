@@ -7,30 +7,36 @@ import { dialogOpen, menuOpen } from "@/lib/hotkeys";
 import { replaceAddress } from "@/lib/route";
 import { cn } from "@/lib/utils";
 import { LabelContext } from "./chart-parts";
+import type { Source } from "./data";
+import { minCard } from "./mode";
 import { Notice } from "./notice";
-import { SLIDES, type Card } from "./slides";
+import { type Card, slidesFor } from "./slides";
+import { useView } from "./view";
 
 const SPAN = { 12: "min-[1100px]:col-span-12", 7: "min-[1100px]:col-span-7", 6: "min-[1100px]:col-span-6", 5: "min-[1100px]:col-span-5" };
 
-/** To a slide, without a new Back step. Past the last goes to the first, and before the first to the last. */
-export function goTo(i: number) { replaceAddress("#/gallery/" + SLIDES[(i + SLIDES.length) % SLIDES.length].id); }
+/** To a slide, without a new Back step. Past the last goes to the first, and before the first to the last. The address keeps its query, so the mode stays as it was written. */
+export function goTo(source: Source, i: number) {
+  const list = slidesFor(source), cut = location.hash.indexOf("?");
+  replaceAddress("#/gallery/" + list[(i + list.length) % list.length].id + (cut < 0 ? "" : location.hash.slice(cut)));
+}
 
-function useArrows(at: number) {
+function useArrows(source: Source, at: number) {
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey || (e.key !== "ArrowLeft" && e.key !== "ArrowRight") || dialogOpen() || menuOpen()) return;
       const t = e.target as HTMLElement;
       if (/^(input|textarea|select)$/i.test(t.tagName) || t.isContentEditable) return;
       e.preventDefault();
-      goTo(at + (e.key === "ArrowRight" ? 1 : -1));
+      goTo(source, at + (e.key === "ArrowRight" ? 1 : -1));
     };
     addEventListener("keydown", key);
     return () => removeEventListener("keydown", key);
-  }, [at]);
+  }, [source, at]);
 }
 
-function CardBox({ card, n }: { card: Card; n: number }) {
-  const Chart = card.chart, Control = card.control;
+function CardBox({ card }: { card: Card }) {
+  const { snap, words } = useView(), Chart = card.chart, Control = card.control, need = minCard(snap, card.min);
   return (
     <section data-card={card.key} className={cn("panel grid min-w-0 content-start gap-2 p-4 col-span-12", SPAN[card.span])}>
       <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
@@ -38,15 +44,16 @@ function CardBox({ card, n }: { card: Card; n: number }) {
         {Control && <Control />}
         <p className="small basis-full">{card.caption}</p>
       </div>
-      {card.min && n < card.min ? <p className="hint">This chart needs about {card.min} prompts to say anything; you have {n}.</p>
+      {need && snap.n < need ? <p className="hint">This chart needs about {need} {words.noun}s to say anything; you have {snap.n}.</p>
         : Chart ? <LabelContext.Provider value={`${card.title}. ${card.caption}`}><Chart /></LabelContext.Provider>
         : <p className="hint">This card is not rebuilt yet. Use the released app for it.</p>}
     </section>
   );
 }
 
-export function Frame({ at, n }: { at: number; n: number }) {
-  useArrows(at);
+export function Frame({ at }: { at: number }) {
+  const { source } = useView(), SLIDES = slidesFor(source);
+  useArrows(source, at);
   // the first draw jumps to the slide in the address instead of sliding there from the first one
   const [still, setStill] = useState(true);
   useEffect(() => { const id = requestAnimationFrame(() => requestAnimationFrame(() => setStill(false))); return () => cancelAnimationFrame(id); }, []);
@@ -57,16 +64,16 @@ export function Frame({ at, n }: { at: number; n: number }) {
         <h2 className="font-semibold text-[17px] leading-[1.35]">{slide.title}</h2>
         <p data-how="" className="small min-w-0 flex-1 basis-80">{slide.how}</p>
         <nav aria-label="Slides" className="flex items-center gap-1">
-          <Button variant="ghost" size="icon-sm" aria-label="Previous slide" title="Previous slide (←)" onClick={() => goTo(at - 1)}><ChevronLeftIcon /></Button>
+          <Button variant="ghost" size="icon-sm" aria-label="Previous slide" title="Previous slide (←)" onClick={() => goTo(source, at - 1)}><ChevronLeftIcon /></Button>
           <span className="flex items-center">
             {SLIDES.map((s, i) => (
-              <button key={s.id} type="button" data-dot={s.id} title={s.title} aria-label={s.title} aria-current={i === at ? "true" : undefined} onClick={() => goTo(i)}
+              <button key={s.id} type="button" data-dot={s.id} title={s.title} aria-label={s.title} aria-current={i === at ? "true" : undefined} onClick={() => goTo(source, i)}
                 className="grid h-6 cursor-pointer place-items-center rounded-full px-1 focus-visible:outline-2 focus-visible:outline-offset-1">
                 <span className={cn("block h-2 rounded-full transition-all duration-200", i === at ? "w-6 bg-(--ink)" : "w-2 bg-(--line-strong)")} />
               </button>
             ))}
           </span>
-          <Button variant="ghost" size="icon-sm" aria-label="Next slide" title="Next slide (→)" onClick={() => goTo(at + 1)}><ChevronRightIcon /></Button>
+          <Button variant="ghost" size="icon-sm" aria-label="Next slide" title="Next slide (→)" onClick={() => goTo(source, at + 1)}><ChevronRightIcon /></Button>
         </nav>
       </header>
       <Notice slide={slide.id} />
@@ -76,7 +83,7 @@ export function Frame({ at, n }: { at: number; n: number }) {
           {SLIDES.map((s, i) => (
             <div key={s.id} role="group" aria-label={s.title} data-slide={s.id} data-on={i === at} inert={i !== at}
               className="grid w-full shrink-0 grid-cols-12 content-start gap-3 p-4 [scrollbar-gutter:stable] min-[1100px]:overflow-y-auto max-[1099px]:data-[on=false]:h-0 max-[1099px]:data-[on=false]:overflow-hidden max-[1099px]:data-[on=false]:p-0">
-              {s.cards.map((c) => <CardBox key={c.key} card={c} n={n} />)}
+              {s.cards.map((c) => <CardBox key={c.key} card={c} />)}
             </div>
           ))}
         </div>

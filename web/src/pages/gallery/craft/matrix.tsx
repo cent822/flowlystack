@@ -6,17 +6,19 @@ import { useMemo } from "react";
 import { Svg, useWidth } from "../chart-parts";
 import { fit, useFontReady } from "../measure";
 import { useView } from "../view";
-import { byKey, colouring, scalesFor } from "./features";
+import { isDocs } from "../data";
+import { colouring, featuresOf, matrixKeys, scalesFor } from "./features";
 
-const PICK = ["ch", "ln", "q", "h"].map(byKey), PAD = 10, CAP = 500;
+const PAD = 10, CAP = 500;
 
 export function Matrix() {
   const { snap, kept } = useView(), [ref, w] = useWidth<HTMLDivElement>();
   useFontReady();   // the names on the diagonal are cut to the width of Figtree
-  const sc = useMemo(() => scalesFor(snap.rows), [snap]), col = useMemo(() => colouring(snap), [snap]);
+  const PICK = useMemo(() => matrixKeys(snap).map((k) => featuresOf(snap).find((f) => f.k === k)!), [snap]), docs = isDocs(snap);
+  const sc = useMemo(() => scalesFor(snap), [snap]), col = useMemo(() => colouring(snap), [snap]);
   const h = Math.min(430, Math.max(160, w)), n = PICK.length, s = Math.min((w - 20) / n, (h - 20) / n);   // square cells: a narrow card gets a shorter drawing
   const sample = useMemo(() => { const step = Math.max(1, Math.ceil(kept.length / CAP)); return kept.filter((_, i) => i % step === 0); }, [kept]);
-  const bins = useMemo(() => PICK.map((f) => bin<(typeof kept)[number], number>().domain([0, 1]).thresholds(18).value((r) => sc[f.k].at(r))(kept)), [kept, sc]);
+  const bins = useMemo(() => PICK.map((f) => bin<(typeof kept)[number], number>().domain([0, 1]).thresholds(18).value((r) => sc[f.k].at(r))(kept)), [PICK, kept, sc]);
   return (
     <div ref={ref}>
       {w > 0 && (
@@ -35,7 +37,7 @@ export function Matrix() {
                       <text x={8} y={16} style={{ fontWeight: 600 }}>{fit(fa.name, s - 20, 12, 600)}</text>
                     </>
                   );
-                })() : sample.map((r) => <circle key={r.i} cx={PAD + sc[fb.k].at(r) * inner} cy={s - PAD - 4 - sc[fa.k].at(r) * inner} r={1.7} style={{ fill: col.colour(r), opacity: 0.45 }} />)}
+                })() : sample.map((r) => <circle key={r.i} cx={PAD + sc[fb.k].at(r) * inner} cy={s - PAD - 4 - sc[fa.k].at(r) * inner} r={docs ? 2.6 : 1.7} style={{ fill: col.colour(r), opacity: docs ? 0.9 : 0.45 }} />)}
               </g>
             );
           }))}

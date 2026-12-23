@@ -5,7 +5,7 @@ import { useMemo } from "react";
 import { Chosen, Svg, groupColour, useBrush, useTip, useWidth } from "../chart-parts";
 import { clearFilter, setCluster, setRange } from "../store";
 import { plural } from "../text";
-import { useView } from "../view";
+import { usePromptView as useView } from "../view";
 
 const HEIGHT = 230, AXIS = 22;
 const month = timeFormat("%Y-%m");

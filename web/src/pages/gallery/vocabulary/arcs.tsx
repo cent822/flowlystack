@@ -14,7 +14,7 @@ export function Arcs() {
 }
 
 function Phrases() {
-  const { snap, filters } = useView(), [ref, w] = useWidth<HTMLDivElement>(), tip = useTip(), h = HEIGHT;
+  const { snap, filters, words: w_ } = useView(), [ref, w] = useWidth<HTMLDivElement>(), tip = useTip(), h = HEIGHT;
   const bgs = snap.bigrams.slice(0, 22), deg = rollup(bgs.flatMap((b) => [b.a, b.b]), (v) => v.length, (d) => d);
   const words = [...deg.keys()].sort((a, b) => deg.get(b)! - deg.get(a)! || (a < b ? -1 : 1));
   const x = scalePoint(words, [20, w - 20]).padding(0.2), base = h - 70, every = Math.max(1, Math.ceil(16 / (x.step() || 16)));   // labels thin out when words are close
@@ -30,7 +30,7 @@ function Phrases() {
                 <path key={key} data-mark="" data-phrase={key} fill="none" strokeLinecap="round" strokeWidth={0.9 + (2.2 * b.n) / top} className="cursor-pointer"
                   d={`M${x1},${base}A${r},${Math.min(r, base - 8)} 0 0 ${x1 < x2 ? 1 : 0} ${x2},${base}`}
                   style={{ stroke: groupColour(group[b.a] ?? group[b.b] ?? hue(b.a)), opacity: chosen != null && chosen !== key ? 0.12 : 0.75 }}
-                  onPointerMove={(e) => { if (e.pointerType === "mouse") tip.show(e, [`${b.a} ${b.b}`, `in ${plural(b.n, "prompt")} · click to select them`]); }}
+                  onPointerMove={(e) => { if (e.pointerType === "mouse") tip.show(e, [`${b.a} ${b.b}`, `in ${plural(b.n, w_.noun)} · click to select them`]); }}
                   onClick={() => setSel(chosen === key ? null : { label: `“${key}”`, ids: b.ids, src: "phrase", key })} />
               );
             })}

@@ -9,7 +9,7 @@ import type { TreemapNode } from "../data";
 import { fit, useFontReady } from "../measure";
 import { toggleAgent } from "../store";
 import { plural } from "../text";
-import { useView } from "../view";
+import { usePromptView as useView } from "../view";
 
 const HEIGHT = 320, STRIP = 18, NAME_MIN = 28;   // a name is written where at least this much room is left for it
 

@@ -1,4 +1,4 @@
-// The Gallery, stage 7 step 1: frame, filters and Pulse (step 2, Vocabulary and Structure, is in gallery-words.mjs, step 3, Repeats, Craft and the actions, in gallery-repeats.mjs, step 4, Lifecycle, in gallery-lifecycle.mjs, all loaded at the end). The numbers are the lines of the agreed list (react-stage7-checklist.md, section C),
+// The Gallery, stage 7 step 1: frame, filters and Pulse (step 2, Vocabulary and Structure, is in gallery-words.mjs, step 3, Repeats, Craft and the actions, in gallery-repeats.mjs, step 4, Lifecycle, in gallery-lifecycle.mjs, step 5a, Documents mode, in gallery-documents.mjs, all loaded at the end). The numbers are the lines of the agreed list (react-stage7-checklist.md, section C),
 // and S7-R1 to R5 are its repairs. Loaded by library.mjs (Q6): it uses that file's throwaway server (--library, about 70 prompts), real build.
 // Faked answers of the server (a build in progress, a failure, a small Library) are made in the browser with route(); nothing leaves the computer.
 import { check, noisy, same, signedIn, window_ } from "./setup.mjs";
@@ -200,7 +200,7 @@ export async function galleryChecks({ APP }) {
     const names = await p.getByRole("option").allInnerTexts().then((t) => t.map((x) => x.split("\n")[0]).filter((n) => n.startsWith("Gallery:")));
     await p.getByRole("option", { name: /Refresh Gallery/ }).click(); await p.getByText("Rebuilding the Gallery.").waitFor();
     await p.keyboard.press("Meta+k"); await p.keyboard.type("gallery: craft"); await p.getByRole("option", { name: /Gallery: Craft/ }).click(); await p.waitForFunction(() => location.hash === "#/gallery/craft");
-    return same([names, rebuilt], [["Gallery: Pulse", "Gallery: Vocabulary", "Gallery: Structure", "Gallery: Repeats", "Gallery: Craft", "Gallery: Lifecycle"], 1]);
+    return same([names, rebuilt], [["Gallery: Pulse", "Gallery: Vocabulary", "Gallery: Structure", "Gallery: Repeats", "Gallery: Craft", "Gallery: Lifecycle", "Gallery: Documents"], 1]);
   });
   // step 2: Vocabulary and Structure (Q6: a second file, on the same server)
   await (await import("./gallery-words.mjs")).wordsChecks({ APP, open, ready, fake, real, text, bar, drag, first });
@@ -208,4 +208,6 @@ export async function galleryChecks({ APP }) {
   await (await import("./gallery-repeats.mjs")).repeatsChecks({ APP, open, ready, fake, real, text, bar, drag, first });
   // step 4: Lifecycle (Q7: a fourth file, on the same server; it only reads, except one Tag that it puts back)
   await (await import("./gallery-lifecycle.mjs")).lifecycleChecks({ APP, open, ready, fake, real, text });
+  // step 5a: Documents mode, first part (Q10: a fifth file, on the same server, which has made-up documents: test_server.py --documents; it only reads)
+  await (await import("./gallery-documents.mjs")).documentsChecks({ APP, text, drag });
 }

@@ -14,12 +14,12 @@ import { useView } from "../view";
 const HEIGHT = 400, PAD = 14;
 type Dot = Row & { x: number; y: number };
 
-/** "Topic | Agent", in the card title. */
+/** "Topic | Agent" (Documents: "Topic | Type"), in the card title. */
 export function MapColours() {
-  const colour = useMapColour();
+  const colour = useMapColour(), { words } = useView();
   return (
     <SegmentedControl size="sm" role="group" aria-label="Colour the dots by">
-      {([["cluster", "Topic"], ["agent", "Agent"]] as [MapColour, string][]).map(([id, name]) => (
+      {([["cluster", "Topic"], ["agent", words.type]] as [MapColour, string][]).map(([id, name]) => (
         <SegmentedControlItem key={id} className="sm:text-xs" aria-pressed={colour === id} data-pressed={colour === id ? "" : undefined} onClick={() => setMapColour(id)}>{name}</SegmentedControlItem>
       ))}
     </SegmentedControl>
@@ -32,7 +32,7 @@ export function PromptMap() {
 }
 
 function Dots() {
-  const { snap, filters, pass, ids } = useView(), [ref, w] = useWidth<HTMLDivElement>(), tip = useTip(), colour = useMapColour(), fonts = useFontReady(), h = HEIGHT;
+  const { snap, filters, pass, ids, words, source } = useView(), [ref, w] = useWidth<HTMLDivElement>(), tip = useTip(), colour = useMapColour(), fonts = useFontReady(), h = HEIGHT;
   const pts = useMemo(() => snap.rows.filter((r): r is Dot => r.x != null && r.y != null), [snap]);
   const x = scaleLinear([0, 1], [PAD, w - PAD]), y = scaleLinear([0, 1], [h - PAD, PAD]);
   const rings = useMemo(() => contourDensity<Dot>().x((r) => x(r.x)).y((r) => y(r.y)).size([w, h]).bandwidth(13).thresholds(7)(pts), [pts, w, h]);   // eslint-disable-line react-hooks/exhaustive-deps
@@ -53,7 +53,7 @@ function Dots() {
     width: w, height: h, hasBox: !!mine, hide: tip.hide, clear: () => setSel(null),
     done: (x0, y0, x1, y1) => {
       const inside = pts.filter((r) => pass(r, "s") && x(r.x) >= x0 && x(r.x) <= x1 && y(r.y) >= y0 && y(r.y) <= y1).map((r) => r.i);   // the box ignores the free selection, so it can be drawn again over it
-      setSel(inside.length ? { label: `${plural(inside.length, "prompt")} from the map`, ids: inside, src: "map", box: [x0 / w, y0 / h, x1 / w, y1 / h] } : null);
+      setSel(inside.length ? { label: `${plural(inside.length, words.noun)} from the map`, ids: inside, src: "map", box: [x0 / w, y0 / h, x1 / w, y1 / h] } : null);
     },
   });
   const shown = box.drag ?? (mine?.box ? [mine.box[0] * w, mine.box[1] * h, mine.box[2] * w, mine.box[3] * h] : null);
@@ -67,8 +67,8 @@ function Dots() {
             {pts.map((r) => (
               <circle key={r.i} data-mark="" data-row={r.i} cx={x(r.x)} cy={y(r.y)} r={one === r.i ? 6 : 2.6} className="cursor-pointer"
                 style={{ fill: colour === "agent" ? agentColour(r.a) : groupColour(r.c), opacity: ids.has(r.i) ? 0.85 : 0.07 }}
-                onPointerMove={(e) => { if (e.pointerType === "mouse" && !box.dragging()) tip.show(e, [r.s.slice(0, 120), `${r.a} · ${day(new Date(r.t))}`]); }}
-                onClick={() => setSel({ label: "1 prompt from the map", ids: [r.i], src: "dot" })} />
+                onPointerMove={(e) => { if (e.pointerType === "mouse" && !box.dragging()) tip.show(e, [...(source === "documents" ? [r.title] : []), r.s.slice(0, 120), `${r.a} · ${day(new Date(r.t))}`]); }}
+                onClick={() => setSel({ label: `1 ${words.noun} from the map`, ids: [r.i], src: "dot" })} />
             ))}
           </g>
           <g pointerEvents="none">

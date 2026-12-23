@@ -3,12 +3,12 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { usePromote } from "@/shared/use-promote";
-import { type Repeat, type Row, type Snapshot, rebuildGallery } from "../data";
+import { type PromptSnapshot, type Repeat, type Row, rebuildGallery } from "../data";
 import { type Actions, ActionsContext } from "./context";
 import { TagDialog } from "./tag";
 import { type Pick, TemplateDialog } from "./template";
 
-export function ActionsProvider({ snap, children }: { snap: Snapshot; children: ReactNode }) {
+export function ActionsProvider({ snap, children }: { snap: PromptSnapshot; children: ReactNode }) {
   const client = useQueryClient(), copy = usePromote();
   // the prompt or group is kept as it was when the dialog opened: a new snapshot (row numbers change) must not swap it under the user's hands
   const [tagging, setTagging] = useState<Row | null>(null), [tagOpen, setTagOpen] = useState(false);

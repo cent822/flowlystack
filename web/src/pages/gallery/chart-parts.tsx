@@ -19,8 +19,9 @@ export function useWidth<T extends HTMLElement>() {
 
 /** A topic group's colour: the eight chart colours in order (DESIGN-theme-02.md, Q2). They are CSS variables, so a change of theme needs no redraw. */
 export const groupColour = (k: number) => `var(--chart-${(k % 8) + 1})`;
-const AGENTS: Record<string, number> = { claude: 2, codex: 3, ollama: 6 };
-/** An agent keeps its colour whatever the filters are. */
+/** The agents, and the file types of Documents mode (S7-R21: Theme 02's own slots instead of the released app's table; any other kind of file is amber). */
+const AGENTS: Record<string, number> = { claude: 2, codex: 3, ollama: 6, markdown: 1, pdf: 2, text: 3, json: 5, jsonl: 6 };
+/** An agent (or a file type) keeps its colour whatever the filters are. */
 export const agentColour = (a: string) => `var(--chart-${AGENTS[a] ?? 4})`;
 
 /** The tooltip of the Dashboard's charts (shared/chart-tip.tsx): lines of text, kept inside the window. */

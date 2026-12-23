@@ -7,7 +7,7 @@ import { Svg, useTip, useWidth } from "../chart-parts";
 import { fit, textWidth, useFontReady } from "../measure";
 import { setSel } from "../store";
 import { plural } from "../text";
-import { useView } from "../view";
+import { usePromptView as useView } from "../view";
 import { type Branch, type FlowNode, NODE, layoutFlow, libraryGroup } from "./flow";
 
 const HEIGHT = 320;

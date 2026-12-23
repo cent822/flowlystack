@@ -5,7 +5,7 @@ import { useMemo } from "react";
 import { Svg, agentColour, useTip, useWidth } from "../chart-parts";
 import { toggleAgent } from "../store";
 import { plural } from "../text";
-import { useView } from "../view";
+import { usePromptView as useView } from "../view";
 
 const HEIGHT = 230, LEFT = 70, BANDWIDTH = 1.1;   // hours; a circular Gaussian kernel
 const GRID = range(0, 24.01, 0.5);

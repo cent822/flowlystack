@@ -12,12 +12,12 @@ import { useView } from "../view";
 const HEIGHT = 230;
 
 export function Dendro() {
-  const tree = useView().snap.tree;
-  return tree?.children ? <Tree tree={tree} /> : <p className="hint py-6 text-center">There is only one group of prompts so far, so there is nothing to compare.</p>;
+  const { snap, words } = useView(), tree = snap.tree;
+  return tree?.children ? <Tree tree={tree} /> : <p className="hint py-6 text-center">There is only one group of {words.noun}s so far, so there is nothing to compare.</p>;
 }
 
 function Tree({ tree }: { tree: TreeNode }) {
-  const { filters } = useView(), [ref, w] = useWidth<HTMLDivElement>(), tip = useTip(), fonts = useFontReady(), h = HEIGHT, room = Math.min(210, w * 0.45);
+  const { filters, words } = useView(), [ref, w] = useWidth<HTMLDivElement>(), tip = useTip(), fonts = useFontReady(), h = HEIGHT, room = Math.min(210, w * 0.45);
   const root = useMemo(() => treeLayout<TreeNode>().size([h - 20, w - room - 20])(hierarchy(tree)), [tree, w, h, room]);
   return (
     <div ref={ref}>
@@ -29,7 +29,7 @@ function Tree({ tree }: { tree: TreeNode }) {
               const k = d.data.cluster, on = filters.cluster == null || filters.cluster === k, name = `${d.data.name} (${d.data.value})`;
               return (
                 <g key={k} data-mark="" data-group={k} transform={`translate(${d.y},${d.x})`} className="cursor-pointer" onClick={() => setCluster(filters.cluster === k ? null : k)}
-                  onPointerMove={(e) => { if (e.pointerType === "mouse") tip.show(e, [d.data.name, `${plural(d.data.value, "prompt")} · click to focus`]); }}>
+                  onPointerMove={(e) => { if (e.pointerType === "mouse") tip.show(e, [d.data.name, `${plural(d.data.value, words.noun)} · click to focus`]); }}>
                   <circle r={4 + Math.sqrt(d.data.value) * 0.35} style={{ fill: groupColour(k), opacity: on ? 1 : 0.3 }} />
                   {/* long names are cut in a narrow card; the tooltip has them whole */}
                   <text x={14} dy=".32em" style={{ fontWeight: 500 }}>{fonts ? fit(name, room - 18) : name}</text>

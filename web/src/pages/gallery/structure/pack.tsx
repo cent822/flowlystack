@@ -16,7 +16,7 @@ export function Pack() {
 }
 
 function Bubbles() {
-  const { snap, filters } = useView(), [ref, w] = useWidth<HTMLDivElement>(), tip = useTip(), fonts = useFontReady();
+  const { snap, filters, words } = useView(), [ref, w] = useWidth<HTMLDivElement>(), tip = useTip(), fonts = useFontReady();
   const h = Math.round(Math.min(400, Math.max(260, w * 1.15)));   // bubbles are limited by the width: a narrow card gets a shorter drawing
   const bubbles = useMemo(() => {
     if (!w) return [];   // not measured yet
@@ -35,7 +35,7 @@ function Bubbles() {
               <g key={i} transform={`translate(${d.x},${d.y})`}>
                 <circle data-mark="" data-group={k} data-depth={d.depth} r={d.r} strokeWidth={d.depth === 1 && chosen ? 3 : 1} className="cursor-pointer"
                   style={{ fill: groupColour(k), fillOpacity: d.depth === 1 ? 0.12 : 0.6, stroke: d.depth === 1 ? groupColour(k) : "none", opacity: filters.cluster == null || chosen ? 1 : 0.3 }}
-                  onPointerMove={(e) => { if (e.pointerType === "mouse") tip.show(e, d.depth === 1 ? [d.data.name, `${plural(d.data.n!, "prompt")} · click to focus`] : [d.data.name, `in ${plural(d.value!, "prompt")} of this group`]); }}
+                  onPointerMove={(e) => { if (e.pointerType === "mouse") tip.show(e, d.depth === 1 ? [d.data.name, `${plural(d.data.n!, words.noun)} · click to focus`] : [d.data.name, `in ${plural(d.value!, words.noun)} of this group`]); }}
                   onClick={() => setCluster(chosen ? null : k)} />
                 {fonts && d.depth === 2 && Math.hypot(textWidth(d.data.name, 12, 500) / 2, 7) <= d.r - 1
                   && <text textAnchor="middle" dy=".32em" pointerEvents="none" style={{ fill: "var(--text)", fontWeight: 500 }}>{d.data.name}</text>}
