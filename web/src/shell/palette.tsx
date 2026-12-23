@@ -1,5 +1,5 @@
 // ⌘K: go to a page or run an action by its name. Not a search in prompts; the pages have their own.
-import { useQueryClient } from "@tanstack/react-query";
+import { type QueryClient, useQueryClient } from "@tanstack/react-query";
 import { BotIcon, BoxesIcon, FileTextIcon, InfoIcon, LogOutIcon, MoonIcon, PanelLeftIcon, PlusIcon, SearchIcon, SettingsIcon, SparklesIcon, SunIcon, TagIcon, WrenchIcon } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
@@ -11,10 +11,13 @@ import { mayLeave } from "@/lib/leave";
 import { type Findable, rank } from "@/lib/rank";
 import { PAGES } from "@/lib/route";
 import { newChat } from "@/pages/collections/chat/store";
+import { rebuildGallery } from "@/pages/gallery/data";
+import { SLIDE_TITLES } from "@/pages/gallery/names";
 import { listed, hrefOf } from "@/pages/collections/data";
 import { SAMPLES, type SamplesState, askAddSamples, askRemoveSamples, hasSamples } from "@/lib/samples";
 import { useSession } from "@/lib/session";
 import { setMode, useDark } from "@/lib/theme";
+import { toast } from "@/lib/toast";
 import { NAV } from "./nav";
 
 /** `to` is the page an entry opens: unsaved edits are asked about first. `run` is what it does, after that page when it has both. */
@@ -56,6 +59,13 @@ const studioActions = (): Entry[] => [
     ...(onStudioPrompt() ? { run: () => setTimeout(() => dispatchEvent(new Event("studio-notes")), 80) } : { to: "#/studio" }) } as Entry,
   { label: "Edit prompt properties", where: "Prompt Studio", keywords: "properties metadata purpose target use when example documentation note details header", kind: "Action", icon: <SearchIcon />,
     ...(onStudioPrompt() ? { run: () => setTimeout(() => dispatchEvent(new Event("studio-properties")), 80) } : { to: "#/studio" }) } as Entry,   // after the palette has gone
+];
+/** The slides, and a new snapshot on request. */
+const galleryEntries = (client: QueryClient): Entry[] => [
+  ...Object.entries(SLIDE_TITLES).map(([id, title]) => link(`Gallery: ${title}`, "Gallery", `#/gallery/${id}`, "knowledge patterns charts insights dashboard " + id, <SearchIcon />)),
+  { label: "Refresh Gallery", where: "Gallery", keywords: "knowledge rebuild map charts", kind: "Action", icon: <SearchIcon />, run: async () => {
+    try { await rebuildGallery(); toast({ message: "Rebuilding the Gallery.", kind: "info" }); client.invalidateQueries({ queryKey: ["gallery"] }); } catch { toast({ message: "The Gallery could not be rebuilt.", kind: "failed" }); }
+  } },
 ];
 const newCollection = () => when('[data-new-collection]', () => document.querySelector<HTMLElement>("[data-new-collection]")!.click());
 /** The collections by name, as the list last had them; My prompts last. */
@@ -142,7 +152,7 @@ const keys = "flex items-center gap-1 [&>kbd]:bg-(--card)";
 /** New each time ⌘K opens: an empty field, and names that fit the state of the app. */
 function Body({ doing, choose }: { doing: Doing; choose: (c: Entry, mouse: boolean) => void }) {
   const login = useSession().data!.enabled, dark = useDark(), client = useQueryClient(), { agent, offered } = useAgents();
-  const [all] = useState(() => entries(doing, login, dark, sample(client.getQueryData(SAMPLES), () => askAddSamples(client), () => askRemoveSamples(client)), agents(offered, agent))), [text, setText] = useState("");
+  const [all] = useState(() => entries(doing, login, dark, sample(client.getQueryData(SAMPLES), () => askAddSamples(client), () => askRemoveSamples(client)), [...agents(offered, agent), ...galleryEntries(client)])), [text, setText] = useState("");
   return (
     <Command items={rank(all, text)} mode="none" value={text} onValueChange={(v, { reason }) => { if (reason !== "item-press") setText(v); }} itemToStringValue={(c) => (c as Entry).label}>
       <CommandInput

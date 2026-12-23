@@ -27,6 +27,7 @@ const BUILT: Partial<Record<PageId, ComponentType>> = {
   trash: page(() => import("./pages/trash/trash")),
   whatsnew: page(() => import("./pages/whatsnew/whatsnew")),
   settings: page(() => import("./pages/settings/settings")),
+  gallery: page(() => import("./pages/gallery/gallery")),
 };
 
 // The text appears in its own font, not in another one first. A font that is slow or missing holds the page back for 1.2 seconds at most.

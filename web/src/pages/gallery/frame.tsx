@@ -1,0 +1,83 @@
+// The frame: the slide's title and its one line "how to use this slide", ‹ › and one dot for each slide, and the slides that slide sideways.
+// The plain ← and → keys change slide too and wrap round: a Gallery-only key, because the shortcut settings know only ⌘ combinations.
+import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { dialogOpen, menuOpen } from "@/lib/hotkeys";
+import { replaceAddress } from "@/lib/route";
+import { cn } from "@/lib/utils";
+import { LabelContext } from "./chart-parts";
+import { SLIDES, type Card } from "./slides";
+
+const SPAN = { 12: "min-[1100px]:col-span-12", 7: "min-[1100px]:col-span-7", 6: "min-[1100px]:col-span-6", 5: "min-[1100px]:col-span-5" };
+
+/** To a slide, without a new Back step. Past the last goes to the first, and before the first to the last. */
+export function goTo(i: number) { replaceAddress("#/gallery/" + SLIDES[(i + SLIDES.length) % SLIDES.length].id); }
+
+function useArrows(at: number) {
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey || (e.key !== "ArrowLeft" && e.key !== "ArrowRight") || dialogOpen() || menuOpen()) return;
+      const t = e.target as HTMLElement;
+      if (/^(input|textarea|select)$/i.test(t.tagName) || t.isContentEditable) return;
+      e.preventDefault();
+      goTo(at + (e.key === "ArrowRight" ? 1 : -1));
+    };
+    addEventListener("keydown", key);
+    return () => removeEventListener("keydown", key);
+  }, [at]);
+}
+
+function CardBox({ card, n }: { card: Card; n: number }) {
+  const Chart = card.chart;
+  return (
+    <section data-card={card.key} className={cn("panel grid min-w-0 content-start gap-2 p-4 col-span-12", SPAN[card.span])}>
+      <div>
+        <h3 className="font-semibold text-[17px] leading-[1.35]">{card.title}</h3>
+        <p className="small">{card.caption}</p>
+      </div>
+      {card.min && n < card.min ? <p className="hint">This chart needs about {card.min} prompts to say anything; you have {n}.</p>
+        : Chart ? <LabelContext.Provider value={`${card.title}. ${card.caption}`}><Chart /></LabelContext.Provider>
+        : <p className="hint">This card is not rebuilt yet. Use the released app for it.</p>}
+    </section>
+  );
+}
+
+export function Frame({ at, n }: { at: number; n: number }) {
+  useArrows(at);
+  // the first draw jumps to the slide in the address instead of sliding there from the first one
+  const [still, setStill] = useState(true);
+  useEffect(() => { const id = requestAnimationFrame(() => requestAnimationFrame(() => setStill(false))); return () => cancelAnimationFrame(id); }, []);
+  const slide = SLIDES[at];
+  return (
+    <section aria-label="Gallery dashboard" className="panel flex min-h-0 min-w-0 flex-col">
+      <header className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b px-4 py-3">
+        <h2 className="font-semibold text-[17px] leading-[1.35]">{slide.title}</h2>
+        <p data-how="" className="small min-w-0 flex-1 basis-80">{slide.how}</p>
+        <nav aria-label="Slides" className="flex items-center gap-1">
+          <Button variant="ghost" size="icon-sm" aria-label="Previous slide" title="Previous slide (←)" onClick={() => goTo(at - 1)}><ChevronLeftIcon /></Button>
+          <span className="flex items-center">
+            {SLIDES.map((s, i) => (
+              <button key={s.id} type="button" data-dot={s.id} title={s.title} aria-label={s.title} aria-current={i === at ? "true" : undefined} onClick={() => goTo(i)}
+                className="grid h-6 cursor-pointer place-items-center rounded-full px-1 focus-visible:outline-2 focus-visible:outline-offset-1">
+                <span className={cn("block h-2 rounded-full transition-all duration-200", i === at ? "w-6 bg-(--ink)" : "w-2 bg-(--line-strong)")} />
+              </button>
+            ))}
+          </span>
+          <Button variant="ghost" size="icon-sm" aria-label="Next slide" title="Next slide (→)" onClick={() => goTo(at + 1)}><ChevronRightIcon /></Button>
+        </nav>
+      </header>
+      {/* overflow: clip, not hidden: hidden can be scrolled sideways and leaves the track misaligned */}
+      <div className="min-h-0 flex-1 overflow-clip">
+        <div data-track="" className={cn("flex min-[1100px]:h-full", !still && "transition-transform duration-300 ease-(--ease) motion-reduce:transition-none")} style={{ transform: `translateX(${-100 * at}%)` }}>
+          {SLIDES.map((s, i) => (
+            <div key={s.id} role="group" aria-label={s.title} data-slide={s.id} data-on={i === at} inert={i !== at}
+              className="grid w-full shrink-0 grid-cols-12 content-start gap-3 p-4 [scrollbar-gutter:stable] min-[1100px]:overflow-y-auto max-[1099px]:data-[on=false]:h-0 max-[1099px]:data-[on=false]:overflow-hidden max-[1099px]:data-[on=false]:p-0">
+              {s.cards.map((c) => <CardBox key={c.key} card={c} n={n} />)}
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}

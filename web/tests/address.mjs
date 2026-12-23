@@ -32,7 +32,7 @@ const named = (p, last) => p.waitForFunction((n) => document.querySelector("nav[
 // ---- addresses
 await check("L1 a page gets the rest of its address, decoded: every form, ids with / ? % and spaces, a broken %", async () => {
   const p = await signedIn(), out = [];
-  for (const h of ["#/lattice/ps-1?from=list", "#/lattice/new", "#/linkshell/ls-1/follow", "#/lattice/col-1/documents/doc-1?page=2&q=a%20b", "#/gallery/pulse?source=documents", "#/lattice/run-1?x=1", "#/lattice/a%2Fb%3Fc%20100%25%20d", "#/lattice/50%-off?q=50%", "#/linkshell/?x=%3Cb%3E"]) { await go(p, h); await p.getByRole("region", { name: "What this page got from its address" }).waitFor(); out.push((await got(p)).map(([k, v]) => `${k}=${v}`).join("; ")); }
+  for (const h of ["#/lattice/ps-1?from=list", "#/lattice/new", "#/linkshell/ls-1/follow", "#/lattice/col-1/documents/doc-1?page=2&q=a%20b", "#/lattice/pulse?source=documents", "#/lattice/run-1?x=1", "#/lattice/a%2Fb%3Fc%20100%25%20d", "#/lattice/50%-off?q=50%", "#/linkshell/?x=%3Cb%3E"]) { await go(p, h); await p.getByRole("region", { name: "What this page got from its address" }).waitFor(); out.push((await got(p)).map(([k, v]) => `${k}=${v}`).join("; ")); }
   return same(out, ["Part 1=ps-1; Query from=list", "Part 1=new", "Part 1=ls-1; Part 2=follow", "Part 1=col-1; Part 2=documents; Part 3=doc-1; Query page=2; Query q=a b", "Part 1=pulse; Query source=documents", "Part 1=run-1; Query x=1", "Part 1=a/b?c 100% d", "Part 1=50%-off; Query q=50%", "Query x=<b>"]);
 });
 await check("L2 a filter writes itself into the address: no Back step, no jump to the top; Back goes to the page before", async () => {
@@ -48,7 +48,7 @@ await check("L2 a filter writes itself into the address: no Back step, no jump t
 await check("L3 reload, Back, Forward and unknown addresses, with deeper addresses; another address starts at the top", async () => {
   const p = await signedIn(doc, { viewport: { width: 1180, height: 400 } }), out = [], at = async () => out.push((await trail(p)).at(-1));
   await named(p, "Water plants.pdf"); await at(); await p.reload(); await named(p, "Water plants.pdf"); await at();
-  await go(p, "#/gallery/pulse?x=1"); await at(); await go(p, "#/nothing/here?x=1"); await at(); out.push(hash(p), await p.getByText("What this page got").count() + await p.locator("dl").count());
+  await go(p, "#/lattice/pulse?x=1"); await at(); await go(p, "#/nothing/here?x=1"); await at(); out.push(hash(p), await p.getByText("What this page got").count() + await p.locator("dl").count());
   await p.goBack(); await at(); await p.goBack(); await named(p, "Water plants.pdf"); await at(); await p.goForward(); await at();
   await go(p, "#/linkshell"); await p.mouse.move(600, 300); await p.mouse.wheel(0, 300); await p.waitForFunction(() => document.querySelector("main").scrollTop > 50);
   await go(p, "#/linkshell/ls-1"); await p.getByText("Part 1").waitFor(); out.push(await top(p));
@@ -65,18 +65,18 @@ await check("L5 every kind of page: the right parts with their addresses, the la
     "#/linkshell/ls-1": ["Workspace v", "Linkshell > #/linkshell", "Paper boat"],
     "#/linkshell/ls-1/follow": ["Workspace v", "Linkshell > #/linkshell", "Paper boat > #/linkshell/ls-1", "Follow"],
     "#/linkshell/ls-1/outline": ["Workspace v", "Linkshell > #/linkshell", "Paper boat > #/linkshell/ls-1", "Outline"],
-    "#/gallery/pulse": ["Knowledge v", "Gallery > #/gallery", "Pulse"], "#/settings/keyboard": ["Account v", "Settings > #/settings", "Keyboard"], "#/whatsnew": ["Account v", "What's new"],
+    "#/lattice/pulse": ["Knowledge v", "Lattice > #/lattice", "Pulse"], "#/settings/keyboard": ["Account v", "Settings > #/settings", "Keyboard"], "#/whatsnew": ["Account v", "What's new"],
   };
   for (const h of Object.keys(want)) {
     await go(p, h);
     await p.waitForFunction((last) => document.querySelector("nav[aria-label=Breadcrumb] [aria-current=page]")?.textContent === last, want[h].at(-1), { timeout: 3000 }).catch(() => {});   // a page that loads first (Settings) names itself a moment later
     out[h] = await trail(p);
   }
-  await go(p, "#/gallery/ps-slow"); out.unnamed = await trail(p);
+  await go(p, "#/lattice/ps-slow"); out.unnamed = await trail(p);
   const at = await aPrompt(p), name = (await (await p.context().request.get(URL_ + "api/prompts/" + at.split("/")[2])).json()).title;
   await go(p, at); await p.getByRole("textbox", { name: "Title" }).waitFor(); const library = await trail(p);
   if (library.slice(0, 2).join() !== "Workspace v,Prompt Library > #/prompts" || !name.startsWith(library[2].replace("…", ""))) return library;
-  return same(out, { ...want, unnamed: ["Knowledge v", "Gallery"] });
+  return same(out, { ...want, unnamed: ["Knowledge v", "Lattice"] });
 });
 await check("L6 the group menu holds its pages with the same names and order as the sidebar, the current one is marked; Overview has none", async () => {
   const p = await signedIn(), out = [];

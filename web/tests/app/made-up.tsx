@@ -24,7 +24,7 @@ const LINKS: [string, string][] = [
   ["A very long name", "#/lattice/ps-long"], ["A name with <b> in it", "#/lattice/ps-tag"], ["A name that comes 2 seconds late", `#/lattice/${SLOW}`],
   ["An id with / ? % and spaces", `#/lattice/${encodeURIComponent("a/b?c 100% d")}`], ["A broken %", "#/lattice/50%-off?q=50%"],
   ["A project", "#/linkshell/ls-1"], ["Follow", "#/linkshell/ls-1/follow"], ["Outline", "#/linkshell/ls-1/outline"],
-  ["A chart", "#/gallery/pulse?source=documents"], ["An unknown address", "#/nothing/here?x=1"],
+  ["A chart", "#/lattice/pulse?source=documents"], ["An unknown address", "#/nothing/here?x=1"],
 ];
 
 function tailFor({ page, parts: [id, second] }: Address): Crumb[] {

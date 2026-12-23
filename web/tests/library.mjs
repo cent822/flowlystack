@@ -260,3 +260,7 @@ await check("touch: the trash buttons answer to 44px", async () => {
   const p = await open("", { hasTouch: true, isMobile: true, viewport: { width: 400, height: 850 } });
   return same(await bin(rows(p).first()).evaluate((e) => { const s = getComputedStyle(e, "::after"); return [parseFloat(s.width) >= 44, parseFloat(s.height) >= 44]; }), [true, true]);
 });
+
+// The Gallery (stage 7) uses this server too (Q6): its made-up Library of about 70 prompts is what the charts need.
+const { galleryChecks } = await import("./gallery.mjs");
+await galleryChecks({ APP });

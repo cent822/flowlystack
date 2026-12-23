@@ -9,7 +9,7 @@
  --ok:#1F7A4D;--ok-bg:#E4F2EA;--warn:#8A5A00;--warn-bg:#FBF0DC;--inf:#2F6690;--inf-bg:#E5EEF5;--bad:#BF2E21;--bad-bg:#FBE9E7;--focus:#243840;
  --plain:var(--sunken);--sh-sm:0 1px 2px rgba(28,43,49,.05);--sh-md:0 4px 14px rgba(28,43,49,.10);--sh-lg:0 16px 40px rgba(28,43,49,.18);--scrim:rgba(28,43,49,.36);--scrim-soft:rgba(28,43,49,.16);
  --ease:cubic-bezier(0.2,0,0,1);
- --chart-1:#007E9C;--chart-2:#E8571F;--chart-3:#4A6FB5;--chart-4:#BF8014;--chart-5:#8A5A9E;--chart-6:#4F8A4C;/* keep the order (DESIGN-theme-02.md) */
+ --chart-1:#007E9C;--chart-2:#E8571F;--chart-3:#4A6FB5;--chart-4:#BF8014;--chart-5:#8A5A9E;--chart-6:#4F8A4C;--chart-7:#8E2C5A;--chart-8:#6B4F2A;/* keep the order (DESIGN-theme-02.md); 7 and 8 are for the Gallery's eight topic groups, to be approved by eye */
  /* CossUI names */
  --background:var(--card);--foreground:var(--text);--card-foreground:var(--text);--popover:var(--card);--popover-foreground:var(--text);
  --primary:var(--ink);--primary-foreground:var(--on-ink);--secondary:var(--plain);--secondary-foreground:var(--soft);--muted:var(--sunken);--muted-foreground:var(--soft);
@@ -20,7 +20,7 @@
  --page:#191B1C;--card:#222526;--sunken:#151718;--hover:#2A2E30;--selected:#313638;--line:#363A3C;--line-strong:#4B5154;
  --text:#F1F3F3;--soft:#BEC7CC;--placeholder:#9BA7AD;--link:#F29C50;--link-bg:#41271C;--ink:#F1F3F3;--ink-hover:#D9DEDF;--on-ink:#1C2B31;--star:#F29C50;
  --ok:#6CC995;--ok-bg:#1F3529;--warn:#F2C063;--warn-bg:#3A2F1A;--inf:#8DB9D9;--inf-bg:#21313D;--bad:#F0786C;--bad-bg:#40231F;--focus:#F1F3F3;
- --chart-1:#1698B0;--chart-2:#E8622E;--chart-3:#6288D0;--chart-4:#C08A2A;--chart-5:#A374B8;--chart-6:#5E9E5A;
+ --chart-1:#1698B0;--chart-2:#E8622E;--chart-3:#6288D0;--chart-4:#C08A2A;--chart-5:#A374B8;--chart-6:#5E9E5A;--chart-7:#F291A5;--chart-8:#B08A5A;
  --plain:var(--selected);--sh-sm:0 1px 2px rgba(0,0,0,.25);--sh-md:0 4px 14px rgba(0,0,0,.35);--sh-lg:0 16px 40px rgba(0,0,0,.5);--scrim:rgba(0,0,0,.55);--scrim-soft:rgba(0,0,0,.34);
  --background:var(--card);--foreground:var(--text);--card-foreground:var(--text);--popover:var(--card);--popover-foreground:var(--text);
  --primary:var(--ink);--primary-foreground:var(--on-ink);--secondary:var(--plain);--secondary-foreground:var(--soft);--muted:var(--sunken);--muted-foreground:var(--soft);

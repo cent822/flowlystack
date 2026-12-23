@@ -1,0 +1,98 @@
+// What the Gallery's charts have in common: the width of the card, colours by role, the tooltip, and the brush.
+// Charts are React elements with D3 for the scales and shapes. Text is 12px at every width and takes its colour from the style, never a series colour.
+import { createContext, type PointerEvent, type ReactNode, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { hideTip, showTip } from "@/shared/chart-tip";
+
+export const MIN_WIDTH = 160;   // a card can be about 230px wide; nothing below 160 is drawn
+/** The width of the box this ref is on, kept up to date. */
+export function useWidth<T extends HTMLElement>() {
+  const ref = useRef<T>(null), [width, setWidth] = useState(0);
+  useLayoutEffect(() => {
+    const el = ref.current!, read = () => setWidth(Math.max(MIN_WIDTH, Math.floor(el.clientWidth)));
+    read();
+    const watch = new ResizeObserver(read);
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, []);
+  return [ref, width] as const;
+}
+
+/** A topic group's colour: the eight chart colours in order (DESIGN-theme-02.md, Q2). They are CSS variables, so a change of theme needs no redraw. */
+export const groupColour = (k: number) => `var(--chart-${(k % 8) + 1})`;
+const AGENTS: Record<string, number> = { claude: 2, codex: 3, ollama: 6 };
+/** An agent keeps its colour whatever the filters are. */
+export const agentColour = (a: string) => `var(--chart-${AGENTS[a] ?? 4})`;
+
+/** The tooltip of the Dashboard's charts (shared/chart-tip.tsx): lines of text, kept inside the window. */
+export function useTip() {
+  const me = useRef({}).current;
+  useEffect(() => () => hideTip(me), [me]);
+  return { show: (e: { clientX: number; clientY: number }, lines: string[]) => showTip({ owner: me, lines, at: { x: e.clientX, y: e.clientY } }), hide: () => hideTip(me) };
+}
+
+type Brush = {
+  /** The area a drag may start in, and the pixels it snaps to (the calendar's whole weeks). */
+  left: number; right: number; top: number; bottom: number; snap?: (x0: number, x1: number) => [number, number];
+  /** A finished drag, and a click on empty space while a range is set. */
+  done: (x0: number, x1: number) => void; clear: () => void; hasRange: boolean; hide: () => void;
+};
+const THRESHOLD = 4;   // a press that moves less than this is a click, and goes to the mark under it
+
+/** A drag on a chart picks a range, starting anywhere on it, also on a mark. A click is not a drag and reaches the mark. Mouse and touch. */
+export function useBrush(b: Brush) {
+  const [drag, setDrag] = useState<[number, number] | null>(null);
+  const s = useRef({ on: false, moved: false, start: 0, swallow: false, id: -1 }), now = useRef(b);
+  now.current = b;
+  const at = (e: PointerEvent<SVGSVGElement>) => { const r = e.currentTarget.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+  const clamp = (x: number) => Math.max(now.current.left, Math.min(now.current.right, x));
+  const range = (x: number): [number, number] => { const lo = Math.min(s.current.start, x), hi = Math.max(s.current.start, x); return now.current.snap ? now.current.snap(lo, hi) : [lo, hi]; };
+  return {
+    drag, dragging: () => s.current.moved,
+    props: {
+      onPointerDown: (e: PointerEvent<SVGSVGElement>) => {
+        const { x, y } = at(e), { left, right, top, bottom } = now.current;
+        s.current.swallow = false;
+        if (e.button !== 0 || x < left || x > right || y < top || y > bottom) return;
+        Object.assign(s.current, { on: true, moved: false, start: x, id: e.pointerId });
+      },
+      onPointerMove: (e: PointerEvent<SVGSVGElement>) => {
+        if (!s.current.on || e.pointerId !== s.current.id) return;
+        const x = clamp(at(e).x);
+        if (!s.current.moved) {
+          if (Math.abs(x - s.current.start) < THRESHOLD) return;
+          s.current.moved = true;
+          e.currentTarget.setPointerCapture(e.pointerId);
+          now.current.hide();
+        }
+        setDrag(range(x));
+      },
+      onPointerUp: (e: PointerEvent<SVGSVGElement>) => {
+        if (!s.current.on || e.pointerId !== s.current.id) return;
+        const moved = s.current.moved;
+        s.current.on = false;
+        if (!moved) return;
+        const [lo, hi] = range(clamp(at(e).x));
+        s.current.swallow = true;   // the click that ends a drag is not a click on a mark
+        s.current.moved = false;
+        setDrag(null);
+        if (hi - lo >= 1) now.current.done(lo, hi);
+      },
+      onPointerCancel: () => { Object.assign(s.current, { on: false, moved: false }); setDrag(null); },
+      onClickCapture: (e: React.MouseEvent) => { if (s.current.swallow) { s.current.swallow = false; e.stopPropagation(); } },
+      onClick: (e: React.MouseEvent) => { if (now.current.hasRange && !(e.target as Element).closest("[data-mark]")) now.current.clear(); },
+    },
+  };
+}
+
+/** The chosen range, drawn over the chart: it takes no clicks. */
+export function Chosen({ x0, x1, top, bottom }: { x0: number; x1: number; top: number; bottom: number }) {
+  return <rect data-chosen="" x={x0} y={top} width={Math.max(1, x1 - x0)} height={bottom - top} pointerEvents="none" style={{ fill: "var(--ink)", fillOpacity: 0.1, stroke: "var(--ink)" }} />;
+}
+
+/** The card's title and caption: the text label of its drawing. */
+export const LabelContext = createContext("");
+
+/** The drawing of one card: an SVG of the card's width, labelled with the card's title and caption. */
+export function Svg({ width, height, children, ...rest }: { width: number; height: number; children: ReactNode } & React.SVGProps<SVGSVGElement>) {
+  return <svg role="img" aria-label={useContext(LabelContext)} width={width} height={height} viewBox={`0 0 ${width} ${height}`} className="block max-w-full select-none text-[12px] [touch-action:pan-y] [&_text]:fill-(--soft)" {...rest}>{children}</svg>;
+}
