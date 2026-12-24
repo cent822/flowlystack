@@ -27,3 +27,9 @@ export function useFontReady() {
   }, []);
   return ready;
 }
+
+/** A flow label: the name cut to the room with "…", and the number after it always kept ("Never … · 21"). S7-R15 and R20. */
+export function flowLabel(name: string, count: number, room: number) {
+  const tail = ` · ${count}`, whole = name + tail;
+  return textWidth(whole, 12, 500) <= room ? whole : fit(name, Math.max(0, room - textWidth(tail, 12, 500))) + tail;
+}

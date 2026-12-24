@@ -80,12 +80,12 @@ export async function documentsChecks({ APP, text, drag }) {
     await ready(p);
     await p.getByRole("button", { name: "json", exact: true }).click(); await p.locator("[data-col]").first().click(); await wait(300);
     out.push(await p.locator("[data-clear=all], button:has-text('Clear all')").count());
-    await to(p, "structure"); await p.getByRole("button", { name: "Type", exact: true }).click(); out.push(await p.locator("[data-card=map] [aria-pressed=true]").innerText());
+    await to(p, "structure"); await p.getByRole("button", { name: "Type", exact: true }).click(); out.push(await p.locator("[data-card=map] [aria-label='Colour the dots by'] [aria-pressed=true]").innerText());
     await p.getByRole("button", { name: "Next slide" }).click(); await p.waitForFunction(() => location.hash === "#/gallery/repeats?source=documents");
     await p.getByRole("button", { name: /^Prompts/ }).click(); await p.waitForFunction(() => location.hash === "#/gallery/pulse"); await p.locator("[data-card=cal] svg").waitFor();
     out.push(await p.evaluate(() => localStorage.getItem("gal-source")), await text(p, "[aria-label='Gallery dashboard'] h2"), (await bar(p)).replace(/\d+ of \d+/, "N of M"), await p.getByRole("button", { name: "Clear all" }).count());
     await p.getByRole("button", { name: /^Documents/ }).click(); await p.waitForFunction(() => location.hash === "#/gallery/shape?source=documents"); await ready(p); await to(p, "structure");
-    out.push(await p.locator("[data-card=map] [aria-pressed=true]").innerText(), await p.getByRole("button", { name: "Clear all" }).count(), await p.locator("[data-agent][aria-pressed=true]").count(), await p.locator("[data-col][aria-pressed=true]").count());
+    out.push(await p.locator("[data-card=map] [aria-label='Colour the dots by'] [aria-pressed=true]").innerText(), await p.getByRole("button", { name: "Clear all" }).count(), await p.locator("[data-agent][aria-pressed=true]").count(), await p.locator("[data-col][aria-pressed=true]").count());
     return same(out, [0, "documents", "Shape", "shape", 1, "Type", "prompts", "Pulse", "AGENT claude codex ollama N of M prompts", 0, "Topic", 0, 0, 0]);
   });
   await check("5.5 no documents: the sentence with its link to Collections, no numbers and no filters; Documents is disabled, with its reason, only from Prompts", async () => {
@@ -179,7 +179,7 @@ export async function documentsChecks({ APP, text, drag }) {
   });
   await check("5.15 Structure: a dot for each document (the file name in its tooltip), the colour choice is Topic | Type, a box selects, a bubble focuses a group", async () => {
     const p = await open("#/gallery/structure?source=documents"); await ready(p); const s = (await real(p)).snapshot, out = [];
-    const dots = p.locator("[data-card=map] circle[data-row]"); out.push(await dots.count(), await p.locator("[data-card=map] h3 + [role=group], [data-card=map] [role=group]").first().innerText().then((t) => t.replace(/\s+/g, " ")), await text(p, "[data-card=map] > div:first-child p"));
+    const dots = p.locator("[data-card=map] circle[data-row]"); out.push(await dots.count(), await p.locator("[data-card=map] [aria-label='Colour the dots by']").innerText().then((t) => t.replace(/\s+/g, " ")), await text(p, "[data-card=map] > div:first-child p"));
     const d = dots.nth(7), i = +(await d.getAttribute("data-row")); await d.hover(); await p.locator("[data-chart-tip]").waitFor();
     out.push((await text(p, "[data-chart-tip]")).startsWith(s.rows[i].title));
     const fills = () => p.locator("[data-card=map] circle[data-row]").evaluateAll((c) => new Set(c.map((x) => x.style.fill)).size);
@@ -188,7 +188,7 @@ export async function documentsChecks({ APP, text, drag }) {
     await p.locator("[data-clear=sel]").waitFor(); out.push(/^\d+ documents? from the map$/.test(await text(p, "[data-clear=sel]")), await p.locator("[data-card=map] [data-chosen]").count());
     await p.getByRole("button", { name: "Clear all" }).click();
     await p.locator("[data-card=pack] svg").scrollIntoViewIfNeeded(); await wait(400); const b = p.locator("[data-card=pack] circle[data-depth='1']").first(); await b.hover({ force: true }); out.push(/ documents? (· click to focus|of this group)$/.test(await text(p, "[data-chart-tip]")));   // a group, or one of its words that lies on it
-    return same(out, [30, "Topic Type", "Each dot is a document. Dots close together say similar things; rings show where they crowd.", true, true, s.agents.length, true, 1, true]);
+    return same(out, [30, "Topic Type", "Each dot is a document. Dots close together say similar things; rings show where they crowd. Switch to Passages to see what is inside the documents: one dot for each passage, from the stored embeddings.", true, true, s.agents.length, true, 1, true]);
   });
   await check("5.16 Repeats: groups of two count, 'N×' lanes, Select only (no Promote), the group's chip says 'N similar documents'; a bulk import (one week) gets an axis of days", async () => {
     const p = await open("#/gallery/repeats?source=documents"); await ready(p); const s = (await real(p)).snapshot, out = [];

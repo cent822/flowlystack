@@ -14,6 +14,12 @@ export type View = PromptView | DocView;
 export const ViewContext = createContext<View | null>(null);
 /** For a chart of both modes: the rows are the common ones (`BaseRow`). */
 export const useView = () => useContext(ViewContext)!;
+/** For a chart that only Documents mode has. */
+export function useDocView(): DocView {
+  const v = useView();
+  if (v.source !== "documents") throw new Error("A Documents chart was drawn in Prompts mode.");
+  return v;
+}
 /** For a chart that only Prompts mode has (it is only in Prompts mode's slides). */
 export function usePromptView(): PromptView {
   const v = useView();

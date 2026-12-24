@@ -210,4 +210,6 @@ export async function galleryChecks({ APP }) {
   await (await import("./gallery-lifecycle.mjs")).lifecycleChecks({ APP, open, ready, fake, real, text });
   // step 5a: Documents mode, first part (Q10: a fifth file, on the same server, which has made-up documents: test_server.py --documents; it only reads)
   await (await import("./gallery-documents.mjs")).documentsChecks({ APP, text, drag });
+  // step 5b: Documents mode, second part (Shape, Use, the passage map: a sixth file, on the same server; it only reads)
+  await (await import("./gallery-documents-use.mjs")).useChecks({ APP, text, drag });
 }

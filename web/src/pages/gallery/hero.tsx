@@ -45,8 +45,8 @@ export function Hero({ source, snap, counts }: { source: Source; snap?: Snapshot
   const { lead, numbers } = snap ? leadOf(snap) : { lead: source === "documents" ? "Your own documents, drawn as patterns." : "Your own prompts, drawn as patterns.", numbers: [] };
   return (
     <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
-      <PageHead title="Gallery">{lead}</PageHead>
-      <div className="grid justify-items-end gap-3 max-sm:justify-items-start">
+      <div className="min-w-0 flex-1 basis-96"><PageHead title="Gallery">{lead}</PageHead></div>
+      <div className="ml-auto grid max-w-full min-w-0 flex-none justify-items-end gap-3 max-sm:ml-0 max-sm:justify-items-start">
         <ModeSwitch source={source} counts={counts} shown={snap?.n} />
         {numbers.length > 0 && (
           <dl data-numbers="" className="flex flex-wrap gap-x-6 gap-y-2">

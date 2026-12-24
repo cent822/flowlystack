@@ -33,8 +33,10 @@ export function setSource(source: Source) {
   if (now.source === source) return;
   now = { ...NONE, source };
   colour = "cluster";
+  view = "docs";
   listeners.forEach((f) => f());
   colourListeners.forEach((f) => f());
+  viewListeners.forEach((f) => f());
 }
 
 /** A new snapshot: row numbers mean something else now, a word or group may be gone, and so may a collection. */
@@ -45,6 +47,20 @@ export function adopt(source: Source, snap: number, words: Set<string>, groups: 
 }
 /** The filters as they apply to the snapshot in use: nothing from another mode, and a selection made on another snapshot is not used. */
 export const forSnapshot = (f: Filters, source: Source, snap: number): Filters => (f.source !== source ? { ...NONE, source } : f.sel && f.snap !== snap ? { ...f, sel: null } : f);
+
+/** What the map shows in Documents mode: a dot for each document, or for each passage. Not a filter either; a switch of mode puts it back. */
+export type MapView = "docs" | "passages";
+let view: MapView = "docs";
+const viewListeners = new Set<() => void>();
+export const useMapView = () => useSyncExternalStore((f) => { viewListeners.add(f); return () => { viewListeners.delete(f); }; }, () => view);
+/** Another set of dots: the box on the map and a selection made from it no longer apply. */
+export function setMapView(v: MapView) {
+  if (view === v) return;
+  view = v;
+  if (now.sel?.src === "map") now = { ...now, sel: null };
+  viewListeners.forEach((f) => f());
+  listeners.forEach((f) => f());
+}
 
 /** What the map's dots are coloured by. Not a filter: it outlives "Clear all" and a new snapshot, as in the released app. */
 export type MapColour = "cluster" | "agent";

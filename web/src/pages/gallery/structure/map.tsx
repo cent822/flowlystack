@@ -5,14 +5,15 @@ import { contourDensity, geoPath, mean, rollup, scaleLinear } from "d3";
 import { useMemo } from "react";
 import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control";
 import { Svg, agentColour, groupColour, useBox, useTip, useWidth } from "../chart-parts";
-import type { Row } from "../data";
+import type { BaseRow, DocRow } from "../data";
 import { textWidth, useFontReady } from "../measure";
-import { type MapColour, setMapColour, setSel, useMapColour } from "../store";
+import { type MapColour, type MapView, setMapColour, setMapView, setSel, useMapColour, useMapView } from "../store";
 import { day, plural } from "../text";
 import { useView } from "../view";
+import { passageDots, passageNote, usePassageMap } from "./passages";
 
 const HEIGHT = 400, PAD = 14;
-type Dot = Row & { x: number; y: number };
+type Dot = BaseRow & { x: number; y: number; passage?: number };
 
 /** "Topic | Agent" (Documents: "Topic | Type"), in the card title. */
 export function MapColours() {
@@ -26,14 +27,40 @@ export function MapColours() {
   );
 }
 
-export function PromptMap() {
-  const { snap } = useView();
-  return snap.rows.some((r) => r.x != null) ? <Dots /> : <p className="hint py-6 text-center">The map needs stored embeddings or enough different words; there is nothing to place yet.</p>;
+/** Documents mode: "Documents | Passages" (what a dot is) beside "Topic | Type". Passages is disabled, with its reason on a wrapper (a disabled button gets no hover), while the groups come from words. */
+export function MapControls() {
+  const { snap, source } = useView(), view = useMapView(), embeddings = snap.method === "embeddings";
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      {source === "documents" && (
+        <SegmentedControl size="sm" role="group" aria-label="What a dot is" data-map-view="">
+          {([["docs", "Documents"], ["passages", "Passages"]] as [MapView, string][]).map(([id, name]) => {
+            const off = id === "passages" && !embeddings;
+            const item = (
+              <SegmentedControlItem key={id} className="sm:text-xs" data-view={id} disabled={off} aria-pressed={view === id && !off} data-pressed={view === id && !off ? "" : undefined} onClick={() => setMapView(id)}>{name}</SegmentedControlItem>
+            );
+            return id === "passages" ? <span key={id} data-view-reason="" className="inline-flex" title={off ? "Needs stored embeddings: choose an embedding model in Settings > Knowledge and let your documents finish indexing" : "One dot for each passage of your documents"}>{item}</span> : item;
+          })}
+        </SegmentedControl>
+      )}
+      <MapColours />
+    </div>
+  );
 }
 
-function Dots() {
+export function PromptMap() {
+  const { snap } = useView(), passages = usePassageMap(), part = passages.answer?.part;
+  const docs = useMemo(() => (snap.rows as BaseRow[]).filter((r): r is Dot => r.x != null && r.y != null), [snap]);
+  const dots = useMemo(() => (passages.on && part ? passageDots(snap.rows as DocRow[], part.pts) : []), [snap, passages.on, part]);
+  if (passages.on) {
+    const note = passageNote(passages.answer, passages.failed);
+    return note ? <p data-passage-note="" className="hint py-6 text-center">{note}</p> : <Dots pts={dots} passages />;
+  }
+  return docs.length ? <Dots pts={docs} /> : <p className="hint py-6 text-center">The map needs stored embeddings or enough different words; there is nothing to place yet.</p>;
+}
+
+function Dots({ pts, passages = false }: { pts: Dot[]; passages?: boolean }) {
   const { snap, filters, pass, ids, words, source } = useView(), [ref, w] = useWidth<HTMLDivElement>(), tip = useTip(), colour = useMapColour(), fonts = useFontReady(), h = HEIGHT;
-  const pts = useMemo(() => snap.rows.filter((r): r is Dot => r.x != null && r.y != null), [snap]);
   const x = scaleLinear([0, 1], [PAD, w - PAD]), y = scaleLinear([0, 1], [h - PAD, PAD]);
   const rings = useMemo(() => contourDensity<Dot>().x((r) => x(r.x)).y((r) => y(r.y)).size([w, h]).bandwidth(13).thresholds(7)(pts), [pts, w, h]);   // eslint-disable-line react-hooks/exhaustive-deps
   const ring = geoPath();
@@ -53,7 +80,8 @@ function Dots() {
     width: w, height: h, hasBox: !!mine, hide: tip.hide, clear: () => setSel(null),
     done: (x0, y0, x1, y1) => {
       const inside = pts.filter((r) => pass(r, "s") && x(r.x) >= x0 && x(r.x) <= x1 && y(r.y) >= y0 && y(r.y) <= y1).map((r) => r.i);   // the box ignores the free selection, so it can be drawn again over it
-      setSel(inside.length ? { label: `${plural(inside.length, words.noun)} from the map`, ids: inside, src: "map", box: [x0 / w, y0 / h, x1 / w, y1 / h] } : null);
+      const docs = [...new Set(inside)];   // a document with several passages in the box counts once
+      setSel(docs.length ? { label: `${plural(docs.length, words.noun)} from the ${passages ? "passage " : ""}map`, ids: docs, src: "map", box: [x0 / w, y0 / h, x1 / w, y1 / h] } : null);
     },
   });
   const shown = box.drag ?? (mine?.box ? [mine.box[0] * w, mine.box[1] * h, mine.box[2] * w, mine.box[3] * h] : null);
@@ -64,10 +92,10 @@ function Dots() {
         <Svg width={w} height={h} {...box.props} onPointerLeave={tip.hide}>
           <g pointerEvents="none">{rings.map((d, i) => <path key={i} d={ring(d)!} fill="none" strokeWidth={1} style={{ stroke: "var(--line-strong)", opacity: 0.8 }} />)}</g>
           <g>
-            {pts.map((r) => (
-              <circle key={r.i} data-mark="" data-row={r.i} cx={x(r.x)} cy={y(r.y)} r={one === r.i ? 6 : 2.6} className="cursor-pointer"
+            {pts.map((r, k) => (
+              <circle key={passages ? k : r.i} data-mark="" data-row={r.i} data-point={passages ? `p${k}` : undefined} cx={x(r.x)} cy={y(r.y)} r={passages ? (one === r.i ? 4 : 1.8) : one === r.i ? 6 : 2.6} className="cursor-pointer"
                 style={{ fill: colour === "agent" ? agentColour(r.a) : groupColour(r.c), opacity: ids.has(r.i) ? 0.85 : 0.07 }}
-                onPointerMove={(e) => { if (e.pointerType === "mouse" && !box.dragging()) tip.show(e, [...(source === "documents" ? [r.title] : []), r.s.slice(0, 120), `${r.a} · ${day(new Date(r.t))}`]); }}
+                onPointerMove={(e) => { if (e.pointerType === "mouse" && !box.dragging()) tip.show(e, [...(source === "documents" ? [r.title] : []), r.s.slice(0, 120), `${r.a}${passages ? ` · passage ${r.passage}` : ""} · ${day(new Date(r.t))}`]); }}
                 onClick={() => setSel({ label: `1 ${words.noun} from the map`, ids: [r.i], src: "dot" })} />
             ))}
           </g>

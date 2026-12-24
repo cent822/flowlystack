@@ -4,11 +4,11 @@
 import { linkHorizontal } from "d3";
 import { useMemo } from "react";
 import { Svg, useTip, useWidth } from "../chart-parts";
-import { fit, textWidth, useFontReady } from "../measure";
+import { flowLabel, useFontReady } from "../measure";
 import { setSel } from "../store";
 import { plural } from "../text";
 import { usePromptView as useView } from "../view";
-import { type Branch, type FlowNode, NODE, layoutFlow, libraryGroup } from "./flow";
+import { type Branch, NODE, layoutFlow, libraryGroup } from "./flow";
 
 const HEIGHT = 320;
 const COLOUR: Record<Branch, string> = { L: "var(--chart-1)", S: "var(--chart-5)", X: "var(--placeholder)" };
@@ -19,11 +19,6 @@ export function Sankey() {
   return life.library || life.studio ? <Flow /> : <p className="hint py-6 text-center">Nothing to follow yet.</p>;
 }
 
-/** The name cut to the room, with the number of prompts always after it. */
-const label = (n: FlowNode, room: number) => {
-  const count = ` · ${n.total}`, whole = n.name + count;
-  return textWidth(whole, 12, 500) <= room ? whole : fit(n.name, Math.max(0, room - textWidth(count, 12, 500))) + count;
-};
 
 function Flow() {
   const { snap, filters } = useView(), [ref, w] = useWidth<HTMLDivElement>(), tip = useTip(), fonts = useFontReady();
@@ -48,7 +43,7 @@ function Flow() {
                 onPointerMove={(e) => { if (e.pointerType === "mouse") tip.show(e, [`${n.name}: ${plural(n.total, "prompt")}`]); }}
                 onClick={pick ? () => setSel(chosen === k ? null : { label: n.name, ids: groups[n.group!], src: "life", key: k }) : undefined}>
                 <rect data-mark={pick ? "" : undefined} width={NODE} height={n.h} rx={3} style={{ fill: COLOUR[n.col === 2 ? "X" : n.branch], opacity: faded ? 0.35 : 1 }} />
-                {fonts && <text x={NODE + 8} y={Math.min(n.h / 2, 10) + 4} pointerEvents="none" style={{ paintOrder: "stroke", stroke: "var(--card)", strokeWidth: 3, fontWeight: 500 }}>{label(n, room)}</text>}
+                {fonts && <text x={NODE + 8} y={Math.min(n.h / 2, 10) + 4} pointerEvents="none" style={{ paintOrder: "stroke", stroke: "var(--card)", strokeWidth: 3, fontWeight: 500 }}>{flowLabel(n.name, n.total, room)}</text>}
               </g>
             );
           })}

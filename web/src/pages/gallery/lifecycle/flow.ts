@@ -11,6 +11,36 @@ export type FlowNode = { id: string; name: string; col: 0 | 1 | 2; branch: Branc
 export type FlowLink = { from: FlowNode; to: FlowNode; v: number; w: number; y0: number; y1: number; branch: Branch };
 export type Flow = { nodes: FlowNode[]; links: FlowLink[]; height: number; room: number; columns: [number, number, number] };
 
+/** The arithmetic that both flows share (this one and the Use flow of Documents mode): a link is `v * k` thick but at least `min`; a node is as tall as the thicker of what leaves
+ *  and what enters it (at least `min`); the nodes of a column are stacked from `top` with `gap` between them; a link enters and leaves a node one after the other. `order`:
+ *  how the nodes of a column are sorted (the order they were given in, by default); `byPosition`: links take their place on a node in the order of where the other end is,
+ *  which keeps them from crossing more than they must. */
+export type StackNode = { id: string; col: number };
+export type StackPair = { s: string; t: string; v: number };
+export type StackOptions<N> = { k: number; min: number; gap: number; top: number; columns: number[]; order?: (a: N & StackBox, b: N & StackBox) => number; byPosition?: boolean };
+export type StackBox = { x: number; y: number; h: number; /** the items that go through it */ total: number };
+export function stackFlow<N extends StackNode, P extends StackPair>(raw: N[], pairs: P[], o: StackOptions<N>) {
+  const sum = (xs: { w: number }[]) => xs.reduce((a, l) => a + l.w, 0), wide = pairs.map((l) => ({ ...l, w: Math.max(o.min, l.v * o.k) }));
+  const nodes = raw.map((n): N & StackBox => {
+    const out = wide.filter((l) => l.s === n.id), into = wide.filter((l) => l.t === n.id), items = out.length ? out : into;
+    return { ...n, x: o.columns[n.col], y: 0, h: Math.max(sum(out), sum(into), o.min), total: items.reduce((a, l) => a + l.v, 0) };
+  });
+  let bottom = 0;
+  for (const c of new Set(raw.map((n) => n.col))) {
+    let y = o.top;
+    for (const n of nodes.filter((x) => x.col === c).sort(o.order ?? (() => 0))) { n.y = y; y += n.h + o.gap; }
+    bottom = Math.max(bottom, y - o.gap);
+  }
+  const byId = new Map(nodes.map((n) => [n.id, n])), out = new Map<string, number>(), into = new Map<string, number>();
+  type Link = (typeof wide)[number] & { y0: number; y1: number };
+  const links = wide.map((l): Link => ({ ...l, y0: 0, y1: 0 }));
+  const first = o.byPosition ? [...links].sort((p, q) => byId.get(p.s)!.y - byId.get(q.s)!.y || byId.get(p.t)!.y - byId.get(q.t)!.y) : links;
+  const second = o.byPosition ? [...links].sort((p, q) => byId.get(p.t)!.y - byId.get(q.t)!.y || byId.get(p.s)!.y - byId.get(q.s)!.y) : links;
+  for (const l of first) { const a = out.get(l.s) ?? 0; l.y0 = byId.get(l.s)!.y + a + l.w / 2; out.set(l.s, a + l.w); }
+  for (const l of second) { const b = into.get(l.t) ?? 0; l.y1 = byId.get(l.t)!.y + b + l.w / 2; into.set(l.t, b + l.w); }
+  return { nodes, links, bottom };
+}
+
 /** Which Library group a prompt is in: kept as captured, titled or tagged (not starred), or starred. */
 export const libraryGroup = (r: Pick<Row, "title" | "tags" | "star">): 0 | 1 | 2 => (r.star ? 2 : r.title || r.tags.length ? 1 : 0);
 
@@ -32,18 +62,9 @@ export function layoutFlow(life: Life, w: number, h: number): Flow {
   });
   raw.push({ id: "E", name: "Edited later", col: 2, branch: "X" }, { id: "N", name: "Never edited", col: 2, branch: "X" });
   const live = pairs.filter((l) => l.v > 0), k = ((h - 60) / Math.max(1, life.library + life.studio)) * 0.8;
-  const sum = (xs: { w: number }[]) => xs.reduce((a, l) => a + l.w, 0), wide = live.map((l) => ({ ...l, w: Math.max(MIN, l.v * k) }));
-  const nodes: FlowNode[] = raw.map((n) => {
-    const out = wide.filter((l) => l.s === n.id), into = wide.filter((l) => l.t === n.id), prompts = out.length ? out : into;
-    return { ...n, x: columns[n.col], y: 0, h: Math.max(sum(out), sum(into), MIN), total: prompts.reduce((a, l) => a + l.v, 0) };
-  });
-  let bottom = 0;
-  for (const c of [0, 1, 2]) { let y = TOP; for (const n of nodes.filter((x) => x.col === c)) { n.y = y; y += n.h + GAP; } bottom = Math.max(bottom, y - GAP); }
-  const byId = new Map(nodes.map((n) => [n.id, n])), out = new Map<string, number>(), into = new Map<string, number>();
-  const links = wide.map((l): FlowLink => {
-    const from = byId.get(l.s)!, to = byId.get(l.t)!, a = out.get(l.s) ?? 0, b = into.get(l.t) ?? 0;
-    out.set(l.s, a + l.w); into.set(l.t, b + l.w);
-    return { from, to, v: l.v, w: l.w, y0: from.y + a + l.w / 2, y1: to.y + b + l.w / 2, branch: l.branch };
-  });
+  const stacked = stackFlow(raw, live, { k, min: MIN, gap: GAP, top: TOP, columns });
+  const nodes: FlowNode[] = stacked.nodes, byId = new Map(nodes.map((n) => [n.id, n]));
+  const links = stacked.links.map((l): FlowLink => ({ from: byId.get(l.s)!, to: byId.get(l.t)!, v: l.v, w: l.w, y0: l.y0, y1: l.y1, branch: l.branch }));
+  const bottom = stacked.bottom;
   return { nodes, links, height: Math.max(h, bottom + TOP), room, columns };
 }
