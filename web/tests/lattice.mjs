@@ -233,6 +233,8 @@ export async function latticeChecks({ APP, server }) {
     console.log(`     big picture: opened after ${Math.round(shown)} ms, ${fps.toFixed(1)} fps, longest long task ${longest} ms, wheel to two frames ${Math.round(wheel)} ms, ${items}`);
     return same([fps >= 20, longest < 1500, wheel < 250, /items shown/.test(items)], [true, true, true, true]);
   });
+  const { controlsChecks } = await import("./lattice-controls.mjs");   // step 2 (Q7): the controls and filters, on the same server
+  await controlsChecks({ APP, open, ready, real, text, fake, G, view });
   await check("the layouts (node only): web/tests/lattice-layouts.mjs passes", async () => {
     const r = await promisify(execFile)(process.execPath, ["tests/lattice-layouts.mjs"]).catch((e) => ({ stdout: String(e.stdout) + String(e.stderr) }));
     return same(/all layout checks passed/.test(r.stdout), true);

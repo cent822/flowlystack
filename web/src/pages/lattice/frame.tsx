@@ -9,7 +9,7 @@ import { TYPE_LABEL, isType } from "./colours";
 import { type Graph, createGraph } from "./engine/draw";
 import { LAYOUTS } from "./engine/layouts";
 import { Legend } from "./legend";
-import { choose, chosenNow, kept, pausedNow, setFull, setPaused, useFull } from "./store";
+import { choose, chosenNow, engine, kept, pausedNow, setFull, setPaused, useFull } from "./store";
 import type { Snapshot } from "./data";
 import type { Subset } from "./subset";
 
@@ -43,12 +43,13 @@ export function Frame({ snap, sub, building }: { snap: Snapshot; sub: Subset; bu
       view: (t) => { kept.view = t; },
     }, { pos: kept.pos, view: kept.view, isStatic: new URLSearchParams(location.search).has("static") });
     graph.current = g;
+    engine.relayout = () => g.relayout(); engine.recenter = () => g.recenter();
     (el as HTMLElement & { __graph?: Graph }).__graph = g;   // the checks read the engine (a canvas mark has no DOM)
     if (pausedNow()) g.setMotion(false);
     setMotion({ on: g.isMotion(), can: g.canMotion() });
     first.current = !kept.view;
     again.current = kept.pos.size > 0;   // a visit that comes back: the places of the last one are kept
-    return () => { g.destroy(); graph.current = null; setTip(null); };
+    return () => { g.destroy(); graph.current = null; engine.relayout = engine.recenter = () => {}; setTip(null); };
   }, []);
   // a new picture: the same nodes keep their places; the first one is fitted to the frame (a visit that comes back keeps its view)
   useEffect(() => {

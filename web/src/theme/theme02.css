@@ -74,6 +74,8 @@ code,pre{font-variant-ligatures:none}/* "--" and "://" are shown as they are typ
 /* Checkbox: 18px, 5px corners, a 1.5px edge in the grey of quiet text; chosen: ink */
 [data-slot=checkbox]{width:18px;height:18px;border-radius:5px;border:1.5px solid var(--soft);background:var(--card);box-shadow:none;cursor:pointer}[data-slot=checkbox][data-checked]{border-color:var(--ink)}
 [data-slot=checkbox-indicator]{inset:-1.5px;border-radius:5px}[data-slot=checkbox]:focus-visible{outline:2px solid var(--focus);outline-offset:2px;box-shadow:none}
+/* Slider (CossUI, as installed): the track is a quiet line, the filled part and the knob are ink, the knob is a card-coloured disc with an ink edge */
+[data-slot=slider-track]::before{background:var(--line-strong)}[data-slot=slider-indicator]{background:var(--ink)}[data-slot=slider-thumb]{background:var(--card);border:2px solid var(--ink)}
 /* A field that can't be changed, and one whose value was refused */
 :is([data-slot=input-control],[data-slot=textarea-control]):has(:disabled){opacity:1;background:var(--sunken)!important;border-color:var(--line)}:is([data-slot=input],[data-slot=textarea]):disabled{color:var(--soft);-webkit-text-fill-color:var(--soft);cursor:not-allowed}
 :is([data-slot=input-control],[data-slot=textarea-control]):has([aria-invalid=true]){border-color:var(--bad)!important}
