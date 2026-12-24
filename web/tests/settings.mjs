@@ -69,12 +69,12 @@ await check("1.3 the breadcrumb ends with the section's name; Settings in it ope
 });
 await check("1.5 Back goes to the page that opened Settings, with its full address, also after several sections; after a fresh start to the Dashboard", async () => {
   const out = [], back = (p) => p.getByRole("button", { name: "Back", exact: true }).click();
-  for (const from of ["#/lattice/ps-1?x=1", "#/trash", null]) {
+  for (const from of ["#/linkshell/ps-1?x=1", "#/trash", null]) {
     const p = await open(from ?? "#/settings/about");
     if (from) { await go(p, "#/settings"); await at(p, "General"); for (const id of ["keyboard", "about", "updates"]) await p.evaluate((h) => { location.hash = h; }, `#/settings/${id}`); await at(p, "Updates"); }
     await back(p); await p.waitForFunction(() => !location.hash.startsWith("#/settings")); out.push(hash(p));
   }
-  return same(out, ["#/lattice/ps-1?x=1", "#/trash", "#/dashboard"]);
+  return same(out, ["#/linkshell/ps-1?x=1", "#/trash", "#/dashboard"]);
 });
 await check("1.6 every row has today's name and words, in today's order", async () => {
   const p = await open(), out = {}, want = today();

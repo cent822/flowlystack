@@ -264,3 +264,6 @@ await check("touch: the trash buttons answer to 44px", async () => {
 // The Gallery (stage 7) uses this server too (Q6): its made-up Library of about 70 prompts is what the charts need.
 const { galleryChecks } = await import("./gallery.mjs");
 await galleryChecks({ APP });
+// The Lattice (stage 8) uses it too (Q7), after the Gallery: its checks add the --lattice data to this server first.
+const { latticeChecks } = await import("./lattice.mjs");
+await latticeChecks({ APP, server });

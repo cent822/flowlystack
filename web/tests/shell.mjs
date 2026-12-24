@@ -40,7 +40,7 @@ await check("an empty or unknown address opens the Dashboard and stays as it is;
   const p = await signedInTest("#/nothing"), got = [await shown(p), new URL(p.url()).hash];
   await p.goto(TEST_URL + "#/constructor"); got.push(await shown(p));
   await p.goto(TEST_URL); got.push(await shown(p));
-  await p.goto(TEST_URL + "#/lattice/ps-1?x=1"); got.push(await shown(p));
+  await p.goto(TEST_URL + "#/linkshell/ps-1?x=1"); got.push(await shown(p));
   await p.goto(TEST_URL + "#/trash"); got.push(await shown(p));
   await p.goBack(); got.push(await shown(p));
   await p.goForward(); got.push(await shown(p));

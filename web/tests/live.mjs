@@ -183,11 +183,11 @@ await check("8.24 U6 it goes after 7 seconds; the time stands still while the mo
 await check("U6 F6 jumps to it and Tab reaches its button; swiping down on touch takes it away", async () => {
   const p = await on(), out = []; await unsaved(p).focus(); await p.evaluate(() => [...document.querySelectorAll("button")].find((b) => b.textContent === "With a page to open").click()); await box(p).waitFor();
   await p.keyboard.press("F6"); await p.keyboard.press("Tab"); await p.keyboard.press("Tab"); out.push(await p.evaluate(() => document.activeElement.textContent));
-  await p.keyboard.press("Enter"); await p.waitForFunction(() => location.hash === "#/lattice/ps-1"); out.push(hash(p));
+  await p.keyboard.press("Enter"); await p.waitForFunction(() => location.hash === "#/linkshell/ps-1"); out.push(hash(p));
   const t = await on("#/linkshell", { hasTouch: true, isMobile: true, viewport: { width: 400, height: 850 } }); await t.getByRole("button", { name: "Worked" }).tap(); await box(t).waitFor(); await still(t);
   const b = await box(t).boundingBox(), cdp = await t.context().newCDPSession(t), touch = (type, y) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x: b.x + 150, y }] });
   const from = Date.now(); await touch("touchStart", b.y + 10); for (let i = 1; i <= 8; i++) await touch("touchMove", b.y + 10 + 8 * i); await touch("touchEnd"); await gone(t); out.push(Date.now() - from < 3000);
-  return same(out, ["Open in Studio", "#/lattice/ps-1", true]);
+  return same(out, ["Open in Studio", "#/linkshell/ps-1", true]);
 });
 await check("8.26 8.27 it stays on another page; a reload removes it (its button after a change of page: library.mjs)", async () => {
   const p = await on(); await shown(p, "With a page to open"); await go(p, "#/trash"); await p.getByRole("heading", { level: 1, name: "Trash" }).waitFor(); await action(p).waitFor();
@@ -196,7 +196,7 @@ await check("8.26 8.27 it stays on another page; a reload removes it (its button
 await check("8.28 an action that opens a page asks about unsaved text first", async () => {
   const p = await on(), out = [], q = p.getByRole("alertdialog"); await unsaved(p).fill("words to keep");
   for (const name of ["Cancel", "Discard"]) { await shown(p, "With a page to open"); await box(p).getByRole("button", { name: "Open in Studio" }).click(); await q.getByRole("button", { name }).click(); await q.waitFor({ state: "detached" }); await wait(100); out.push(hash(p)); if (name === "Cancel") out.push(await unsaved(p).inputValue()); }
-  return same(out, ["#/linkshell", "words to keep", "#/lattice/ps-1"]);
+  return same(out, ["#/linkshell", "words to keep", "#/linkshell/ps-1"]);
 });
 await check("8.29 text is shown as text", async () => {
   const p = await on(); await shown(p, "With a page to open"); return same([await says(p), await box(p).locator("b").count()], [["“A boat with a <b>bold</b> sail” created"], 0]);

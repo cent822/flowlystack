@@ -6,13 +6,13 @@ import { MadeUpLive, MadeUpPage, MadeUpShortcuts, MadeUpTests, MadeUpToasts } fr
 import { Samples } from "./samples";
 
 export function NotRebuilt() {
-  const { page } = useAddress();
+  const { page, parts } = useAddress();
   return (
     <>
       <Page />
       <div className="grid gap-6 px-6 pb-6 max-sm:px-4 max-sm:pb-4">
         <MadeUpPage />
-        {page === "linkshell" && <MadeUpLive />}
+        {page === "linkshell" && !parts.length && <MadeUpLive />}
         {page === "linkshell" && <MadeUpToasts />}
         {page === "linkshell" && <MadeUpTests />}
         {page === "linkshell" && <MadeUpShortcuts />}

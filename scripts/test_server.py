@@ -8,12 +8,14 @@
     .venv/bin/python scripts/test_server.py --library     about 70 more Library prompts: tags, projects, notes, stars, edits, three agents
     .venv/bin/python scripts/test_server.py --thousands   3,000 made-up Library prompts, to see how the Gallery draws a big Library (instead of --library)
     .venv/bin/python scripts/test_server.py --documents   about 30 made-up documents in three collections, two saved chats that cite some of them (with --library or alone)
+    .venv/bin/python scripts/test_server.py --lattice     about 20 more Library prompts and one Linkshell project for the Lattice: sessions that follow each other, copies of one text, shared files, links and ticket ids (with --library or alone)
     .venv/bin/python scripts/test_server.py --open-settings   Settings may change the Ollama address, the update check and link previews
 
 While it runs, from a second Terminal window (with the same --port, if you chose one), to see live updates:
 
     .venv/bin/python scripts/test_server.py add-usage             one more made-up session
     .venv/bin/python scripts/test_server.py add-prompt            one more Library prompt
+    .venv/bin/python scripts/test_server.py add-lattice           the --lattice data, added to a server that is running (once)
     .venv/bin/python scripts/test_server.py add-trash             five deleted things: one of each kind that the Trash can hold
     .venv/bin/python scripts/test_server.py restart --away 10     away for 10 seconds, then back with the same data
 
@@ -258,6 +260,48 @@ def big_library() -> list:
     return out
 
 
+LATTICE_COPY = "Review the change below. Report only real problems, worst first."   # the text of a Studio prompt (STUDIO[1]): a Library prompt with it joins it by a "same text" line
+LATTICE_TWICE = "Write a short release note for the lantern update. Plain words, no hype."
+
+
+def lattice_prompts() -> list:
+    """--lattice: 20 Library prompts, always the same ones, newest of all. Two sessions (so "followed by" lines), copies of one text (also of a Studio prompt), files, links and ticket
+    ids named by two or more prompts (so reference nodes), and two names of imported documents (--documents) for "names the document" lines. (text, session, project, minutes ago)"""
+    out = []
+    for i, text in enumerate(["Plan the lantern update. Start with a list of what changed.", "Draft the first section of the lantern notes.", "Shorten the lantern notes to ten lines.",
+                              "Check the notes against frontend/js/main.js and list the differences.", "Turn the differences into tickets, one per line. Use the number KOI-123 for the first."]):
+        out.append((text, "lat-session-a", "lantern", 400 - 10 * i))
+    for i, text in enumerate(["Open KOI-123 and summarise what it asks for in two sentences.", "Compare https://example.com/pond-guide with the notes and say what is missing.",
+                              "Rewrite the pond guide summary for a reader who has never kept koi.", "Check that frontend/js/main.js still matches the new summary."]):
+        out.append((text, "lat-session-b", "lighthouse", 300 - 10 * i))
+    out += [(LATTICE_TWICE, "lat-copy-1", "orchard", 200), (LATTICE_TWICE.upper(), "lat-copy-2", "orchard", 190), (LATTICE_TWICE + "  ", "lat-copy-3", "paper-boat", 180),
+            (LATTICE_COPY, "lat-copy-4", "orchard", 170),
+            ("Summarise pond-care-v1.md in five lines.", "lat-doc-1", "paper-boat", 160), ("List what garden-03.md says about pruning, and compare it with https://example.com/pond-guide.", "lat-doc-2", "orchard", 150),
+            ("Where is frontend/js/main.js loaded? Answer in one line.", "lat-file-1", "lighthouse", 140), ("Name three risks of ticket KOI-123.", "lat-file-2", "lantern", 130),
+            ("A lone prompt about nothing else, so one item has no connection to others at all.", "lat-lone", "elsewhere", 120), ("Another lone prompt about pond weather.", "lat-lone-2", "elsewhere-2", 110),
+            ("What does the lantern update change for new users?", "lat-session-c", "lantern", 100)]
+    return out
+
+
+def write_lattice_prompts(env: dict) -> None:
+    code = ("import json, sys, time; from backend.promptstore import write_prompt\n"
+            "for text, session, project, ago in json.load(sys.stdin): write_prompt(text, time.time() - 60 * ago, session, '/x/' + project)")
+    subprocess.run([str(PYTHON), "-c", code], cwd=str(ROOT), env=env, check=True, input=json.dumps(lattice_prompts()).encode())
+
+
+def write_lattice_linkshell(base: str, cookie: str) -> None:
+    """--lattice: one Linkshell project with a Prompt block that holds the text of LATTICE_TWICE and a Reference block with a link that two prompts name: it joins the picture by a
+    "used in" and a "refers to" line. Through the app's own routes."""
+    d = call(base, "/api/linkshell", {"name": "Lantern plan"}, cookie)[0]
+    pid, g = d["project"]["id"], d["graph"]
+    start = next(b for b in g["blocks"] if b["type"] == "start")
+    blocks = [start,
+              {"id": "b-prompt", "type": "prompt", "title": "Release note", "x": start["x"] + 260, "y": start["y"], "w": 190, "h": 88},
+              {"id": "b-ref", "type": "reference", "title": "Pond guide", "x": start["x"] + 260, "y": start["y"] + 160, "w": 190, "h": 88, "urls": ["https://example.com/pond-guide"]}]
+    r = call(base, "/api/linkshell/%s/graph" % pid, {"graph": {"blocks": blocks, "links": [{"from": start["id"], "to": "b-prompt", "kind": "order"}], "frames": [], "viewport": g.get("viewport", {})}, "rev": g["rev"]}, cookie, "PUT")[0]
+    call(base, "/api/linkshell/%s/blocks/b-prompt/text" % pid, {"text": LATTICE_TWICE, "message": ""}, cookie, "PUT")
+
+
 def thousands(n: int = 3000) -> list:
     """--thousands: n made-up prompts, always the same ones (a fixed seed): lengths from a line to a page, questions, {{variables}}, code blocks, three agents,
     about eight topics, spread over half a year, with groups of near-identical ones. For measuring the Gallery, not for the checks."""
@@ -498,6 +542,10 @@ def command(name: str, port: int, away: float) -> None:
     elif name == "add-prompt":
         write_library(env, [("A made-up prompt, added at %s." % datetime.now().strftime("%H:%M:%S"), "orchard")])
         print("Added one Library prompt. The page shows it after a few seconds.")
+    elif name == "add-lattice":
+        write_lattice_prompts(env)
+        write_lattice_linkshell("http://127.0.0.1:%d" % port, post("http://127.0.0.1:%d" % port, "/api/auth/login", {"username": USER, "password": PASSWORD}))
+        print("Added about 20 Library prompts and one Linkshell project for the Lattice. Its picture is built again in a few seconds.")
     elif name == "add-trash":
         add_trash("http://127.0.0.1:%d" % port, env)
         print("Added five deleted things. The Trash shows them when it is opened.")
@@ -522,7 +570,7 @@ def stop(server) -> None:
 
 def main() -> None:
     ap = argparse.ArgumentParser(description="A throwaway FlowlyStack with made-up data.")
-    ap.add_argument("command", nargs="?", choices=("add-usage", "add-prompt", "add-trash", "restart"), help="something to do with the test server that is running; without it one is started")
+    ap.add_argument("command", nargs="?", choices=("add-usage", "add-prompt", "add-trash", "add-lattice", "restart"), help="something to do with the test server that is running; without it one is started")
     ap.add_argument("--away", type=float, default=0, help="for restart: how many seconds it stays away")
     ap.add_argument("--port", type=int, default=8380)
     ap.add_argument("--empty", action="store_true", help="no account and no data: the first visit")
@@ -530,6 +578,7 @@ def main() -> None:
     ap.add_argument("--library", action="store_true", help="about 70 more Library prompts, and Codex and Open WebUI ones to import")
     ap.add_argument("--thousands", action="store_true", help="3,000 made-up Library prompts (instead of --library), to measure the Gallery")
     ap.add_argument("--documents", action="store_true", help="about 30 made-up documents in three collections and two saved chats that cite some of them")
+    ap.add_argument("--lattice", action="store_true", help="about 20 more Library prompts and one Linkshell project for the Lattice (sessions, copies, shared files, links and ticket ids)")
     ap.add_argument("--open-settings", action="store_true", help="leave the Ollama address, the update check and link previews to Settings instead of locking them through the environment; the update check and Ollama still point where nothing answers")
     a = ap.parse_args()
     if a.port not in PORTS:
@@ -563,6 +612,8 @@ def main() -> None:
                 write_big_library(tmp, env)
             if a.thousands:
                 write_thousands(env)
+            if a.lattice:
+                write_lattice_prompts(env)
         server = start()
         wait_for(base, server)
         if not a.empty:
@@ -571,6 +622,8 @@ def main() -> None:
                 post(base, "/api/studio", {"title": title, "text": text, "tags": tags}, cookie)
         if a.documents and not a.empty:
             write_documents(base, tmp, env)
+        if a.lattice and not a.empty:
+            write_lattice_linkshell(base, cookie)
         note(tmp, a.port, 1)
         print("\nTest server: %s\n%s\nData folder: %s (deleted when this stops)\nStop it with Ctrl+C.\n"
               % (base, "No account yet: the page asks you to create one." if a.empty else "Log in with: %s / %s" % (USER, PASSWORD), tmp), flush=True)

@@ -362,7 +362,7 @@ await check("7.42 unsaved text: it asks first, also while the cursor is in the t
 });
 await check("7.43 the page name in the breadcrumb and the key give the same result on every page with something to open in it; on Settings each does its own", async () => {
   const p = await signedIn(), out = [], name = () => p.getByRole("navigation", { name: "Breadcrumb" }).getByRole("link").first(), shelf = await aShelf(p);
-  for (const id of ["prompts", "studio", "linkshell", "collections", "lattice"]) {   // the Dashboard has nothing to open in it
+  for (const id of ["prompts", "studio", "linkshell", "collections"]) {   // the Dashboard has nothing to open in it
   const got = []; for (const act of [() => name().click(), () => back(p)]) { await go(p, id === "prompts" ? await aPrompt(p) : id === "studio" ? await aStudioPrompt(p) : `#/${id}/${id === "collections" ? shelf.id : "x-1"}`); await name().waitFor(); await act(); await until(p, "#/" + id); got.push(hash(p)); } if (got[0] !== got[1]) out.push(got); }
   await go(p, "#/gallery"); await go(p, "#/settings/keyboard"); await name().click(); await until(p, "#/settings"); await go(p, "#/settings/keyboard"); await back(p); await until(p, "#/gallery");
   await noShelf(p, shelf);
