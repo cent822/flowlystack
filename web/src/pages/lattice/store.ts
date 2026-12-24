@@ -1,7 +1,7 @@
 // What the Lattice keeps for the visit, outside the page: the places of the nodes, the zoom, the chosen node and Full view. They outlive the page (a visit away and back finds the
 // picture as it was) and are forgotten by a reload, as in the released app. Full view is never saved. The filters live here too (never in the address).
 import { useSyncExternalStore } from "react";
-import { DEFAULT_FILTERS, type Filters } from "./subset";
+import { DEFAULT_FILTERS, type Filters, type Focus } from "./subset";
 
 type View = { x: number; y: number; k: number };
 export const kept = { pos: new Map<string, { x: number; y: number }>(), view: null as View | null };
@@ -17,7 +17,7 @@ function make<T>(start: T) {
 }
 const chosen = make<string | null>(null), fullView = make(false), pausedView = make(false);
 export const useChosen = chosen.use, chosenNow = chosen.get, choose = chosen.set;
-export const useFull = fullView.use, setFull = fullView.set;
+export const useFull = fullView.use, fullNow = fullView.get, setFull = fullView.set;
 /** The Pause button: kept for the visit (a visit away and back finds it as it was), never saved. */
 export const pausedNow = pausedView.get, setPaused = pausedView.set;
 
@@ -25,5 +25,11 @@ export const pausedNow = pausedView.get, setPaused = pausedView.set;
 const filters = make<Filters>(DEFAULT_FILTERS);
 export const useFilters = filters.use, filtersNow = filters.get;
 export const editFilters = (f: (now: Filters) => Filters) => filters.set(f(filters.get()));
-/** What the controls ask of the picture (Re-layout puts every node back, Recenter fits the view). The frame fills these in while it is open. */
-export const engine = { relayout: () => {}, recenter: () => {} };
+/** Focus (step 3): the chosen item and the steps around it; kept for the visit like the filters, forgotten by a reload, never in the address. */
+const focus = make<Focus | null>(null);
+export const useFocus = focus.use, focusNow = focus.get, setFocus = focus.set;
+/** What is typed in the Search box: lights the matches in the picture. Not kept across a visit (the page clears it when it closes). */
+const searchText = make("");
+export const useSearch = searchText.use, searchNow = searchText.get, setSearch = searchText.set;
+/** What the page asks of the picture. The frame fills these in while it is open. `pending`: an item to choose and bring into view as soon as the picture has been made again with the filters it needed (`pick.ts`). */
+export const engine = { relayout: () => {}, recenter: () => {}, select: (_id: string | null) => {}, show: (_id: string) => {}, pending: null as string | null };

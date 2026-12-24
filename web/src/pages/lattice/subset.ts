@@ -15,12 +15,28 @@ export type LineSwitch = (typeof LINE_SWITCHES)[number];
 export const ITEM_TYPES = ["prompt", "studio", "document"];
 export type DrawNode = { id: string; t: string; n: string; d: number };
 export type DrawLink = { s: string; t: string; k: string; w: number; key: LineKey; lab: string };
-export type Subset = { nodes: DrawNode[]; links: DrawLink[]; lone: number; items: number };
+/** Focus (step 3): the chosen item and everything within `depth` steps of it, over the lines that are on. Kept in the store for the visit. */
+export type Focus = { id: string; depth: 1 | 2 };
+/** `focusNote`: Focus is on and the focused item's own type (or collection) is unticked, so it is drawn only because it is the focus (Q6). */
+export type Subset = { nodes: DrawNode[]; links: DrawLink[]; lone: number; items: number; focusNote: boolean };
+
+/** Node id -> node number, and node number -> the numbers of the lines that touch it (in the order the lines are met), made once for a snapshot. */
+const indexes = new WeakMap<Snapshot, Map<string, number>>(), adjacencies = new WeakMap<Snapshot, number[][]>();
+export function nodeIndex(snap: Snapshot) {
+  let m = indexes.get(snap);
+  if (!m) { m = new Map(snap.nodes.map((n, i) => [n.id, i])); indexes.set(snap, m); }
+  return m;
+}
+export function adjacency(snap: Snapshot) {
+  let a = adjacencies.get(snap);
+  if (!a) { a = snap.nodes.map(() => []); snap.edges.forEach((e, i) => { a![e[0]].push(i); a![e[1]].push(i); }); adjacencies.set(snap, a); }
+  return a;
+}
 
 export const collectionIds = (snap: Snapshot) => snap.nodes.filter((n) => n.t === "collection").map((n) => n.id);
 /** Node number of a document -> node numbers of its collections (from the `in_collection` lines), made once for a snapshot. */
 const docCols = new WeakMap<Snapshot, Map<number, number[]>>();
-function collectionsOf(snap: Snapshot) {
+export function collectionsOf(snap: Snapshot) {
   let m = docCols.get(snap);
   if (!m) {
     m = new Map();
@@ -58,11 +74,12 @@ export const withCollection = (f: Filters, id: string, on: boolean): Filters => 
 /** Only: this collection ticked, the others unticked, and the types Collections and Documents ticked. */
 export const withOnly = (f: Filters, snap: Snapshot, id: string): Filters => ({ ...f, cols: Object.fromEntries(collectionIds(snap).map((c) => [c, c === id])), types: { ...f.types, collection: true, document: true } });
 
-export function subset(snap: Snapshot, f: Filters): Subset {
-  const nodes: GNodeRow[] = snap.nodes, owners = collectionsOf(snap);
+export function subset(snap: Snapshot, f: Filters, focus: Focus | null = null): Subset {
+  const nodes: GNodeRow[] = snap.nodes, owners = collectionsOf(snap), at = focus ? nodeIndex(snap).get(focus.id) : undefined, focused = focus && at !== undefined ? focus : null;
   const docOk = (i: number) => { const c = owners.get(i); return !c || c.some((x) => f.cols[nodes[x].id] !== false); };   // a document in no collection always shows; else one ticked collection is enough
-  const visible = (n: GNodeRow, i: number) => f.types[n.t] !== false && (n.t === "collection" ? f.cols[n.id] !== false : n.t !== "document" || docOk(i));
-  const links: DrawLink[] = [], deg = new Map<number, number>();
+  const natural = (n: GNodeRow, i: number) => f.types[n.t] !== false && (n.t === "collection" ? f.cols[n.id] !== false : n.t !== "document" || docOk(i));
+  const visible = (n: GNodeRow, i: number) => i === at && !!focused || natural(n, i);   // Q6: while Focus is on, the focused item is always drawn
+  let links: DrawLink[] = [], ends: [number, number][] = [], deg = new Map<number, number>();
   for (const e of snap.edges) {
     const a = nodes[e[0]], b = nodes[e[1]];
     if (!visible(a, e[0]) || !visible(b, e[1])) continue;
@@ -73,18 +90,34 @@ export function subset(snap: Snapshot, f: Filters): Subset {
     else if (kind === "refers_to" || kind === "refers_doc") { if (!f.refs) continue; }
     else if (!f.explicit) continue;
     links.push({ s: a.id, t: b.id, k: kind, w: e[3], key: lineKey(kind, e[3]), lab: "" });
-    deg.set(e[0], (deg.get(e[0]) || 0) + 1); deg.set(e[1], (deg.get(e[1]) || 0) + 1);
+    ends.push([e[0], e[1]]);
   }
+  let near: Set<number> | null = null;
+  if (focused) {   // the focused item and everything within `depth` steps of it, over the lines that are on; the lines between those items only
+    const touch = new Map<number, number[]>();
+    for (const [a, b] of ends) { (touch.get(a) || touch.set(a, []).get(a)!).push(b); (touch.get(b) || touch.set(b, []).get(b)!).push(a); }
+    near = new Set([at!]);
+    let ring = [at!];
+    for (let d = 0; d < focused.depth; d++) {
+      const next: number[] = [];
+      for (const a of ring) for (const b of touch.get(a) || []) if (!near.has(b)) { near.add(b); next.push(b); }
+      ring = next;
+    }
+    const keep = ends.map(([a, b]) => near!.has(a) && near!.has(b));
+    links = links.filter((_, i) => keep[i]); ends = ends.filter((_, i) => keep[i]);
+  }
+  for (const [a, b] of ends) { deg.set(a, (deg.get(a) || 0) + 1); deg.set(b, (deg.get(b) || 0) + 1); }
   let lone = 0;
   const out: DrawNode[] = [];
   nodes.forEach((n, i) => {
+    if (near && !near.has(i)) return;
     if (!visible(n, i)) return;
     const d = deg.get(i) || 0;
     if (!d && ITEM_TYPES.includes(n.t)) lone++;
-    if (!d && (f.hideLone || !ITEM_TYPES.includes(n.t))) return;   // a collection or tag with nothing left on it is never drawn
+    if (!d && !near && (f.hideLone || !ITEM_TYPES.includes(n.t))) return;   // a collection or tag with nothing left on it is never drawn (a focused picture keeps its lone items)
     out.push({ id: n.id, t: n.t, n: n.n, d });
   });
-  return { nodes: out, links, lone, items: out.filter((n) => ITEM_TYPES.includes(n.t)).length };
+  return { nodes: out, links, lone, items: out.filter((n) => ITEM_TYPES.includes(n.t)).length, focusNote: !!focused && !natural(nodes[at!], at!) };
 }
 
 /** The legend's line kinds: only those that are drawn (today: explicit and similar always, the facts only when they exist). */

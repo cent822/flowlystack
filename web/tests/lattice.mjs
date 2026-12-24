@@ -235,6 +235,8 @@ export async function latticeChecks({ APP, server }) {
   });
   const { controlsChecks } = await import("./lattice-controls.mjs");   // step 2 (Q7): the controls and filters, on the same server
   await controlsChecks({ APP, open, ready, real, text, fake, G, view });
+  const { panelChecks } = await import("./lattice-panel.mjs");   // step 3 (Q8): the panel, Focus, search and actions, on the same server
+  await panelChecks({ APP, open, ready, real, text, fake, G, view, screen });
   await check("the layouts (node only): web/tests/lattice-layouts.mjs passes", async () => {
     const r = await promisify(execFile)(process.execPath, ["tests/lattice-layouts.mjs"]).catch((e) => ({ stdout: String(e.stdout) + String(e.stderr) }));
     return same(/all layout checks passed/.test(r.stdout), true);

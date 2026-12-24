@@ -9,7 +9,9 @@ import { TYPE_LABEL, isType } from "./colours";
 import { type Graph, createGraph } from "./engine/draw";
 import { LAYOUTS } from "./engine/layouts";
 import { Legend } from "./legend";
-import { choose, chosenNow, engine, kept, pausedNow, setFull, setPaused, useFull } from "./store";
+import { FocusBar } from "./focus";
+import { findDrawn, LIT } from "./search";
+import { choose, chosenNow, engine, focusNow, fullNow, kept, pausedNow, setFocus, setFull, setPaused, useFocus, useFull, useSearch } from "./store";
 import type { Snapshot } from "./data";
 import type { Subset } from "./subset";
 
@@ -29,8 +31,8 @@ function TipBox({ tip, host }: { tip: Tip; host: HTMLElement | null }) {
 }
 
 export function Frame({ snap, sub, building }: { snap: Snapshot; sub: Subset; building: boolean }) {
-  const host = useRef<HTMLDivElement>(null), graph = useRef<Graph | null>(null), first = useRef(true), again = useRef(false);
-  const full = useFull(), dark = useDark(), [tip, setTip] = useState<Tip | null>(null), [layout] = useState<keyof typeof LAYOUTS>("organic"), [motion, setMotion] = useState({ on: false, can: false });   // can: the system does not ask for reduced motion; on: the picture floats
+  const host = useRef<HTMLDivElement>(null), graph = useRef<Graph | null>(null), first = useRef(true), again = useRef(false), was = useRef("");   // was: the Focus of the picture before (an item and how far), to fit the view when it changes
+  const full = useFull(), focus = useFocus(), text = useSearch(), dark = useDark(), [tip, setTip] = useState<Tip | null>(null), [layout] = useState<keyof typeof LAYOUTS>("organic"), [motion, setMotion] = useState({ on: false, can: false });   // can: the system does not ask for reduced motion; on: the picture floats
   // the engine lives as long as this frame; React runs an effect twice in development, so `destroy()` takes the canvas and every listener away
   useEffect(() => {
     const el = host.current!, g = createGraph(el, {
@@ -43,24 +45,31 @@ export function Frame({ snap, sub, building }: { snap: Snapshot; sub: Subset; bu
       view: (t) => { kept.view = t; },
     }, { pos: kept.pos, view: kept.view, isStatic: new URLSearchParams(location.search).has("static") });
     graph.current = g;
-    engine.relayout = () => g.relayout(); engine.recenter = () => g.recenter();
+    engine.relayout = () => g.relayout(); engine.recenter = () => g.recenter(); engine.select = (id) => g.select(id); engine.show = (id) => g.show(id);
     (el as HTMLElement & { __graph?: Graph }).__graph = g;   // the checks read the engine (a canvas mark has no DOM)
     if (pausedNow()) g.setMotion(false);
     setMotion({ on: g.isMotion(), can: g.canMotion() });
     first.current = !kept.view;
     again.current = kept.pos.size > 0;   // a visit that comes back: the places of the last one are kept
-    return () => { g.destroy(); graph.current = null; engine.relayout = engine.recenter = () => {}; setTip(null); };
+    return () => { g.destroy(); graph.current = null; engine.relayout = engine.recenter = engine.show = () => {}; engine.select = () => {}; engine.pending = null; setTip(null); };
   }, []);
   // a new picture: the same nodes keep their places; the first one is fitted to the frame (a visit that comes back keeps its view)
   useEffect(() => {
     const g = graph.current;
     if (!g) return;
-    g.setData(sub, { recenter: first.current, still: again.current });
+    const now = focusNow(), key = now ? `${now.id}|${now.depth}` : "", left = !!was.current && !key;
+    // a new picture: fitted the first time and whenever Focus starts, changes its reach or ends; Focus is laid out on its own and never saved, so leaving it puts every place back as it was
+    g.setData(sub, { recenter: first.current || key !== was.current, still: again.current || left, focus: !!now });
+    was.current = key;
     first.current = again.current = false;
-    if (chosenNow()) g.select(chosenNow());
+    const next = engine.pending;
+    engine.pending = null;
+    if (next) { g.select(next); g.show(next); }   // an item chosen through filters that had to change first (pick.ts)
+    else if (chosenNow()) g.select(chosenNow());
   }, [sub]);
+  useEffect(() => { const found = findDrawn(sub, text); graph.current?.setHighlight(found.length ? new Set(found.slice(0, LIT).map((n) => n.id)) : null); }, [sub, text]);   // the Search box lights its matches
   useEffect(() => { graph.current?.redraw(); }, [dark]);   // a change of theme: colours are read again when the frame is drawn
-  const said = `${sub.items.toLocaleString("en-US")} items, ${sub.links.length.toLocaleString("en-US")} connections shown`;
+  const said = `${sub.items.toLocaleString("en-US")} items, ${sub.links.length.toLocaleString("en-US")} connections shown${focus ? ", focused view" : ""}`;
   useEffect(() => {
     graph.current?.setLabel(`Graph of your material, ${LAYOUTS[layout].label} layout: ${said}. The panel on the right lists the chosen item and what it connects to. Keys: plus and minus zoom, arrow keys pan.`);
   }, [said, layout]);
@@ -70,18 +79,20 @@ export function Frame({ snap, sub, building }: { snap: Snapshot; sub: Subset; bu
     let a = requestAnimationFrame(() => { a = requestAnimationFrame(() => graph.current?.recenter()); });
     return () => cancelAnimationFrame(a);
   }, [full]);
-  useEffect(() => {   // Esc leaves Full view (not while typing, not with a dialog or a menu open)
-    if (!full) return;
+  useEffect(() => {   // Esc steps back: Full view, then Focus, then the choice (not while typing, not with a dialog or a menu open; a focused button does not stop it)
     const key = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement;
       if (e.key !== "Escape" || e.defaultPrevented || dialogOpen() || menuOpen() || /^(input|textarea|select)$/i.test(t.tagName) || t.isContentEditable) return;
-      setFull(false);
+      if (fullNow()) setFull(false);
+      else if (focusNow()) setFocus(null);
+      else if (chosenNow()) engine.select(null);
     };
     addEventListener("keydown", key);
     return () => removeEventListener("keydown", key);
-  }, [full]);
+  }, []);
   return (
     <section aria-label="Lattice graph" data-lattice-frame="" className="panel relative flex min-h-0 min-w-0 flex-col max-[1099px]:order-1 max-[1099px]:h-[62vh] max-[1099px]:min-h-96">
+      <FocusBar snap={snap} sub={sub} />
       <Legend sub={sub} counts={snap.counts} />
       <div ref={host} data-lattice-view="" className="relative min-h-0 flex-1 overflow-hidden rounded-b-xl [&>canvas]:focus-visible:outline-2 [&>canvas]:focus-visible:-outline-offset-2">
         <div role="group" aria-label="Zoom" className="absolute top-2 right-2 z-10 grid gap-1">

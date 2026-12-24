@@ -401,6 +401,9 @@ export function createGraph(host: HTMLElement, cb: Callbacks, opts: Options) {
   return {
     setData, recenter, relayout, zoomIn: () => zoomBy(1.4), zoomOut: () => zoomBy(1 / 1.4), setLabel: (t: string) => canvas.setAttribute("aria-label", t), select: (id: string | null) => select_(id, false), show,
     setHighlight(set: Set<string> | null) { hl = set && set.size ? set : null; schedule(); },
+    /** The ids the Search box lights, or null (the checks read it: a canvas mark has no DOM). */
+    lit: () => (hl ? [...hl] : null),
+    chosen: () => sel,
     redraw: schedule,
     nodeAt: (id: string) => byId.get(id) || null,
     neighbours: (id: string) => [...(adj.get(id) || [])],
