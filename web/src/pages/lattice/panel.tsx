@@ -40,7 +40,7 @@ export function Panel({ snap, refresh }: { snap: Snapshot; refresh: () => Promis
               <h2 className="break-words font-semibold text-[17px] leading-[1.35]" title={n.n}>{n.n}</h2>
               <p className="small" data-sub="">
                 {entity ? <><span className="me-1.5 inline-flex align-middle"><NodeMark n={n} /></span>Entity · {n.kl}{n.kw ? ` (was ${n.kw}, deleted)` : ""} · made by an agent · {plural(n.d)}</>
-                  : <>{isType(n.t) && <span className="me-1.5 inline-flex align-middle"><TypeMark type={n.t} /></span>}{isType(n.t) ? TYPE_LABEL[n.t] : n.t}{n.rk ? ` (${n.rk})` : ""} · {plural(n.d)}</>}
+                  : <>{isType(n.t) && <span className="me-1.5 inline-flex align-middle"><TypeMark type={n.t} id={n.id} /></span>}{isType(n.t) ? TYPE_LABEL[n.t] : n.t}{n.rk ? ` (${n.rk})` : ""} · {plural(n.d)}</>}
               </p>
               {entity && !!n.al?.length && <p className="text-[14px] leading-[1.5]" data-alias=""><span className="small">Also called</span> {n.al.join(", ")}</p>}
               {entity && n.note && <p className="text-[14px] leading-[1.5]" data-note="">{n.note}</p>}

@@ -10,7 +10,9 @@ import type { Snapshot } from "./data";
 import { TypeMark } from "./legend";
 import { LayoutRow } from "./layout-row";
 import { EntityAgent, EntityKinds, EntityRuns, EntitySwitch } from "./entity-controls";
+import { LocalModel } from "./local-model";
 import { Head, Row } from "./rows";
+import { EditColours } from "./colours-dialog";
 import { Search } from "./search";
 import { editFilters, engine, useFilters } from "./store";
 import { type LineSwitch, type Subset, anyOn, collectionCounts, withAll, withCollection, withOnly, withType } from "./subset";
@@ -43,7 +45,7 @@ export function Controls({ snap, sub, refresh }: { snap: Snapshot; sub: Subset; 
           <Search snap={snap} sub={sub} />
 
           <div className="grid gap-1">
-            <Head>Show</Head>
+            <div className="flex items-center justify-between gap-2"><Head>Show</Head><EditColours snap={snap} /></div>
             {ORDER.filter((t) => counts[t]).map((t) => (
               <Row key={t} data={{ "data-type": t }} checked={f.types[t] !== false} onChange={(v) => editFilters((now) => withType(now, snap, t, v))} mark={<TypeMark type={t} />} count={counts[t]}>{TYPE_LABEL[t]}s</Row>
             ))}
@@ -55,7 +57,7 @@ export function Controls({ snap, sub, refresh }: { snap: Snapshot; sub: Subset; 
               <Head>Collections</Head>
               {collections.map((c) => (
                 <div key={c.id} className="flex min-w-0 items-center gap-2">
-                  <div className="min-w-0 flex-1"><Row data={{ "data-col": c.id }} checked={f.cols[c.id] !== false} onChange={(v) => editFilters((now) => withCollection(now, c.id, v))} mark={<TypeMark type="collection" />} count={owned.get(c.id) ?? 0}>
+                  <div className="min-w-0 flex-1"><Row data={{ "data-col": c.id }} checked={f.cols[c.id] !== false} onChange={(v) => editFilters((now) => withCollection(now, c.id, v))} mark={<TypeMark type="collection" id={c.id} />} count={owned.get(c.id) ?? 0}>
                     <span className="min-w-0 truncate" title={c.n}>{c.n}</span>
                   </Row></div>
                   <Button variant="outline" size="xs" data-only={c.id} aria-label={`Show only ${c.n}`} onClick={() => editFilters((now) => withOnly(now, snap, c.id))}>Only</Button>
@@ -98,6 +100,7 @@ export function Controls({ snap, sub, refresh }: { snap: Snapshot; sub: Subset; 
           <EntityKinds snap={snap} />
           <EntityRuns />
           <EntityAgent />
+          <LocalModel snap={snap} />
 
           <div className="flex flex-wrap gap-2">
             <Button variant="outline" size="sm" onClick={() => engine.relayout()}>Re-layout</Button>
@@ -105,7 +108,6 @@ export function Controls({ snap, sub, refresh }: { snap: Snapshot; sub: Subset; 
             <Button variant="outline" size="sm" loading={busy} onClick={async () => { setBusy(true); try { await refresh(); } finally { setBusy(false); } }}>Refresh</Button>
           </div>
 
-          <p className="hint" data-later="">Not rebuilt yet: Edit colours, Edit kinds and Build with a local model.</p>
         </div>
       </ScrollArea>
     </section>

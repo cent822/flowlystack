@@ -1,10 +1,10 @@
 // The legend: one line at the inner top of the frame (the same words and order as the released app): a mark for each type that is drawn, the line kinds that are drawn.
 import { useDark } from "@/lib/theme";
-import { LINE, ORDER, type LineKey, type Shape, TYPE_LABEL, TYPE_SHAPE, TYPE_VAR } from "./colours";
+import { LINE, ORDER, type LineKey, type Shape, TYPE_LABEL, TYPE_SHAPE, nodeColour, useOverrides } from "./colours";
 import { type DrawNode, type Subset, lineKinds } from "./subset";
 
 const hex = (n: number, r: number, off: number, grow: number) => Array.from({ length: n }, (_, k) => { const a = off + (k * 2 * Math.PI) / n; return `${7 + Math.cos(a) * r * grow},${7 + Math.sin(a) * r * grow}`; }).join(" ");
-/** The mark of a type, 14px, in the shape the canvas draws. `colour` is a CSS variable name (`--chart-1`) or, for an entity's kind, a `#rrggbb` colour. */
+/** The mark of a type, 14px, in the shape the canvas draws. `colour` is a `#rrggbb` colour (or a CSS variable name). */
 export function Mark({ shape, colour }: { shape: Shape; colour: string }) {
   const f = { fill: colour.startsWith("#") ? colour : `var(${colour})` }, r = 4.6;
   return (
@@ -19,14 +19,18 @@ export function Mark({ shape, colour }: { shape: Shape; colour: string }) {
     </svg>
   );
 }
-export const TypeMark = ({ type }: { type: keyof typeof TYPE_SHAPE }) => <Mark shape={TYPE_SHAPE[type]} colour={TYPE_VAR[type]} />;
+/** The mark of a type (a collection by its id: it may have a colour of its own), in the user's colour for the current theme (step 5b: the one resolver, colours.ts). */
+export function TypeMark({ type, id }: { type: keyof typeof TYPE_SHAPE; id?: string }) {
+  const dark = useDark(), o = useOverrides();
+  return <Mark shape={TYPE_SHAPE[type]} colour={nodeColour(type, id, dark, o)} />;
+}
 /** An entity's triangle in its kind's colour for the current theme. */
 export function KindMark({ c }: { c?: [string, string] }) {
   const dark = useDark();
   return c ? <Mark shape="triangle" colour={c[dark ? 1 : 0]} /> : <TypeMark type="entity" />;
 }
-/** The mark of a drawn node: an entity takes its kind's colour, anything else its type's. */
-export const NodeMark = ({ n }: { n: Pick<DrawNode, "t" | "c"> }) => n.t === "entity" ? <KindMark c={n.c} /> : (n.t in TYPE_SHAPE ? <TypeMark type={n.t as keyof typeof TYPE_SHAPE} /> : null);
+/** The mark of a drawn node: an entity takes its kind's colour, anything else its type's (a collection its own). */
+export const NodeMark = ({ n }: { n: Pick<DrawNode, "t" | "c"> & { id?: string } }) => n.t === "entity" ? <KindMark c={n.c} /> : (n.t in TYPE_SHAPE ? <TypeMark type={n.t as keyof typeof TYPE_SHAPE} id={n.id} /> : null);
 
 /** `ink`: a line made by an agent (neutral `ink`, Q4). */
 export function LineMark({ k, ink }: { k: LineKey; ink?: boolean }) {

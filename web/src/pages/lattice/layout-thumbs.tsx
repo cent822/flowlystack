@@ -1,9 +1,10 @@
 // The five small pictures of the Layout picker (step 4): each drawn from the REAL layout (`place()` of the engine, and a short deterministic force run for Organic) on a made-up graph:
 // three projects of 12, 8 and 5 prompts chained in sessions of three, and three references that link some of them. Nothing here reads the user's data and no user text is drawn. Dots take
-// the Lattice's Theme 02 table (colours.ts), lines `muted`, so day and night both read; in the Tree the lines that are not a branch are faint, as on the board. Made once and reused.
+// the user's colours or the Lattice's Theme 02 table (colours.ts), lines `muted`, so day and night both read; in the Tree the lines that are not a branch are faint, as on the board. Made once and reused.
 import { forceCollide, forceLink, forceManyBody, forceSimulation, forceX, forceY } from "d3";
 import { memo } from "react";
-import { TYPE_VAR } from "./colours";
+import { useDark } from "@/lib/theme";
+import { nodeColour, useOverrides } from "./colours";
 import { type LLink, type LNode, type LayoutName, type Pt, place } from "./engine/layouts";
 
 const W = 132, H = 88, PAD = 9;
@@ -41,7 +42,7 @@ function positions(kind: LayoutName, g: ReturnType<typeof demo>): { pos: Map<str
   return { pos, parent: pos.parent };
 }
 
-type Dot = { x: string; y: string; r: number; v: string };
+type Dot = { x: string; y: string; r: number; t: string };
 type Pic = { lines: { x1: string; y1: string; x2: string; y2: string; o: number }[]; dots: Dot[] };
 function picture(kind: LayoutName, g: ReturnType<typeof demo>): Pic {
   const { pos, parent } = positions(kind, g);
@@ -54,7 +55,7 @@ function picture(kind: LayoutName, g: ReturnType<typeof demo>): Pic {
     const a = pos.get(l.s)!, b = pos.get(l.t)!, off = !!parent && parent.get(l.t) !== l.s && parent.get(l.s) !== l.t;   // in the Tree a cross line is faint, as on the board
     return { x1: X(a), y1: Y(a), x2: X(b), y2: Y(b), o: off ? 0.12 : 0.45 };
   });
-  const dots = g.nodes.filter((n) => pos.get(n.id)).map((n) => ({ x: X(pos.get(n.id)!), y: Y(pos.get(n.id)!), r: n.t === "project" ? 3.6 : n.t === "reference" ? 2.6 : 2, v: TYPE_VAR[n.t as keyof typeof TYPE_VAR] }));
+  const dots = g.nodes.filter((n) => pos.get(n.id)).map((n) => ({ x: X(pos.get(n.id)!), y: Y(pos.get(n.id)!), r: n.t === "project" ? 3.6 : n.t === "reference" ? 2.6 : 2, t: n.t }));
   return { lines, dots };
 }
 
@@ -67,11 +68,11 @@ const pictureOf = (kind: LayoutName) => {
 };
 
 export const Thumb = memo(function Thumb({ kind }: { kind: LayoutName }) {
-  const { lines, dots } = pictureOf(kind);
+  const { lines, dots } = pictureOf(kind), dark = useDark(), o = useOverrides();   // the dots follow the user's own colours (L8-R15, step 5b)
   return (
     <svg viewBox={`0 0 ${W} ${H}`} aria-hidden="true" data-thumb={kind} className="block size-full text-(--soft)">
       {lines.map((l, i) => <line key={i} x1={l.x1} y1={l.y1} x2={l.x2} y2={l.y2} stroke="currentColor" strokeWidth={0.7} opacity={l.o} />)}
-      {dots.map((d, i) => <circle key={i} cx={d.x} cy={d.y} r={d.r} fill={`var(${d.v})`} />)}
+      {dots.map((d, i) => <circle key={i} cx={d.x} cy={d.y} r={d.r} fill={nodeColour(d.t, undefined, dark, o)} />)}
     </svg>
   );
 });

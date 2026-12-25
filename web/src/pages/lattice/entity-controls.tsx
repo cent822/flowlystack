@@ -9,6 +9,7 @@ import { useConfirm } from "@/shared/confirm";
 import type { Snapshot } from "./data";
 import { type Batch, activeKinds, entityActions, useEntities, useKinds } from "./entities";
 import { KindMark } from "./legend";
+import { EditKinds } from "./kinds-dialog";
 import { Head, Row } from "./rows";
 import { editFilters, useFilters } from "./store";
 import { entityNodes, kindsOf } from "./subset";
@@ -34,11 +35,10 @@ export function EntitySwitch() {
 /** One box for each kind that has entities (a deleted kind counts under Other); the kind's word has its hint as a title. */
 export function EntityKinds({ snap }: { snap: Snapshot }) {
   const f = useFilters(), kinds = useKinds().data?.kinds, nodes = entityNodes(snap);
-  if (!nodes.length) return null;
   const order = activeKinds(kinds).map((k) => k.slug), slugs = kindsOf(snap).sort((a, b) => (order.indexOf(a) + 1 || 99) - (order.indexOf(b) + 1 || 99));
   return (
     <div className="grid gap-1" data-entity-kinds="">
-      <Head>Entity kinds</Head>
+      <div className="flex items-center justify-between gap-2"><Head>Entity kinds</Head><EditKinds /></div>
       {slugs.map((slug) => {
         const of = nodes.filter((n) => n.k === slug), hint = kinds?.find((k) => k.slug === slug)?.hint;
         return (

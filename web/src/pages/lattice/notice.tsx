@@ -27,7 +27,7 @@ export function Tiny({ snap }: { snap: Snapshot }) {
       <ul className="grid gap-1.5">
         {snap.nodes.filter((n) => ITEM_TYPES.includes(n.t)).map((n) => (
           <li key={n.id} className="flex min-w-0 items-center gap-2 text-[15px]">
-            {isType(n.t) && <TypeMark type={n.t} />}<span className="min-w-0 truncate">{n.n}</span><span className="small">{isType(n.t) ? TYPE_LABEL[n.t] : n.t}</span>
+            {isType(n.t) && <TypeMark type={n.t} id={n.id} />}<span className="min-w-0 truncate">{n.n}</span><span className="small">{isType(n.t) ? TYPE_LABEL[n.t] : n.t}</span>
           </li>
         ))}
       </ul>

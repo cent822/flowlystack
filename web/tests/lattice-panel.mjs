@@ -374,9 +374,9 @@ export async function panelChecks({ APP, open, ready, real, text, fake, G, view,
     return same(out, [`${focusExpect(s, NONE, n.id, 1).items} items, ${focusExpect(s, NONE, n.id, 1).links} connections shown, focused view`, `Chosen: Code review checklist, Studio prompt, ${n.d} connections stored`]);
   });
 
-  await check("3.16 the card's last line names what is not rebuilt yet, the panel has no 'not rebuilt' hint, and the Search key's label is in the box", async () => {
+  await check("3.16 the card has no 'not rebuilt yet' line any more (step 5b), the panel has no 'not rebuilt' hint, and the Search key's label is in the box", async () => {
     const p = await page();
-    return same([await text(p, "[data-later]"), (await text(p, P)).includes("not rebuilt"), (await text(p, "[data-search-box] kbd")).includes("S")], ["Not rebuilt yet: Edit colours, Edit kinds and Build with a local model.", false, true]);
+    return same([await p.locator("[data-later]").count(), (await text(p, P)).includes("not rebuilt"), (await text(p, "[data-search-box] kbd")).includes("S")], [0, false, true]);
   });
 
   await check("3.1 to 3.15 nothing is asked in the background: choosing, searching, Focus and the Find window send no request", async () => {

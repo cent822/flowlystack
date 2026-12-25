@@ -5,7 +5,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { dialogOpen, menuOpen } from "@/lib/hotkeys";
 import { useDark } from "@/lib/theme";
-import { TYPE_LABEL, isType } from "./colours";
+import { TYPE_LABEL, isType, nodeColour, useOverrides } from "./colours";
 import { type Graph, createGraph } from "./engine/draw";
 import { LAYOUTS } from "./engine/layouts";
 import { Legend } from "./legend";
@@ -32,7 +32,7 @@ function TipBox({ tip, host }: { tip: Tip; host: HTMLElement | null }) {
 
 export function Frame({ snap, sub, building }: { snap: Snapshot; sub: Subset; building: boolean }) {
   const host = useRef<HTMLDivElement>(null), graph = useRef<Graph | null>(null), first = useRef(true), again = useRef(false), was = useRef("");   // was: the Focus of the picture before (an item and how far), to fit the view when it changes
-  const full = useFull(), focus = useFocus(), text = useSearch(), dark = useDark(), [tip, setTip] = useState<Tip | null>(null), layout = useLayout(), [motion, setMotion] = useState({ on: false, can: false });   // can: the system does not ask for reduced motion; on: the picture floats
+  const full = useFull(), focus = useFocus(), colours = useOverrides(), text = useSearch(), dark = useDark(), [tip, setTip] = useState<Tip | null>(null), layout = useLayout(), [motion, setMotion] = useState({ on: false, can: false });   // can: the system does not ask for reduced motion; on: the picture floats
   // the engine lives as long as this frame; React runs an effect twice in development, so `destroy()` takes the canvas and every listener away
   useEffect(() => {
     const el = host.current!, g = createGraph(el, {
@@ -43,7 +43,7 @@ export function Frame({ snap, sub, building }: { snap: Snapshot; sub: Subset; bu
         setTip({ text: n.t === "entity" ? `${n.n} · entity (${n.kl})` : `${n.n} · ${isType(n.t) ? TYPE_LABEL[n.t] : n.t}`, x: e.clientX - r.left, y: e.clientY - r.top });
       },
       view: (t) => { kept.view = t; },
-    }, { pos: kept.pos, view: kept.view, isStatic: new URLSearchParams(location.search).has("static") });
+    }, { pos: kept.pos, view: kept.view, isStatic: new URLSearchParams(location.search).has("static"), colour: (t, id, dk) => nodeColour(t, id, dk) });
     graph.current = g;
     engine.relayout = () => g.relayout(); engine.recenter = () => g.recenter(); engine.select = (id) => g.select(id); engine.show = (id) => g.show(id);
     (el as HTMLElement & { __graph?: Graph }).__graph = g;   // the checks read the engine (a canvas mark has no DOM)
@@ -81,7 +81,7 @@ export function Frame({ snap, sub, building }: { snap: Snapshot; sub: Subset; bu
     setRoot(g.root());
   }, [layout]);
   useEffect(() => { const found = findDrawn(sub, text); graph.current?.setHighlight(found.length ? new Set(found.slice(0, LIT).map((n) => n.id)) : null); }, [sub, text]);   // the Search box lights its matches
-  useEffect(() => { graph.current?.redraw(); }, [dark]);   // a change of theme: colours are read again when the frame is drawn
+  useEffect(() => { graph.current?.redraw(); }, [dark, colours]);   // a change of theme or of the user's own colours: colours are read again when the frame is drawn
   const said = `${sub.items.toLocaleString("en-US")} items${sub.entities ? `, ${sub.entities.toLocaleString("en-US")} entities` : ""}, ${sub.links.length.toLocaleString("en-US")} connections shown${focus ? ", focused view" : ""}`;
   useEffect(() => {
     graph.current?.setLabel(`Graph of your material, ${LAYOUTS[focus ? "organic" : layout].label} layout: ${said}. The panel on the right lists the chosen item and what it connects to. Keys: plus and minus zoom, arrow keys pan.`);

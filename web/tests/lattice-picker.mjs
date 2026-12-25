@@ -3,6 +3,7 @@
 // Where each layout puts the nodes is judged HERE from the server's own answer (`kgraph`) by simple properties of its own (Clusters group by project, Fans put the hub in the middle of its ring,
 // Concentric puts the most connected node at the centre, Tree rings grow with the steps away): the exact coordinates are the node-only file's business (lattice-layouts.mjs).
 import { place } from "../src/pages/lattice/engine/layouts.ts";
+import { PAIRS } from "../src/pages/lattice/colours.ts";
 import { check, same } from "./setup.mjs";
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -11,7 +12,6 @@ const LAYOUT = { organic: ["Organic", "Spaces nodes by their connections. Good f
   concentric: ["Concentric", "The most connected nodes in the middle, then rings outward. Good for seeing what matters most."] };
 const NAMES = Object.keys(LAYOUT);
 const INTRO = "How the board arranges your items. Pick one and the nodes move into place.";
-const LATER = "Not rebuilt yet: Edit colours, Edit kinds and Build with a local model.";
 const verdict = (bad) => (bad.length ? { bad } : true), ok = (bad, why, v) => { if (v !== true) bad.push([why, v]); };
 const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 
@@ -69,14 +69,14 @@ export async function pickerChecks({ APP, open, ready, real, text, fake, G, view
   }
   const rec = (p, sel, attr) => p.locator(sel).evaluateAll((els, a) => els.map((e) => e.getAttribute(a)), attr);
 
-  await check("4.1 the Layout row: second in the card (Filters, Layout, Search, Show), the heading and one button with the current name and a chevron, nothing under it, the card's last line", async () => {
+  await check("4.1 the Layout row: second in the card (Filters, Layout, Search, Show), the heading and one button with the current name and a chevron, nothing under it, no 'not rebuilt yet' line", async () => {
     const p = await page(); const out = [];
     out.push(await text(p, `${B}`), await p.locator(B).getAttribute("aria-haspopup"), await p.locator(B).getAttribute("title"), await p.locator(NOTE).count(), await text(p, "[data-layout-row] h3"), await p.locator(`${B} svg`).count());
     const tops = await p.evaluate((C) => [document.querySelector(`${C} h2`), document.querySelector(`${C} [data-layout-row]`), document.querySelector(`${C} [data-search-box]`), [...document.querySelectorAll(`${C} h3`)].find((e) => e.textContent === "Show")].map((e) => e.getBoundingClientRect().top), C);
-    out.push(tops.every((t, i) => !i || t > tops[i - 1]), await text(p, "[data-later]"));
+    out.push(tops.every((t, i) => !i || t > tops[i - 1]), await p.locator("[data-later]").count());   // the card's old last line is gone (step 5b)
     const h = await p.locator(`${B}`).evaluate((e) => Math.round(e.getBoundingClientRect().height));
     await p.locator("[data-select-all]").focus(); await p.keyboard.press("Tab"); out.push(await p.evaluate(() => document.activeElement.hasAttribute("data-layout-button"))); await p.keyboard.press("Tab"); out.push(await p.evaluate(() => !!document.activeElement.closest("[data-search-box]")));
-    return same([...out, h <= 30], ["Organic", "dialog", "Choose a layout", 0, "Layout", 1, true, LATER, true, true, true]);
+    return same([...out, h <= 30], ["Organic", "dialog", "Choose a layout", 0, "Layout", 1, true, 0, true, true, true]);
   });
   await check("4.2 the picker: title, intro, five options with today's lines, a tick and the focus on the current one, a Close button, a radio group", async () => {
     const p = await page(); await openDialog(p);
@@ -122,7 +122,7 @@ export async function pickerChecks({ APP, open, ready, real, text, fake, G, view
       ok(bad, scheme + " five pictures", same(Object.keys(pics), NAMES));
       for (const n of NAMES) {
         const q = pics[n], fills = q.dots.map((d) => d[2]);
-        ok(bad, `${scheme} ${n} counts`, same([q.dots.length, q.lines.length, fills.filter((f) => f === "var(--chart-1)").length, fills.filter((f) => f === "var(--chart-2)").length, fills.filter((f) => f === "var(--placeholder)").length, q.lines.filter((l) => l[0] === "0.12").length, q.lines.every((l) => l[1] === "0.7"), q.stroke !== q.back],
+        ok(bad, `${scheme} ${n} counts`, same([q.dots.length, q.lines.length, fills.filter((f) => f === PAIRS.prompt[scheme === "dark" ? 1 : 0]).length, fills.filter((f) => f === PAIRS.project[scheme === "dark" ? 1 : 0]).length, fills.filter((f) => f === PAIRS.reference[scheme === "dark" ? 1 : 0]).length, q.lines.filter((l) => l[0] === "0.12").length, q.lines.every((l) => l[1] === "0.7"), q.stroke !== q.back],
           [31, 47, 25, 3, 3, n === "tree" ? 17 : 0, true, true]));
       }
       const pt = (n, i) => pics[n].dots[i].slice(0, 2), mean = (pts) => [pts.reduce((s, q) => s + q[0], 0) / pts.length, pts.reduce((s, q) => s + q[1], 0) / pts.length];

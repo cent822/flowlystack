@@ -1,12 +1,13 @@
 // The Lattice (#/lattice): how the user's prompts, Studio prompts and documents connect, drawn as a graph. The server builds the picture in the background with no model and no
 // outside request (ids, titles and numbers, never text); this page only reads it. Step 1: the frame and the canvas; step 2: the controls and filters; step 3: the panel, Focus, search and
-// the actions; step 4: the layouts; step 5a: the entities (read fresh on every look and joined to the snapshot in entities.ts). Edit colours, Edit kinds and the local model are step 5b.
+// the actions; step 4: the layouts; step 5a: the entities (read fresh on every look and joined to the snapshot in entities.ts). step 5b: Edit colours, Edit kinds, the picker and Build with a local model (the user's colours, kinds and the run are read in colours-data.ts, entities.ts and local-model.tsx).
 // Words are today's (../frontend/js/lattice/home.js).
 import { useEffect, useMemo, useRef } from "react";
 import { replaceAddress, useAddress } from "@/lib/route";
 import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 import { MIN_ITEMS, type Snapshot, rebuildKgraph, useKgraph } from "./data";
+import { useColourData } from "./colours-data";
 import { mergeEntities, useEntities, useKinds } from "./entities";
 import { Frame } from "./frame";
 import { Hero } from "./hero";
@@ -19,9 +20,9 @@ import { setSearch, useFilters, useFocus, useFull } from "./store";
 import { type Subset, nodeIndex, subset } from "./subset";
 
 export default function Lattice() {
-  const q = useKgraph(), layer = useEntities(), kinds = useKinds(), answer = q.data, base = answer?.snapshot ?? undefined, full = useFull();
+  const q = useKgraph(), layer = useEntities(), kinds = useKinds(), colours = useColourData(), answer = q.data, base = answer?.snapshot ?? undefined, full = useFull();
   const retry = async () => { await rebuildKgraph().catch(() => {}); await Promise.all([q.refetch(), layer.refetch(), kinds.refetch()]); };
-  const settled = !layer.isPending && !kinds.isPending;   // the entity layer and the kinds have answered (or failed: then the picture has no entities), so it is drawn once
+  const settled = !layer.isPending && !kinds.isPending && !colours.isPending;   // the entity layer, the kinds and the colours have answered (or failed: then the picture has no entities and the table's colours), so it is drawn once
   const ready = !!base && base.n_items >= MIN_ITEMS && !!answer && settled, built = answer?.status.built_at ?? 0;
   const filters = useFilters(), focus = useFocus();
   useEffect(() => () => setSearch(""), []);   // what was typed in the Search box is not kept across a visit

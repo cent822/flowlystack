@@ -33,7 +33,7 @@ export async function entitiesChecks({ APP, server, open, ready, real, text, G, 
 
   await check("5.1 5.2 the entity layer joins the picture: entities, lines and the numbers are counted from the server's own answers (a mention whose item is gone is not drawn), the live region and the label say 'entities'", async () => {
     const p = await page(), s = await snapOf(p), L = await layer(p), want = drawable(s, L), out = [];
-    const before = await nums(p), live = await text(p, "[role=status][aria-live=polite]"), label = await p.locator("canvas").getAttribute("aria-label");
+    const before = await nums(p), live = await text(p, "section[data-lattice-frame] [role=status][aria-live=polite]"), label = await p.locator("canvas").getAttribute("aria-label");
     await p.locator(`${C} [data-entities]`).click(); await wait(500);
     const off = await nums(p), conn = (t) => Number(/([\d,]+) connections/.exec(t)[1].replace(/,/g, ""));
     out.push(conn(before) - conn(off) === want.lines, /(\d+) entities/.exec(before)?.[1] === String(want.entities), /entities/.test(off));
@@ -54,7 +54,7 @@ export async function entitiesChecks({ APP, server, open, ready, real, text, G, 
   await check("5.3 no entities: the switch is disabled and unticked with the sentence and a link to Settings, and Select all leaves it off; no Entity kinds and no runs", async () => {
     const p = await open("#/lattice"); await p.context().route(/\/api\/kgraph\/entities$/, (r) => r.fulfill({ json: { entities: [], edges: [], batches: [], damaged: [] } })); await p.reload(); await ready(p); await p.locator(C).waitFor();
     const out = [await p.locator(`${C} [data-entities]`).isDisabled(), await isOn(p, "[data-entities]"), await text(p, "[data-entities-none]"), await p.locator(`${C} [data-entities-none] a`).getAttribute("href"),
-      await p.locator(`${C} [data-entity-kinds]`).count(), await p.locator(`${C} [data-entity-runs]`).count(), (await text(p, "[data-legend]")).includes("Entity")];
+      await p.locator(`${C} [data-entity-kinds] [data-kind]`).count(), await p.locator(`${C} [data-entity-runs]`).count(), (await text(p, "[data-legend]")).includes("Entity")];
     await p.locator(`${C} [data-select-all]`).click(); await wait(300); await p.locator(`${C} [data-select-all]`).click(); await wait(300);
     out.push(await isOn(p, "[data-entities]"), (await nums(p)).includes("entities"));
     return same(out, [true, false, "Nothing yet. An agent with a write token can add entities (people, tools, concepts), each with a quote from its source: see Settings > MCP and the setup guide.", "#/settings", 0, 0, false, false, false]);

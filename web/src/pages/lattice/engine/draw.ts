@@ -3,7 +3,7 @@
 // is also in the text next to it (the label, the live region, from step 3 the panel).
 // Motion is drawing only: the layout, the saved places and the simulation never hold it. It is off for reduced motion and for `?static` (the checks use it).
 import { forceCollide, forceLink, forceManyBody, forceSimulation, forceX, forceY, select, zoom as d3zoom, zoomIdentity, type Simulation, type ZoomTransform } from "d3";
-import { LINE, type LineKey, TYPE_SHAPE, isType, typeVar } from "../colours";
+import { LINE, type LineKey, TYPE_SHAPE, isType } from "../colours";
 import { type LayoutName, type Placed, place } from "./layouts";
 
 /** `c`, `kl`: an entity's colour (light, dark) and its kind's word. */
@@ -12,7 +12,8 @@ export type GraphLink = { s: string; t: string; k: string; w: number; key: LineK
 type N = GraphNode & { r: number; x: number; y: number; vx?: number; vy?: number; fx?: number | null; fy?: number | null; p1: number; p2: number; f1: number; f2: number; ox?: number; oy?: number };
 type L = { source: string | N; target: string | N; k: string; w: number; key: LineKey; lab: string; off?: boolean };
 export type Callbacks = { select(id: string | null): void; hover(n: GraphNode | null, e?: PointerEvent): void; view?(t: { x: number; y: number; k: number }): void };
-export type Options = { pos: Map<string, { x: number; y: number }>; view: { x: number; y: number; k: number } | null; isStatic: boolean };
+/** `colour(type, id, dark)`: the colour of a node that has none of its own (step 5b: the page's one resolver, colours.ts, which knows the user's own colours); the engine never decides one. */
+export type Options = { pos: Map<string, { x: number; y: number }>; view: { x: number; y: number; k: number } | null; isStatic: boolean; colour: (t: string, id: string, dark: boolean) => string };
 
 const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 const radius = (n: GraphNode) => (n.t === "collection" ? 5.5 + Math.min(7, Math.sqrt(n.d) * 0.8) : n.t === "tag" ? 4 + Math.min(5, Math.sqrt(n.d) * 0.6) : n.t === "project" ? 5 + Math.min(7, Math.sqrt(n.d) * 0.7)
@@ -141,7 +142,20 @@ export function createGraph(host: HTMLElement, cb: Callbacks, opts: Options) {
   const rawLinks = () => links.map((l) => ({ s: ((l.source as N).id ?? l.source) as string, t: ((l.target as N).id ?? l.target) as string, k: l.k }));
   const arranged = (): Placed => place(curKind, { nodes, links: rawLinks(), root: treeRoot });
 
+  const idOf = (x: string | N) => (typeof x === "string" ? x : x.id);
+  let focusOn = false;
   function setData(data: { nodes: GraphNode[]; links: GraphLink[] }, o: { recenter?: boolean; focus?: boolean; fresh?: boolean; still?: boolean } = {}) {
+    // the same picture with other details (step 5b: a kind's colour moves while it is being picked): nothing is placed or shaken again, the nodes only take the new details
+    if (nodes.length && !layoutChanged && !o.recenter && !o.fresh && !!o.focus === focusOn && data.nodes.length === nodes.length
+      && data.nodes.every((d) => { const n = byId.get(d.id); return !!n && n.t === d.t && n.n === d.n && n.d === d.d; })) {
+      const dl = data.links;
+      if (dl.length === links.length && dl.every((l, i) => idOf(links[i].source) === l.s && idOf(links[i].target) === l.t && links[i].k === l.k && links[i].w === l.w)) {
+        for (const d of data.nodes) { const n = byId.get(d.id)!; n.c = d.c; n.kl = d.kl; }
+        schedule();
+        return;
+      }
+    }
+    focusOn = !!o.focus;
     cancelAnimationFrame(tweenId); tweenId = 0;
     const prev = new Map(nodes.map((n) => [n.id, { x: n.x, y: n.y }]));   // where everything is now, so a layout change glides instead of jumping
     nodes = data.nodes.map((d) => {
@@ -347,11 +361,11 @@ export function createGraph(host: HTMLElement, cb: Callbacks, opts: Options) {
       ctx.restore();
     } else strokeLines(ctx, focus, links.length > LAYER_LINKS && moving());
     // nodes: the colour of the type, cached for the frame
-    const cols: Record<string, string> = {}, dk = document.documentElement.classList.contains("dark") ? 1 : 0;
+    const cols: Record<string, string> = {}, dk = document.documentElement.classList.contains("dark") ? 1 : 0;   // cached for the frame, a collection by its own id
     ctx.strokeStyle = bg; ctx.lineWidth = 2 / tf.k; ctx.lineJoin = "round";
     for (const n of nodes) {
       ctx.globalAlpha = lit(n) ? 1 : 0.16;
-      ctx.fillStyle = (n.c ? n.c[dk] : (cols[n.t] ||= css(typeVar(n.t)))) || muted;   // an entity takes its kind's colour (step 5a), anything else its type's
+      ctx.fillStyle = (n.c ? n.c[dk] : (cols[n.t === "collection" ? "c:" + n.id : n.t] ||= opts.colour(n.t, n.id, !!dk))) || muted;   // an entity takes its kind's colour (step 5a), anything else the resolver's (step 5b)
       shape(n, n.r * tf.k >= 2.5 ? 1 : 0);   // a ring on a speck of a few pixels would only eat it (and costs a stroke for each of thousands of nodes)
     }
     ctx.globalAlpha = 1;

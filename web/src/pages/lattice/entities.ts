@@ -22,7 +22,8 @@ const GREY: [string, string] = ["#8a8f98", "#9aa0a8"];
 /** Read on every look (agents add while the page is open); asked again after each action by the page that made it. */
 export const useEntities = () => useQuery({ queryKey: ["kgraph", "entities"], queryFn: () => api<Layer>("kgraph/entities"), refetchOnMount: "always" });
 /** The kinds are display data: read on every look too. */
-export const useKinds = () => useQuery({ queryKey: ["kgraph", "kinds"], queryFn: () => api<KindsAnswer>("kgraph/kinds"), refetchOnMount: "always" });
+export const KINDS_KEY = ["kgraph", "kinds"] as const;
+export const useKinds = () => useQuery({ queryKey: KINDS_KEY, queryFn: () => api<KindsAnswer>("kgraph/kinds"), refetchOnMount: "always" });
 /** The evidence of one entity; asked when it is chosen, and a later choice has its own key, so the first answer can never show under the second. */
 export const useEvidence = (id: string) => useQuery({ queryKey: ["kgraph", "entity", id], queryFn: () => api<{ evidence: Evidence[] }>("kgraph/entity/" + encodeURIComponent(id)), refetchOnMount: "always", gcTime: 0, retry: false });
 
