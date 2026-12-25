@@ -11,6 +11,7 @@
     .venv/bin/python scripts/test_server.py --lattice     about 20 more Library prompts and one Linkshell project for the Lattice: sessions that follow each other, copies of one text, shared files, links and ticket ids (with --library or alone)
     .venv/bin/python scripts/test_server.py --entities    about 14 entities in four runs for the Lattice (with --lattice; see ENT_RUNS)
     .venv/bin/python scripts/test_server.py --linkshell   four made-up Linkshell projects for its list (see write_linkshell): finished, in progress, not started, empty (with --library or alone)
+    .venv/bin/python scripts/test_server.py --linkshell-big   one more Linkshell project, "Big plan": 301 blocks, 378 links, 5 frames, for timing the canvas (see write_linkshell_big; with --linkshell or alone)
     .venv/bin/python scripts/test_server.py --open-settings   Settings may change the Ollama address, the update check and link previews
 
 While it runs, from a second Terminal window (with the same --port, if you chose one), to see live updates:
@@ -20,6 +21,7 @@ While it runs, from a second Terminal window (with the same --port, if you chose
     .venv/bin/python scripts/test_server.py add-lattice           the --lattice data, added to a server that is running (once)
     .venv/bin/python scripts/test_server.py add-entities          the --entities data, added to a server that is running (once; needs the --lattice data and the Studio prompts)
     .venv/bin/python scripts/test_server.py add-linkshell         the --linkshell data, added to a server that is running (once)
+    .venv/bin/python scripts/test_server.py add-linkshell-big     the "Big plan" of --linkshell-big, added to a server that is running (once)
     .venv/bin/python scripts/test_server.py add-trash             five deleted things: one of each kind that the Trash can hold
     .venv/bin/python scripts/test_server.py restart --away 10     away for 10 seconds, then back with the same data
 
@@ -410,6 +412,34 @@ def write_linkshell(base: str, cookie: str, tmp: Path) -> None:
             pj.write_text(json.dumps(p, indent=2))
 
 
+BIG_NAME = "Big plan"
+
+
+def write_linkshell_big(base: str, cookie: str) -> None:
+    """--linkshell-big: one faked Linkshell plan to time the canvas: the Brief and 300 blocks in a grid of 20 columns (Prompt, Prompt, Prompt, Spec, Reference, Note in turn, every
+    fifth Done), 378 links (right and down, none to or from a Note), five frames of three rows each. Fixed ids (b-0 to b-299, f-0 to f-4), written through the app's own
+    routes. Its name is not in LS_NAMES: the four projects of --linkshell stay what they are. Only ever run against a throwaway server."""
+    def do(method: str, path: str, body=None):
+        return call(base, "/api/linkshell" + path, body, cookie, method)[0]
+    d = do("POST", "", {"name": BIG_NAME, "brief": "A faked plan of 301 blocks, to time the canvas."})
+    pid, g = d["project"]["id"], d["graph"]
+    start, cols, n = g["blocks"][0], 20, 300
+    kinds = ["prompt", "prompt", "prompt", "spec", "reference", "note"]
+    blocks = [start] + [{"id": "b-%d" % i, "type": kinds[i % 6], "title": "Block %d" % i, "x": 300 + (i % cols) * 260, "y": 60 + (i // cols) * 130, "w": 190, "h": 88, "frame": "",
+                         "status": "done" if i % 5 == 0 else "todo", "agent": "claude"} for i in range(n)]
+    ok = lambda a, b: kinds[b % 6] != "note" and kinds[a % 6] != "note"
+    links = []
+    for i in range(n - 1):
+        if len(links) < 450 and i % cols < cols - 1 and ok(i, i + 1):
+            links.append({"from": "b-%d" % i, "to": "b-%d" % (i + 1), "kind": "order"})
+    for i in range(n - cols):
+        if len(links) < 450 and ok(i, i + cols):
+            links.append({"from": "b-%d" % i, "to": "b-%d" % (i + cols), "kind": "order"})
+    links.append({"from": start["id"], "to": "b-0", "kind": "order"})
+    frames = [{"id": "f-%d" % f, "title": "Phase %d" % f, "x": 280, "y": 40 + f * 390 - 20, "w": cols * 260 + 20, "h": 380, "collapsed": False} for f in range(5)]
+    do("PUT", "/%s/graph" % pid, {"graph": {"blocks": blocks, "links": links, "frames": frames, "viewport": g["viewport"]}, "rev": g["rev"]})
+
+
 ENT_PROMPTS = [   # --entities: four more Library prompts of its own (the quotes must not depend on prompts that other checks edit or delete): they name people, a company, a test and a report (text, session, project, minutes ago)
     ("Ask Sam Rivera at Orchard Co to review the pond budget before Friday.", "lat-ent-1", "orchard", 90),
     ("Mira Okafor owns the pond budget, so ask her first. This prompt is deleted again by add-entities.", "lat-ent-gone", "orchard", 80),
@@ -747,6 +777,13 @@ def command(name: str, port: int, away: float) -> None:
             raise SystemExit("add-linkshell: the Linkshell projects of --linkshell are there already (add them once).")
         write_linkshell(base, cookie, tmp)
         print("Added four Linkshell projects: finished, in progress, not started and empty. The list shows them when it is opened.")
+    elif name == "add-linkshell-big":
+        base = "http://127.0.0.1:%d" % port
+        cookie = post(base, "/api/auth/login", {"username": USER, "password": PASSWORD})
+        if any(i["name"] == BIG_NAME for i in call(base, "/api/linkshell", None, cookie, "GET")[0]["items"]):
+            raise SystemExit("add-linkshell-big: the Big plan of --linkshell-big is there already (add it once).")
+        write_linkshell_big(base, cookie)
+        print("Added the Big plan: 301 blocks, 378 links and 5 frames. The list shows it when it is opened.")
     elif name == "add-entities":
         write_entities(env)
         print("Added the entity layer (four runs, 16 entities written, 13 of them in the picture). The Lattice shows it the next time it is looked at.")
@@ -774,7 +811,7 @@ def stop(server) -> None:
 
 def main() -> None:
     ap = argparse.ArgumentParser(description="A throwaway FlowlyStack with made-up data.")
-    ap.add_argument("command", nargs="?", choices=("add-usage", "add-prompt", "add-trash", "add-lattice", "add-entities", "add-linkshell", "restart"), help="something to do with the test server that is running; without it one is started")
+    ap.add_argument("command", nargs="?", choices=("add-usage", "add-prompt", "add-trash", "add-lattice", "add-entities", "add-linkshell", "add-linkshell-big", "restart"), help="something to do with the test server that is running; without it one is started")
     ap.add_argument("--away", type=float, default=0, help="for restart: how many seconds it stays away")
     ap.add_argument("--port", type=int, default=8380)
     ap.add_argument("--empty", action="store_true", help="no account and no data: the first visit")
@@ -784,6 +821,7 @@ def main() -> None:
     ap.add_argument("--documents", action="store_true", help="about 30 made-up documents in three collections and two saved chats that cite some of them")
     ap.add_argument("--lattice", action="store_true", help="about 20 more Library prompts and one Linkshell project for the Lattice (sessions, copies, shared files, links and ticket ids)")
     ap.add_argument("--linkshell", action="store_true", help="four made-up Linkshell projects for its list: finished, in progress, not started, empty")
+    ap.add_argument("--linkshell-big", action="store_true", help="one more Linkshell project, the Big plan (301 blocks, 378 links, 5 frames), to time the canvas")
     ap.add_argument("--entities", action="store_true", help="the Lattice's entity layer: four runs written through the backend's own validator (needs --lattice)")
     ap.add_argument("--open-settings", action="store_true", help="leave the Ollama address, the update check and link previews to Settings instead of locking them through the environment; the update check and Ollama still point where nothing answers")
     a = ap.parse_args()
@@ -832,6 +870,8 @@ def main() -> None:
             write_lattice_linkshell(base, cookie)
         if a.linkshell and not a.empty:
             write_linkshell(base, cookie, tmp)
+        if a.linkshell_big and not a.empty:
+            write_linkshell_big(base, cookie)
         if a.entities and not a.empty:
             if not a.lattice:
                 raise SystemExit("--entities needs --lattice (its quotes come from the Lattice prompts).")

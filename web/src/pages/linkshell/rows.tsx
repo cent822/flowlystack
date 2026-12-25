@@ -7,15 +7,10 @@ import { Menu, MenuItem, MenuPopup, MenuSeparator, MenuTrigger } from "@/compone
 import { ago } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import { Marked } from "@/shared/marked";
-import { type Project, download, hrefOf, plural } from "./data";
+import { EXPORTS, type Project, download, hrefOf, plural } from "./data";
 import { Thumbnail } from "./thumb";
 
 const ACTION = "relative z-1 size-6.5 shrink-0 text-(--soft) sm:size-6.5";
-const EXPORTS = [
-  ["md", "Export Markdown", "A spec pack to read or give to your own agent. Reference files are listed with their full paths on this computer."],
-  ["json", "Export JSON", "The whole plan. Includes your reference files, and can be imported back as a new project."],
-  ["zip", "Export to share (zip)", "To share: one zip with plan.md and an assets folder holding your reference files, with relative paths that work on any computer."],
-] as const;
 
 const meta = (p: Project) => [plural(p.blocks, "block"), p.frames ? plural(p.frames, "phase") : "", p.steps ? p.agents.join(", ") : "no prompts yet", `edited ${ago(p.updated_at)}`].filter(Boolean).join(" · ");
 

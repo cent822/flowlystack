@@ -80,10 +80,10 @@ export async function linkshellListChecks({ APP, server }) {
     await sort("Edited").click(); await sort("Edited").click(); await p.waitForFunction(() => location.hash === "#/linkshell?sort=edited&dir=asc"); await wait(300); out.push((await names(p)).at(-1));
     return same(out, [["Blank plan", "Garden calendar", "Lantern plan", "Personal website", "Recipe app"], ["Recipe app", "Personal website", "Lantern plan", "Garden calendar", "Blank plan"], ["Personal website", "Recipe app"], "Lantern plan"]);
   });
-  await check("1.9 a row opens the project's address (the stand-in for now); the way back comes to the same list", async () => {
+  await check("1.9 a row opens the project's canvas; the header's Back comes to the same list", async () => {
     const p = await list(await open("#/linkshell?show=progress")), out = [];
-    await p.getByRole("link", { name: "Recipe app", exact: true }).click(); await p.getByText("This page is not rebuilt yet.").waitFor(); out.push((await hash(p)).startsWith("#/linkshell/ls-"));
-    await p.getByRole("link", { name: "Back to the projects" }).click(); await list(p); out.push(await hash(p), await names(p));
+    await p.getByRole("link", { name: "Recipe app", exact: true }).click(); await p.locator("[data-linkshell-project]").waitFor(); out.push((await hash(p)).startsWith("#/linkshell/ls-"));
+    await p.getByRole("link", { name: "Back", exact: true }).click(); await list(p); out.push(await hash(p), await names(p));
     const href = await p.getByRole("link", { name: "Recipe app", exact: true }).getAttribute("href"); out.push(/^#\/linkshell\/ls-[0-9a-f]{12}$/.test(href));
     return same(out, [true, "#/linkshell?show=progress", ["Recipe app"], true]);
   });
@@ -125,7 +125,7 @@ export async function linkshellListChecks({ APP, server }) {
     await p.keyboard.press("Meta+Alt+n"); await dlg.waitFor(); out.push(await dlg.getByRole("heading").innerText(), await dlg.getByLabel("Name").getAttribute("placeholder"), await dlg.getByLabel("What you are building (optional)").getAttribute("placeholder"), await p.evaluate(() => document.activeElement?.getAttribute("placeholder")));
     await dlg.getByRole("button", { name: "Create" }).click(); out.push(await dlg.getByRole("alert").innerText());
     await dlg.getByLabel("Name").fill("Trial plan"); await dlg.getByLabel("What you are building (optional)").fill("A short brief."); await dlg.getByRole("button", { name: "Create" }).click();
-    await p.getByText("This page is not rebuilt yet.").waitFor(); const id = (await hash(p)).split("/").pop(), got = await api(p, "linkshell/" + id);
+    await p.locator("[data-linkshell-project]").waitFor(); const id = (await hash(p)).split("/").pop(), got = await api(p, "linkshell/" + id);
     out.push(got.project.name, Object.values(got.texts)[0]); await gone(p, id);
     return same(out, ["New project", "Personal website", "A one-page portfolio in plain HTML and CSS", "Personal website", "Give the project a name.", "Trial plan", "A short brief."]);
   });
@@ -136,7 +136,7 @@ export async function linkshellListChecks({ APP, server }) {
       await input.setInputFiles(file("b.json", '{"a":1}')); await toast(p, "Could not import: not a FlowlyStack Linkshell export");
     });
     const exported = await (await p.context().request.get(API + "linkshell/" + await idOf(p, "Recipe app") + "/export?format=json")).text();
-    await input.setInputFiles(file("c.json", exported)); await toast(p, "Imported as “Recipe app”."); await p.getByText("This page is not rebuilt yet.").waitFor();
+    await input.setInputFiles(file("c.json", exported)); await toast(p, "Imported as “Recipe app”."); await p.locator("[data-linkshell-project]").waitFor();
     const all = (await projects(p)).filter((i) => i.name === "Recipe app"); out.push(all.length, (await hash(p)).endsWith(all.find((i) => i.steps && i.done === 0)?.id ?? "?"));
     for (const i of all.filter((i) => i.done === 0)) await gone(p, i.id);
     return same(out, [2, true]);
@@ -152,7 +152,7 @@ export async function linkshellListChecks({ APP, server }) {
     const p = await list(await open("#/linkshell?sort=name&dir=asc")), out = [];
     await p.keyboard.press("Meta+Shift+s"); out.push(await p.evaluate(() => document.activeElement?.getAttribute("aria-label")));
     await p.keyboard.press("Meta+Alt+t"); await p.getByRole("dialog", { name: "Tags" }).waitFor(); out.push(true); await p.keyboard.press("Escape"); await p.getByRole("dialog", { name: "Tags" }).waitFor({ state: "detached" });
-    await p.keyboard.press("Meta+Shift+s"); await p.keyboard.press("ArrowDown"); await p.keyboard.press("ArrowDown"); await p.keyboard.press("Enter"); await p.getByText("This page is not rebuilt yet.").waitFor();
+    await p.keyboard.press("Meta+Shift+s"); await p.keyboard.press("ArrowDown"); await p.keyboard.press("ArrowDown"); await p.keyboard.press("Enter"); await p.locator("[data-linkshell-project]").waitFor();
     out.push((await hash(p)) === "#/linkshell/" + await idOf(p, "Garden calendar"));
     return same(out, ["Search projects and blocks", true, true]);
   });
@@ -191,8 +191,8 @@ export async function linkshellListChecks({ APP, server }) {
   });
   await check("the real build has no test parts on the list or on a project's address", async () => {
     const p = await list(await open());
-    const q = await open("#/linkshell/ls-1");
-    return same([await p.getByRole("heading", { level: 2, name: /^For testing only/ }).count(), await q.getByRole("heading", { level: 2, name: /^For testing only/ }).count(), await q.getByText("This page is not rebuilt yet.").count()], [0, 0, 1]);
+    const q = await open("#/linkshell/" + await idOf(p, "Recipe app")); await q.locator("[data-linkshell-project]").waitFor();
+    return same([await p.getByRole("heading", { level: 2, name: /^For testing only/ }).count(), await q.getByRole("heading", { level: 2, name: /^For testing only/ }).count(), await q.getByText("This page is not rebuilt yet.").count()], [0, 0, 0]);
   });
   await check("day and night: the page draws in both, and the thumbnail colours follow the mode", async () => {
     const out = [];

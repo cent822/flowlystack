@@ -65,3 +65,10 @@ export function download(id: string, format: "md" | "json" | "zip") {
   a.click();
   a.remove();
 }
+
+/** The three downloads, as the list's rows and a project's header offer them. */
+export const EXPORTS = [
+  ["md", "Export Markdown", "A spec pack to read or give to your own agent. Reference files are listed with their full paths on this computer."],
+  ["json", "Export JSON", "The whole plan. Includes your reference files, and can be imported back as a new project."],
+  ["zip", "Export to share (zip)", "To share: one zip with plan.md and an assets folder holding your reference files, with relative paths that work on any computer."],
+] as const;

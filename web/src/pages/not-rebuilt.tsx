@@ -1,15 +1,12 @@
-import { Button } from "@/components/ui/button";
-import { homeOf } from "@/lib/backhome";
 import { PAGES, useAddress } from "@/lib/route";
 import { PageHead } from "@/shared/page";
 
-/** Stands in for every page until its own stage. A Linkshell project's own page (its list is built) has a way back to the list. */
+/** Stands in for a page until its own stage. Every page of the app has its own page now, but Linkshell's Follow and Outline, which say so under their own header (pages/linkshell/project.tsx). */
 export function NotRebuilt() {
-  const { page, parts } = useAddress();
+  const { page } = useAddress();
   return (
     <div className="grid justify-items-start gap-4 p-6 max-sm:p-4">
       <PageHead title={PAGES[page]}>This page is not rebuilt yet. Use the released app for it.</PageHead>
-      {page === "linkshell" && parts.length > 0 && <Button variant="outline" render={<a href={homeOf("#/linkshell") ?? "#/linkshell"} />}>Back to the projects</Button>}
     </div>
   );
 }

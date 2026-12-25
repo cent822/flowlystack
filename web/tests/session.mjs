@@ -90,7 +90,8 @@ await check("login turned off: straight in, no Sign out", async () => {
   await p.route("**/api/trash/count", (r) => r.fulfill({ json: { count: 0 } }));
   await p.route("**/api/sources", (r) => r.fulfill({ json: [] }));
   await p.route("**/api/samples", (r) => r.fulfill({ json: { state: "offered", can_offer: false, will_add: { studio: 4, linkshell: 1, collections: 1, documents: 3 }, present: { studio: 0, linkshell: 0, collections: 0 }, kept: 0, tag: "Sample" } }));
-  await p.goto(URL_ + "?static#/linkshell/ls-1");   // a page that asks for no data of its own
+  await p.route("**/api/linkshell/ls-1", (r) => r.fulfill({ json: { project: { id: "ls-1", name: "Faked plan" }, graph: { rev: 1, blocks: [{ id: "b-1", type: "start", title: "Brief", x: 0, y: 0, w: 160, h: 70, frame: "", status: "todo" }], frames: [], links: [], viewport: null }, texts: {} } }));   // the real server behind this fake still wants a login
+  await p.goto(URL_ + "?static#/linkshell/ls-1");   // a page whose only data is that one answer
   await press(p, "Account and settings");
   await p.getByRole("menu").waitFor();
   return same([await p.getByText("Sign out").count(), await p.getByRole("button", { name: "Sign out" }).count(), await p.getByText("Signed in as").count(), await p.getByRole("menuitem").count()], [0, 0, 0, 4]);   // Settings, What's new, day / night, version

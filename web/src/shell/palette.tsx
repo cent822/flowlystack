@@ -88,6 +88,17 @@ const linkshellEntries = (): Entry[] => [
   { label: "New Linkshell project", where: "Linkshell", keywords: "new create plan canvas project", kind: "Action", icon: <PlusIcon />, to: "#/linkshell", run: newProject },
   ...projects.map((p) => link(p.name, "Linkshell project", projectHref(p.id), "open canvas plan " + p.tags.join(" "), <SearchIcon />)),
 ];
+/** On a project's page (its canvas, Follow or Outline): the other two views and, on the canvas, Fit. Adding blocks, Tidy up and Project settings come with later steps. */
+const openProject = (): Entry[] => {
+  const m = /^#\/linkshell\/([^/?]+)(?:\/(follow|outline))?(?=[?]|$)/.exec(location.hash);
+  if (!m) return [];
+  const [, id, now = "canvas"] = m;
+  return [
+    ...([["canvas", "Go to Canvas", ""], ["follow", "Go to Follow", "/follow"], ["outline", "Go to Outline", "/outline"]] as const).filter(([v]) => v !== now)
+      .map(([, label, tail]) => link(label, "Linkshell", `#/linkshell/${id}${tail}`, "follow outline list steps walk canvas view", <SearchIcon />)),
+    ...(now === "canvas" ? [{ label: "Fit canvas to screen", where: "Linkshell canvas", keywords: "zoom fit view", kind: "Action", icon: <SearchIcon />, run: () => document.querySelector<HTMLElement>("[data-fit]")?.click() } satisfies Entry] : []),
+  ];
+};
 /** On a collection's page. */
 const openCollection = (): Entry[] => {
   const id = /^#\/collections\/([^/?]+)/.exec(location.hash)?.[1];
@@ -117,6 +128,7 @@ const entries = ({ pinned, setPinned, signOut }: Doing, login: boolean, dark: bo
   link("Capture setup", "Prompt Library", "#/prompts?setup=1", "hook import sync codex open webui capture", <WrenchIcon />),
   ...studioActions(),
   ...openCollection(),
+  ...openProject(),
   ...collectionEntries(),
   ...linkshellEntries(),
   { label: pinned ? "Unpin sidebar (auto-hide)" : "Pin sidebar open", where: "", keywords: "navigation menu toggle", kind: "Action", icon: <PanelLeftIcon />, run: () => setPinned(!pinned) },

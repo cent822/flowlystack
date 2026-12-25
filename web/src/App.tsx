@@ -17,6 +17,7 @@ function page(load: () => Promise<{ default: ComponentType }>) {
   };
 }
 const Prompt = page(() => import("./pages/library/prompt"));
+const Project = page(() => import("./pages/linkshell/project"));
 const OneCollection = page(() => import("./pages/collections/collection"));
 const StudioPrompt = page(() => import("./pages/studio/prompt")), StudioNew = page(() => import("./pages/studio/new"));
 const BUILT: Partial<Record<PageId, ComponentType>> = {
@@ -44,7 +45,7 @@ export function App() {
 
 function Page() {
   const { page, parts } = useAddress();
-  const one = !parts.length ? undefined : page === "prompts" ? Prompt : page === "studio" ? (parts[0] === "new" ? StudioNew : StudioPrompt) : page === "collections" ? OneCollection : page === "linkshell" ? NotRebuilt : undefined;   // a project's own page: the stand-in until stage 9, step 2
+  const one = !parts.length ? undefined : page === "prompts" ? Prompt : page === "studio" ? (parts[0] === "new" ? StudioNew : StudioPrompt) : page === "collections" ? OneCollection : page === "linkshell" ? Project : undefined;
   const Built = one ?? BUILT[page] ?? NotRebuilt;
   return <Broken key={page} title={PAGES[page]}><Built /></Broken>;
 }
