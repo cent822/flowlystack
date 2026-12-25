@@ -1,7 +1,9 @@
-// The blocks: a coloured tile with the type's icon, the title, chips, a status badge (Prompt and the Brief), a ⋯ mark and four ports. In this step only the click is live: it
-// selects. The badge, the ⋯ and the ports are drawn, not active. Colours are roles (variables), so a change of theme redraws nothing.
+// The blocks: a coloured tile with the type's icon, the title, chips, a status badge (Prompt and the Brief: a click makes it Done or To do), a ⋯ button (the menu; not on the Brief)
+// and four ports (drag from one to link). They are plain elements the canvas finds by their data attributes (input.ts); none of them is a tab stop: the Outline is the keyboard way to build.
+// Colours are roles (variables), so a change of theme redraws nothing.
 import { CheckIcon, EllipsisIcon, FileIcon, FileTextIcon, FlagIcon, ImageIcon, LinkIcon, MinusIcon, PlayIcon, StickyNoteIcon, TerminalIcon } from "lucide-react";
 import { type ReactNode, memo } from "react";
+import { RenameField } from "./rename";
 import { cn } from "@/lib/utils";
 import { hiddenIn } from "./geometry";
 import type { Derived } from "./geometry";
@@ -34,23 +36,25 @@ const BADGE = {
   done: "border-(--ok) bg-(--ok) text-(--card)", ready: "border-(--inf) bg-(--inf-bg) text-(--inf)",
   todo: "border-(--line-strong) text-(--soft)", skipped: "border-(--line-strong) text-(--soft)",
 };
+const BADGE_TITLE: Record<Status, string> = { done: "Done. Click to mark To do.", ready: "Ready. Click to mark Done.", skipped: "Skipped. Click to mark Done.", todo: "To do. Click to mark Done." };
 function Badge({ status }: { status: Status }) {
   return (
-    <span aria-hidden="true" className={cn("absolute top-2 right-2 grid size-5 place-items-center rounded-full border-[1.5px]", BADGE[status])}>
+    <button type="button" tabIndex={-1} data-status-btn="" title={BADGE_TITLE[status]} aria-label={BADGE_TITLE[status]} className={cn("absolute top-2 right-2 grid size-5 cursor-pointer place-items-center rounded-full border-[1.5px] p-0 hover:brightness-95", BADGE[status])}>
       {status === "ready" ? <PlayIcon className="size-2.5 fill-current" /> : status === "skipped" ? <MinusIcon className="size-3" strokeWidth={2.5} /> : <CheckIcon className="size-3" strokeWidth={2.5} />}
-    </span>
+    </button>
   );
 }
-/** The four ports of a block or frame: a side with a link is solid; the others show while the card is under the pointer or chosen (a frame shows only the ones in use). */
-export function Ports({ used, hover = true }: { used?: Set<Side>; hover?: boolean }) {
+/** The four ports of a block or frame: a side with a link is solid; the others show while the card is under the pointer or chosen, or while a link is dragged over it (a frame shows them when chosen). */
+export function Ports({ used, frame = false }: { used?: Set<Side>; frame?: boolean }) {
   return SIDES.map((s) => (
-    <span key={s} data-port={s} data-used={used?.has(s) || undefined} aria-hidden="true"
-      className={cn("absolute size-2 rounded-full border-[1.5px] border-(--line-strong) bg-(--card)", PORT_AT[s], used?.has(s) ? "border-(--soft) bg-(--soft)" : hover ? "hidden group-hover/card:block group-data-selected/card:block" : "hidden")} />
+    <span key={s} data-port={s} data-used={used?.has(s) || undefined}
+      className={cn("absolute size-2 rounded-full border-[1.5px] border-(--line-strong) bg-(--card) after:absolute after:-inset-2 after:content-[''] data-near:border-(--koi) data-near:bg-(--koi)", frame ? "pointer-events-auto" : "", PORT_AT[s],
+        used?.has(s) ? "border-(--soft) bg-(--soft)" : frame ? "hidden group-data-selected/frame:block group-data-drop/frame:block" : "hidden group-hover/card:block group-data-selected/card:block group-data-drop/card:block")} />
   ));
 }
 
-type Props = { b: Block; status: Status; ctx: number; used?: Set<Side>; selected: boolean };
-const Card = memo(function Card({ b, status, ctx, used, selected }: Props) {
+type Props = { b: Block; status: Status; ctx: number; used?: Set<Side>; selected: boolean; renaming: boolean; onRenamed: (text: string | null) => void };
+const Card = memo(function Card({ b, status, ctx, used, selected, renaming, onRenamed }: Props) {
   const Icon = ICON[b.type], step = b.type === "prompt" || b.type === "start", note = b.type === "note";
   return (
     <div
@@ -59,26 +63,34 @@ const Card = memo(function Card({ b, status, ctx, used, selected }: Props) {
       className={cn("group/card absolute overflow-visible rounded-lg border bg-(--card) shadow-(--sh-sm) data-selected:outline-2 data-selected:outline-offset-1 data-selected:outline-(--koi)", note ? "border-(--line) bg-(--plain)" : "border-(--line-strong)")}
       style={{ left: b.x, top: b.y, width: b.w, height: b.h }}
     >
-      {note ? <p className="line-clamp-3 px-3 py-2.5 pe-7 font-medium text-[14px] leading-[1.35] text-(--text) [overflow-wrap:anywhere]">{b.title}</p> : (
+      {note ? (
+        <div className="px-3 py-2.5 pe-7">
+          {renaming ? <RenameField value={b.title} label="Sticky note text" className="font-medium text-[14px] leading-[1.35] text-(--text)" onDone={onRenamed} />
+            : <p data-title="" className="line-clamp-3 font-medium text-[14px] leading-[1.35] text-(--text) [overflow-wrap:anywhere]">{b.title}</p>}
+        </div>
+      ) : (
         <div className="flex h-full items-start gap-2.5 p-3">
           <span className={cn("grid size-7 shrink-0 place-items-center rounded-md", TILE[b.type])}><Icon className="size-4" aria-hidden="true" /></span>
           <div className="grid min-w-0 flex-1 content-between gap-1 self-stretch">
-            <p className="line-clamp-2 pe-5 font-semibold text-[14px] leading-[1.3] text-(--text) [overflow-wrap:anywhere]">{b.title}</p>
+            {renaming ? <RenameField value={b.title} label="Block title" className="font-semibold text-[14px] leading-[1.3] text-(--text)" onDone={onRenamed} />
+              : <p data-title="" className="line-clamp-2 pe-5 font-semibold text-[14px] leading-[1.3] text-(--text) [overflow-wrap:anywhere]">{b.title}</p>}
             <Chips b={b} ctx={ctx} />
           </div>
         </div>
       )}
       {step && <Badge status={status} />}
-      <EllipsisIcon aria-hidden="true" className="absolute right-1.5 bottom-1.5 size-4 text-(--soft)" />
+      {b.type === "start"
+        ? <EllipsisIcon aria-hidden="true" className="absolute right-1.5 bottom-1.5 size-4 text-(--soft)" />
+        : <button type="button" tabIndex={-1} data-more="" title="Card menu" aria-label="Card menu" className="absolute right-0.5 bottom-0.5 grid size-6 cursor-pointer place-items-center rounded-md p-0 text-(--soft) hover:bg-(--plain) hover:text-(--text)"><EllipsisIcon aria-hidden="true" className="size-4" /></button>}
       {!note && <Ports used={used} />}
     </div>
   );
 });
 
-export const Cards = memo(function Cards({ plan, d, selected }: { plan: Plan; d: Derived; selected: ReadonlySet<string> }) {
+export const Cards = memo(function Cards({ plan, d, selected, renaming, onRenamed }: { plan: Plan; d: Derived; selected: ReadonlySet<string>; renaming: string; onRenamed: (text: string | null) => void }) {
   return (
     <div>
-      {plan.blocks.filter((b) => !hiddenIn(d.ix, b)).map((b) => <Card key={b.id} b={b} status={d.status.get(b.id) ?? "todo"} ctx={d.attached.get(b.id) ?? 0} used={d.used.get(b.id)} selected={selected.has(b.id)} />)}
+      {plan.blocks.filter((b) => !hiddenIn(d.ix, b)).map((b) => <Card key={b.id} b={b} status={d.status.get(b.id) ?? "todo"} ctx={d.attached.get(b.id) ?? 0} used={d.used.get(b.id)} selected={selected.has(b.id)} renaming={b.id === renaming} onRenamed={onRenamed} />)}
     </div>
   );
 });

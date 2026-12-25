@@ -5,25 +5,26 @@ import { Menu, MenuItem, MenuPopup, MenuTrigger } from "@/components/ui/menu";
 import { homeOf } from "@/lib/backhome";
 import { cn } from "@/lib/utils";
 import { EXPORTS, download, hrefOf, plural } from "../data";
+import type { SaveState } from "./save";
 import type { Plan, Project } from "./types";
 
 export type View = "canvas" | "follow" | "outline";
 const TABS: [View, string, string][] = [["canvas", "Canvas", ""], ["follow", "Follow", "/follow"], ["outline", "Outline", "/outline"]];
 
-/** "8 blocks · 1 / 4 done · saved": the Prompts are the steps. Nothing here is edited yet, so a project is always saved. */
-export function numbers(plan: Plan) {
+/** "8 blocks · 1 / 4 done · saved": the Prompts are the steps; the last word is the state of the autosave. */
+export function numbers(plan: Plan, save: SaveState = "saved") {
   const steps = plan.blocks.filter((b) => b.type === "prompt"), done = steps.filter((b) => b.status === "done").length;
-  return `${plural(plan.blocks.length, "block")} · ${steps.length ? `${done} / ${steps.length} done` : "no prompts yet"} · saved`;
+  return `${plural(plan.blocks.length, "block")} · ${steps.length ? `${done} / ${steps.length} done` : "no prompts yet"} · ${save}`;
 }
 
-export function Header({ project, plan, view }: { project: Project; plan: Plan; view: View }) {
+export function Header({ project, plan, view, save }: { project: Project; plan: Plan; view: View; save: SaveState }) {
   const canvas = hrefOf(project.id), back = view === "canvas" ? homeOf("#/linkshell") ?? "#/linkshell" : canvas;
   return (
     <header className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b bg-(--card) px-4 py-2 max-sm:px-3">
       <Button variant="outline" size="icon-sm" aria-label="Back" title={view === "canvas" ? "Back to all projects" : "Back to the canvas"} render={<a href={back} />}><ArrowLeftIcon /></Button>
       <div className="flex min-w-0 flex-1 basis-48 items-baseline gap-2 max-sm:flex-col max-sm:gap-0">
         <h1 data-project-name="" className="min-w-0 max-w-full truncate font-semibold text-[17px] leading-[1.35]">{project.name}</h1>
-        <p data-meta="" className="hint num min-w-0 truncate"><span aria-hidden="true" className="max-sm:hidden">· </span>{numbers(plan)}</p>
+        <p data-meta="" data-save={save} className="hint num min-w-0 truncate"><span aria-hidden="true" className="max-sm:hidden">· </span>{numbers(plan, save)}</p>
       </div>
       <nav aria-label="View" className="flex items-center gap-5 max-sm:order-last max-sm:w-full max-sm:gap-6">
         {TABS.map(([v, label, tail]) => (

@@ -1,5 +1,5 @@
-// Linkshell: one project, #/linkshell/<id>. The canvas (read-only in this step), with Follow and Outline as stand-ins under the same header. Opening a project writes
-// nothing but the view. An id the server does not know goes back to the list with a message.
+// Linkshell: one project, #/linkshell/<id>. The canvas (editing the plan, with its autosave), with Follow and Outline as stand-ins under the same header. Opening a project writes
+// nothing but the view. A save waiting is sent when the tab is hidden or closed, when the view changes and when the page goes. An id the server does not know goes back to the list with a message.
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo } from "react";
 import { ApiError, api } from "@/lib/api";
@@ -18,20 +18,22 @@ const viewOf = (second?: string): View => (second === "follow" || second === "ou
 /** The header and what is under it, once the project is here. The store is made once and kept while the page is open, so a visit to Follow and back finds the view as it was. */
 function Opened({ data, view }: { data: Loaded; view: View }) {
   const store = useMemo(() => createStore(data), [data.project.id]);   // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => {   // the view is sent when the tab is hidden or closed, and when this page goes
-    const hide = () => { if (document.visibilityState === "hidden") store.flush(true); }, close = () => store.flush(true);
-    addEventListener("pagehide", close); document.addEventListener("visibilitychange", hide);
-    return () => { removeEventListener("pagehide", close); document.removeEventListener("visibilitychange", hide); store.flush(false); };
+  useEffect(() => {   // what is waiting is sent when the tab is hidden (a normal request: the page lives on and learns the new `rev`), when it is closed (the beacon), and when this page goes
+    const hide = () => { if (document.visibilityState === "hidden") store.flush(false); }, close = () => store.flush(true);
+    const shown = (e: PageTransitionEvent) => { if (e.persisted && store.saver.beaconed()) location.reload(); };   // back from the back-forward cache after a beacon: its `rev` is stale
+    addEventListener("pagehide", close); addEventListener("pageshow", shown); document.addEventListener("visibilitychange", hide);
+    return () => { removeEventListener("pagehide", close); removeEventListener("pageshow", shown); document.removeEventListener("visibilitychange", hide); store.flush(false); };
   }, [store]);
+  useEffect(() => { store.flush(false); }, [store, view]);   // a tab change sends what is waiting
   useTail(projectTail({ id: store.id, name: data.project.name }, view));
   return <Page store={store} view={view} />;
 }
 
 function Page({ store, view }: { store: Store; view: View }) {
-  const { plan, project } = useStore(store);
+  const { plan, project, save } = useStore(store);
   return (
     <div className="flex h-full min-h-120 flex-col" data-linkshell-project={project.id}>
-      <Header project={project} plan={plan} view={view} />
+      <Header project={project} plan={plan} view={view} save={save} />
       {view === "canvas" ? <Canvas store={store} /> : (
         <div className="p-6 max-sm:p-4"><div className="panel grid gap-1 p-4"><p className="font-[450] text-(--soft)">This page is not rebuilt yet. Use the released app for it.</p></div></div>
       )}

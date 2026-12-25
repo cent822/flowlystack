@@ -1,6 +1,6 @@
 // Linkshell, stage 9 step 2: the canvas, looking and moving (lines 2.1 to 2.18 of react-stage9-checklist.md, section C2; L9-R5 and R6 are its repairs).
 // Loaded by library.mjs after the list's checks, on that file's throwaway server (it already holds the four --linkshell projects and the Lattice's "Lantern plan"). The real build.
-// Opening a project writes nothing but the view; every check that could write watches the requests. The Big plan (test_server.py add-linkshell-big) is added inside the timing check only
+// Step 3 made the canvas editable: the checks here that look at what a press does were adjusted, the editing itself is in linkshell-edit.mjs. Opening a project writes nothing but the view; every check that could write watches the requests. The Big plan (test_server.py add-linkshell-big) is added inside the timing check only
 // and deleted again, so later checks see the old counts.
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
@@ -96,8 +96,8 @@ export async function linkshellCanvasChecks({ APP, server }) {
     await p.mouse.move(...spot); await p.mouse.down(); await p.mouse.move(spot[0] + 80, spot[1] - 50, { steps: 6 }); await p.mouse.up(); const v4 = await view(p); out.push(near(v4.x, v3.x + 80) && near(v4.y, v3.y - 50) && v4.k === v3.k);
     await p.mouse.move(...spot); await p.keyboard.down("Space"); await p.mouse.down(); await p.mouse.move(spot[0] - 30, spot[1] + 20, { steps: 4 }); await p.mouse.up(); await p.keyboard.up("Space"); const v5 = await view(p); out.push(near(v5.x, v4.x - 30) && near(v5.y, v4.y + 20));
     await p.mouse.move(...spot); await p.mouse.down({ button: "middle" }); await p.mouse.move(spot[0] + 25, spot[1] + 25, { steps: 4 }); await p.mouse.up({ button: "middle" }); const v6 = await view(p); out.push(near(v6.x, v5.x + 25) && near(v6.y, v5.y + 25));
-    const b = await card(p, "Brief").boundingBox(); await p.mouse.move(b.x + 20, b.y + 20); await p.mouse.down(); await p.mouse.move(b.x + 60, b.y + 20, { steps: 4 }); await p.mouse.up(); const v7 = await view(p); out.push(near(v7.x, v6.x + 40), await chosen(p));
-    return same(out, [true, true, 2, 0.2, true, true, true, true, []]);   // a drag that starts on a card pans (nothing can move a card yet), and is not a click: nothing is chosen
+    const b = await card(p, "Brief").boundingBox(); await p.mouse.move(b.x + 20, b.y + 20); await p.mouse.down(); await p.mouse.move(b.x + 60, b.y + 20, { steps: 4 }); await p.mouse.up(); const v7 = await view(p), b1 = await card(p, "Brief").boundingBox(); out.push(near(v7.x, v6.x), near(b1.x - b.x, 37.5, 1), await chosen(p)); await key(p, "Meta+z"); out.push(near((await card(p, "Brief").boundingBox()).x, b.x));   // a drag that starts on a card moves the card (step 3) and chooses it; Undo puts it back, so nothing is left to save
+    return same(out, [true, true, 2, 0.2, true, true, true, true, true, ["Brief"], true]);
   });
   await check("2.9 the view is remembered: PUT viewport 800 ms after the last move and when the tab is hidden; a reload finds it; a project never moved is fitted; no graph is sent", async () => {
     const p = await open("Garden calendar"), out = [], put = [], rev0 = (await api(p, "linkshell/" + (await idOf(p, "Garden calendar")))).graph.rev, sent = () => p.writes.filter((w) => w.includes("/viewport")).length;
@@ -111,18 +111,18 @@ export async function linkshellCanvasChecks({ APP, server }) {
     return same(out, [0, 0, 1, true, 2, true, [], true, true]);
   });
 
-  await check("2.5 the cards: each type with its title, chips, status and ports; the badge, the ⋯ and the ports are drawn and do nothing", async () => {
+  await check("2.5 the cards: each type with its title, chips, status and ports; the badge and the ⋯ are buttons (the Brief has no ⋯ button), the ports are dots; a click on the ⋯ chooses the card and opens its menu", async () => {
     const p = await open("Recipe app"), out = [], ofCard = (t) => card(p, t).evaluate((e) => ({ type: e.dataset.type, status: e.dataset.status ?? null, label: e.getAttribute("aria-label"), chips: [...e.querySelectorAll("span.inline-flex")].map((c) => c.innerText.trim()).filter(Boolean), ports: e.querySelectorAll("[data-port]").length, used: [...e.querySelectorAll("[data-used]")].map((x) => x.dataset.port).sort().join(""), buttons: e.querySelectorAll("button").length, w: e.offsetWidth, h: e.offsetHeight }));
     out.push(await titles(p));
     for (const t of ["Brief", "Design the data", "Write the API", "House style", "Layout ideas", "Ask Mira about the shopping list"]) out.push(await ofCard(t));
     await card(p, "Design the data").locator("svg").last().click({ force: true }); out.push(await chosen(p), p.writes);
     return same(out, [["Brief", "Design the data", "Write the API", "House style", "Ask Mira about the shopping list", "Layout ideas"],
-      { type: "start", status: "done", label: "Brief: Brief, Done", chips: ["start"], ports: 4, used: "r", buttons: 0, w: 160, h: 70 },
-      { type: "prompt", status: "done", label: "Prompt: Design the data, Done", chips: ["claude"], ports: 4, used: "lr", buttons: 0, w: 190, h: 88 },
-      { type: "prompt", status: "skipped", label: "Prompt: Write the API, Skipped", chips: ["codex"], ports: 4, used: "lr", buttons: 0, w: 190, h: 88 },
-      { type: "spec", status: null, label: "Spec: House style", chips: ["spec"], ports: 4, used: "r", buttons: 0, w: 190, h: 88 },
-      { type: "reference", status: null, label: "Reference: Layout ideas", chips: ["2", "link"], ports: 4, used: "r", buttons: 0, w: 190, h: 88 },
-      { type: "note", status: null, label: "Note: Ask Mira about the shopping list", chips: [], ports: 0, used: "", buttons: 0, w: 190, h: 88 }, ["Design the data"], []]);
+      { type: "start", status: "done", label: "Brief: Brief, Done", chips: ["start"], ports: 4, used: "r", buttons: 1, w: 160, h: 70 },
+      { type: "prompt", status: "done", label: "Prompt: Design the data, Done", chips: ["claude"], ports: 4, used: "lr", buttons: 2, w: 190, h: 88 },
+      { type: "prompt", status: "skipped", label: "Prompt: Write the API, Skipped", chips: ["codex"], ports: 4, used: "lr", buttons: 2, w: 190, h: 88 },
+      { type: "spec", status: null, label: "Spec: House style", chips: ["spec"], ports: 4, used: "r", buttons: 1, w: 190, h: 88 },
+      { type: "reference", status: null, label: "Reference: Layout ideas", chips: ["2", "link"], ports: 4, used: "r", buttons: 1, w: 190, h: 88 },
+      { type: "note", status: null, label: "Note: Ask Mira about the shopping list", chips: [], ports: 0, used: "", buttons: 1, w: 190, h: 88 }, ["Design the data"], []]);
   });
   await check("2.5 a Ready step, To do steps, and a Prompt with an attached Spec: the status, the 'N ctx' chip", async () => {
     const garden = await open("Garden calendar"), web = await open("Personal website"), out = [];
@@ -156,7 +156,7 @@ export async function linkshellCanvasChecks({ APP, server }) {
     const p = await open("Recipe app"), out = [], live = () => p.locator("[data-chosen]").innerText();
     await card(p, "Brief").click(); out.push(await chosen(p), await live(), await card(p, "Brief").evaluate((e) => { const s = getComputedStyle(e); return [s.outlineWidth, s.outlineOffset, s.outlineStyle, s.outlineColor]; }));
     await card(p, "House style").click({ modifiers: ["Shift"] }); out.push(await chosen(p), await live()); await card(p, "Brief").click({ modifiers: ["Shift"] }); out.push(await chosen(p));
-    await card(p, "Layout ideas").click(); out.push(await chosen(p)); await key(p, "Escape"); out.push(await chosen(p), await live());
+    await card(p, "Layout ideas").click(); out.push(await chosen(p)); await key(p, "Escape"); await key(p, "Escape"); out.push(await chosen(p), await live());   // the first Esc closes the "Add after…" menu a click opened (step 3), the second clears the choice
     await key(p, "Meta+a"); out.push((await chosen(p)).length, await live()); await key(p, "Escape");
     const [fx, fy] = await world(p, 600, 60); await p.mouse.click(fx, fy); out.push(await p.locator("[data-frame][data-selected]").count(), await live());
     const [ox, oy] = await world(p, 900, 450); await p.mouse.click(ox, oy); out.push(await p.locator("[data-frame][data-selected]").count(), await live());
@@ -181,15 +181,13 @@ export async function linkshellCanvasChecks({ APP, server }) {
     await key(p, "Escape"); out.push(await chosen(p), await p.evaluate(() => document.activeElement === document.body)); await key(p, "Tab"); out.push(await p.evaluate(() => document.activeElement?.hasAttribute("data-stage")), await chosen(p));
     return same(out, ["Scaffold the page", "Write the styles", "Hero section", "Contact form", "Scaffold the page", "Contact form", true, true, [], true, false, []]);   // after Esc the focus is nowhere: Tab goes on to the next control, not into the steps
   });
-  await check("2.13 what is not in step 2 is not there: no add toolbar, no Tidy up, Undo or Redo, no Project settings; a click on a badge, a ⋯ or a port only chooses the card", async () => {
+  await check("2.13 what is not in step 3 is not there: no Project settings; Enter opens no panel; the ⋯ menu has no \"Edit text and settings\", the \"Add after…\" menu no \"From Studio…\"; nothing is written by looking", async () => {
     const p = await open("Recipe app"), out = [];
-    out.push(await p.getByRole("toolbar").count(), await p.getByRole("button", { name: /Tidy|Undo|Redo|Project settings|Add a/ }).count(), await p.locator("[data-stage] button").count(), await p.getByRole("group", { name: "Zoom" }).getByRole("button").count());
-    const c = await card(p, "Write the API").boundingBox();
-    await p.mouse.click(c.x + c.width - 18, c.y + 18); out.push(await chosen(p)); await key(p, "Escape");
-    await p.mouse.click(c.x + c.width - 12, c.y + c.height - 12); out.push(await chosen(p)); await key(p, "Escape");
-    await p.mouse.click(c.x + c.width, c.y + c.height / 2); await wait(200);
-    out.push(await card(p, "Write the API").getAttribute("data-status"), await p.locator("[data-block] [data-port]").first().evaluate((e) => e.tagName), p.writes);
-    return same(out, [0, 0, 0, 4, ["Write the API"], ["Write the API"], "skipped", "SPAN", []]);
+    out.push(await p.getByRole("button", { name: /Project settings/ }).count());
+    await card(p, "Write the API").locator("[data-more]").click(); await wait(200); out.push((await p.locator("[data-popup-menu=card]").innerText()).split("\n")); await key(p, "Escape"); await wait(450);
+    await card(p, "Write the API").click(); await wait(250); out.push((await p.locator("[data-popup-menu=add]").innerText()).split("\n")); await key(p, "Escape");
+    await key(p, "Enter"); await wait(150); out.push(await p.getByRole("dialog").count(), await p.locator("[data-linkshell-project] aside, [data-panel]").count(), p.writes);
+    return same(out, [0, ["Write the API", "Duplicate", "Delete"], ["Add after Write the API", "Prompt", "Spec", "Reference"], 0, 0, []]);
   });
 
   await check("2.11 2.12 the minimap and the legend: the words; bars by state, the chosen one marked, the view as a frame; a click and a drag jump", async () => {
@@ -218,7 +216,7 @@ export async function linkshellCanvasChecks({ APP, server }) {
     const p = await open("Recipe app"), s = stage(p);
     await p.keyboard.press("Tab"); const out = [await s.getAttribute("role"), await s.getAttribute("tabindex"), await s.getAttribute("aria-label")];
     await card(p, "Brief").click(); out.push(await p.locator("[data-chosen]").getAttribute("aria-live"), await p.locator("[data-chosen]").innerText());
-    await key(p, "Escape"); await p.keyboard.press("Tab"); out.push(await p.evaluate(() => document.activeElement?.getAttribute("aria-label")));   // Esc lets go of the canvas, the next Tab reaches the zoom buttons
+    await key(p, "Escape"); await key(p, "Escape"); await p.keyboard.press("Tab"); out.push(await p.evaluate(() => document.activeElement?.getAttribute("aria-label")));   // the first Esc closes the menu a click opened; Esc lets go of the canvas, the next Tab reaches the zoom buttons
     return same(out, ["group", "0", "Linkshell canvas, 8 blocks, 6 links. Keys: Tab and Shift+Tab walk the steps in run order, F fits the plan, Escape clears the choice, Command or Control A chooses every block, Space with a drag pans.", "polite", "Chosen: Brief", "Zoom out"]);
   });
 

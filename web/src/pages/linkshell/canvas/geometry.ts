@@ -90,9 +90,9 @@ export function route(x1: number, y1: number, x2: number, y2: number, target: En
   return cubic(x1, y1, x1 + dx, y1, x2 - dx, y2, x2, y2);
 }
 /** Any side to any side: a cubic curve leaving and entering along each port's outward direction. A plain right-to-left link keeps the S-curve above. */
-export function curve(x1: number, y1: number, s1: Side, x2: number, y2: number, s2: Side, target: End | null, frame?: Frame): string {
+export function curve(x1: number, y1: number, s1: Side, x2: number, y2: number, s2: Side | null, target: End | null, frame?: Frame): string {
   if (s1 === "r" && s2 === "l") return route(x1, y1, x2, y2, target, frame);
-  const d = Math.min(160, Math.max(40, Math.hypot(x2 - x1, y2 - y1) / 2)), n1 = NORM[s1], n2 = NORM[s2];
+  const d = Math.min(160, Math.max(40, Math.hypot(x2 - x1, y2 - y1) / 2)), n1 = NORM[s1], n2 = s2 ? NORM[s2] : ([0, 0] as Pt);   // no side yet: the loose end of a link being dragged
   return cubic(x1, y1, x1 + n1[0] * d, y1 + n1[1] * d, x2 + n2[0] * d, y2 + n2[1] * d, x2, y2);
 }
 /** The path of one link, or "" when an end is missing or both ends are hidden in the same collapsed frame. */
@@ -162,7 +162,7 @@ export type Mini = ReturnType<typeof miniMap>;
 /** A point in the minimap as a world point. */
 export const miniToWorld = (m: Mini, px: number, py: number): Pt => [(px - m.ox) / m.s, (py - m.oy) / m.s];
 
-/** What the canvas needs of a plan, worked out once: re-made whenever the plan changes (step 3). */
+/** What the canvas needs of a plan, worked out once: re-made whenever the plan changes. */
 export type Derived = {
   ix: Index; status: Map<string, Status>; attached: Map<string, number>; paths: { id: string; d: string }[]; used: Map<string, Set<Side>>;
   steps: Block[]; counts: Map<string, string>; bounds: Box | null;
@@ -177,4 +177,12 @@ export function derive(p: Plan): Derived {
     paths: p.links.map((l) => ({ id: l.id, d: linkPath(l, ix) })).filter((x) => x.d),
     steps: runOrder(p).filter((b) => !hiddenIn(ix, b)),
   };
+}
+
+/** A cheaper `derive` while blocks or frames are being dragged: only positions change, so the status, counts, sides and run order are the earlier ones, and only the links that touch
+ *  a moved block or frame are drawn again. The full `derive` follows when the drag ends. */
+export function deriveMoving(p: Plan, prev: Derived, moved: ReadonlySet<string>): Derived {
+  const ix = indexOf(p), before = new Map(prev.paths.map((x) => [x.id, x.d]));
+  const paths = p.links.map((l) => ({ id: l.id, d: moved.has(l.from) || moved.has(l.to) || !before.has(l.id) ? linkPath(l, ix) : before.get(l.id)! })).filter((x) => x.d);
+  return { ...prev, ix, paths, bounds: bounds(p, ix) };
 }

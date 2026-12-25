@@ -1,12 +1,15 @@
 // The picture of a plan: a stage with a dotted grid, one layer that pan and zoom move (the frames, the links, the cards), and the controls that float over it.
-// Reading and moving only: the plan itself is never changed here.
+// The plan is edited here through input.ts (the mouse and keys), actions.ts (what each thing does) and the store (history and autosave).
 import { useEffect, useRef, useState } from "react";
+import { type Actions, createActions } from "./actions";
+import { AddBar } from "./add-bar";
 import { Cards } from "./cards";
 import { Frames } from "./frames";
 import { createInput } from "./input";
 import { Legend } from "./legend";
 import { Links } from "./links";
 import { Minimap } from "./minimap";
+import { Popups } from "./popups";
 import { type Store, useStore } from "./store";
 import { type Zoom, createZoom } from "./zoom";
 import { ZoomBar } from "./zoom-bar";
@@ -25,9 +28,9 @@ function chosen({ plan, selection }: ReturnType<Store["get"]>) {
 
 export function Canvas({ store }: { store: Store }) {
   const state = useStore(store), { plan, d, selection } = state;
-  const stage = useRef<HTMLDivElement>(null), world = useRef<HTMLDivElement>(null), [zoom, setZoom] = useState<Zoom | null>(null), [size, setSize] = useState({ w: 0, h: 0 });
+  const stage = useRef<HTMLDivElement>(null), world = useRef<HTMLDivElement>(null), live = useRef<SVGPathElement>(null), [zoom, setZoom] = useState<Zoom | null>(null), [actions, setActions] = useState<Actions | null>(null), [size, setSize] = useState({ w: 0, h: 0 });
   useEffect(() => {
-    const el = stage.current!, z = createZoom(el, world.current!, { onView: (v) => store.view.set(v), bounds: () => store.get().d.bounds }), input = createInput(el, store, z);
+    const el = stage.current!, z = createZoom(el, world.current!, { onView: (v) => store.view.set(v), bounds: () => store.get().d.bounds }), act = createActions(store, el, z), input = createInput(el, store, z, act, () => live.current);
     // first placement, once the stage has a size (a hidden or tiny one has none): the remembered view, else fit; a visit that comes back finds the view it left
     const place = () => store.view.place(() => { const v = store.view.placed() ? store.view.get() : store.start; if (v) z.to(v, 0); else z.fit(0); });
     let placed = false;
@@ -36,28 +39,33 @@ export function Canvas({ store }: { store: Store }) {
       if (!placed && el.clientWidth > 200) { placed = true; place(); }
     });
     watch.observe(el);
-    setZoom(z);
-    return () => { watch.disconnect(); input.destroy(); z.destroy(); setZoom(null); };
+    setZoom(z); setActions(act);
+    return () => { watch.disconnect(); input.destroy(); z.destroy(); setZoom(null); setActions(null); };
   }, [store]);
+  const onRenamed = (text: string | null) => actions?.renamed(text);
   const label = `Linkshell canvas, ${plan.blocks.length.toLocaleString("en-US")} blocks, ${plan.links.length.toLocaleString("en-US")} links. Keys: Tab and Shift+Tab walk the steps in run order, F fits the plan, Escape clears the choice, Command or Control A chooses every block, Space with a drag pans.`;
   return (
     <div className="relative min-h-0 flex-1 overflow-hidden" data-canvas="">
       <Legend />
+      <AddBar actions={actions} />
       <div
         ref={stage} data-stage="" tabIndex={0} role="group" aria-label={label}
-        className="absolute inset-0 touch-none overflow-hidden bg-(--page) outline-none focus-visible:-outline-offset-2 focus-visible:outline-2 focus-visible:outline-(--focus) data-panning:cursor-grabbing data-middle:cursor-grabbing data-space:cursor-grab"
+        className="absolute inset-0 touch-none overflow-hidden bg-(--page) outline-none focus-visible:-outline-offset-2 focus-visible:outline-2 focus-visible:outline-(--focus) data-dragging:cursor-grabbing data-panning:cursor-grabbing data-middle:cursor-grabbing data-space:cursor-grab"
         style={{ backgroundImage: GRID_DOTS, backgroundSize: "18px 18px" }}
       >
         <div ref={world} data-world="" className="absolute top-0 left-0 origin-top-left">
-          <Frames plan={plan} d={d} selected={selection.frame} />
+          <Frames plan={plan} d={d} selected={selection.frame} renaming={state.renaming?.kind === "frame" ? state.renaming.id : ""} onRenamed={onRenamed} />
           <Links paths={d.paths} selected={selection.link} />
-          <Cards plan={plan} d={d} selected={selection.blocks} />
+          <svg width="1" height="1" aria-hidden="true" className="pointer-events-none absolute top-0 left-0 overflow-visible"><path ref={live} data-live="" d="" fill="none" className="stroke-(--soft)" strokeWidth={1.5} strokeLinecap="round" /></svg>
+          <Cards plan={plan} d={d} selected={selection.blocks} renaming={state.renaming?.kind === "block" ? state.renaming.id : ""} onRenamed={onRenamed} />
         </div>
       </div>
       {/* after the canvas in the page's order: Tab on the canvas walks the steps, Esc lets go of it, and the next Tab reaches the zoom buttons */}
-      <ZoomBar store={store} zoom={zoom} />
+      <ZoomBar store={store} zoom={zoom} actions={actions} />
       <Minimap store={store} zoom={zoom} size={size} />
+      <Popups store={store} actions={actions} />
       <p className="sr-only" role="status" aria-live="polite" data-chosen="">{chosen(state)}</p>
+      <p className="sr-only" role="status" aria-live="polite" data-said="">{state.said}</p>
     </div>
   );
 }

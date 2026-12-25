@@ -8,7 +8,7 @@ export const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matc
 
 export type Zoom = ReturnType<typeof createZoom>;
 export function createZoom(stage: HTMLElement, world: HTMLElement, opts: { onView: (v: View) => void; bounds: () => Box | null }) {
-  let t = zoomIdentity, space = false, goal: { v: View; until: number } | null = null;   // goal: where a glide that is still going will end, so quick presses of + or - add up
+  let t = zoomIdentity, space = false, grabs: (e: MouseEvent) => boolean = () => false, goal: { v: View; until: number } | null = null;   // goal: where a glide that is still going will end, so quick presses of + or - add up
   const sel = select(stage), size = () => [stage.clientWidth, stage.clientHeight] as const;
   const moved = () => ({ x: t.x, y: t.y, k: t.k });
   const z = d3zoom<HTMLElement, unknown>().scaleExtent([MIN_K, MAX_K])
@@ -20,7 +20,7 @@ export function createZoom(stage: HTMLElement, world: HTMLElement, opts: { onVie
       if (e.type === "wheel") return e.ctrlKey || e.metaKey;
       if (e.button === 1) return true;
       if (e.button || e.shiftKey) return false;
-      return space || !target.closest("[data-hit]");
+      return space || (!target.closest("[data-hit]") && !grabs(e));   // a press that moves a card or a frame, resizes, or links is not a pan
     })
     .on("start", () => { stage.dataset.panning = ""; })
     .on("end", () => { delete stage.dataset.panning; })
@@ -59,6 +59,9 @@ export function createZoom(stage: HTMLElement, world: HTMLElement, opts: { onVie
     /** The middle button with the wheel: zoom round the pointer. */
     zoomAt: (factor: number, at: [number, number]) => { goal = null; sel.interrupt(); sel.call(z.scaleBy, factor, at); },
     setSpace: (on: boolean) => { space = on; stage.toggleAttribute("data-space", on); },
+    isSpace: () => space,
+    /** What the pointer would take hold of (a block, a frame, a corner, a port): a drag from there is not a pan. Set by input.ts. */
+    setGrab: (f: (e: MouseEvent) => boolean) => { grabs = f; },
     destroy: () => { sel.interrupt(); sel.on(".zoom", null); },
   };
 }
