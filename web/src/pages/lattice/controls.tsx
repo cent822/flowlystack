@@ -9,6 +9,7 @@ import { Slider } from "@/components/ui/slider";
 import { ORDER, TYPE_LABEL } from "./colours";
 import type { Snapshot } from "./data";
 import { TypeMark } from "./legend";
+import { LayoutRow } from "./layout-row";
 import { Search } from "./search";
 import { editFilters, engine, useFilters } from "./store";
 import { type LineSwitch, type Subset, anyOn, collectionCounts, withAll, withCollection, withOnly, withType } from "./subset";
@@ -47,6 +48,8 @@ export function Controls({ snap, sub, refresh }: { snap: Snapshot; sub: Subset; 
             <Button variant="outline" size="sm" data-select-all="" title={on ? "Untick every filter below, then tick only what you want to see" : "Tick every filter below"}
               onClick={() => editFilters((now) => withAll(now, snap, !on))}>{on ? "Deselect all" : "Select all"}</Button>
           </div>
+
+          <LayoutRow snap={snap} />
 
           <Search snap={snap} sub={sub} />
 
@@ -108,7 +111,7 @@ export function Controls({ snap, sub, refresh }: { snap: Snapshot; sub: Subset; 
             <Button variant="outline" size="sm" loading={busy} onClick={async () => { setBusy(true); try { await refresh(); } finally { setBusy(false); } }}>Refresh</Button>
           </div>
 
-          <p className="hint" data-later="">Not rebuilt yet: Layout, Edit colours, Entities, Entity kinds, Build with an agent and Build with a local model.</p>
+          <p className="hint" data-later="">Not rebuilt yet: Edit colours, Entities, Entity kinds, Build with an agent and Build with a local model.</p>
         </div>
       </ScrollArea>
     </section>

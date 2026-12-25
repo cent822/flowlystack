@@ -289,7 +289,8 @@ export function createGraph(host: HTMLElement, cb: Callbacks, opts: Options) {
       for (const l of ls) { const a = l.source as N, b = l.target as N; g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); }
       g.globalAlpha = off ? 0.035 : hot ? (focus ? Math.min(0.9, st.a + 0.25) : st.a) : st.a * 0.22;
       g.strokeStyle = ent ? entC : focus && hot ? ink : muted;
-      g.lineWidth = lw * (thin ? Math.min(st.w, 1) : st.w) * (focus && hot ? 1.4 : 1);
+      g.lineWidth = lw * (thin || off ? Math.min(st.w, 1) : st.w) *   // the Tree's faint cross lines (opacity 0.035) are always hairlines: the width cannot be seen and there are thousands of long ones
+         (focus && hot ? 1.4 : 1);
       g.stroke();
     }
     g.globalAlpha = 1;
@@ -298,9 +299,9 @@ export function createGraph(host: HTMLElement, cb: Callbacks, opts: Options) {
   // A big picture has thousands of lines, which cost the most to paint (tens of milliseconds on a software canvas), so while it moves they are painted into an off-screen layer that is
   // redrawn only when the view, the layout, the chosen node or the colours change. A frame of motion is then that layer plus the points. Small pictures draw their lines live.
   let layer: HTMLCanvasElement | null = null, lctx: CanvasRenderingContext2D | null = null, layerKey = "", ver = 0;
-  /** While the layout is still moving, a big picture's lines are painted as hairlines (the full widths of colours.ts cost several times more to paint on a software canvas, and the layer is
+  /** While the layout is still moving or gliding, a big picture's lines are painted as hairlines (the full widths of colours.ts cost several times more to paint on a software canvas, and the layer is
    *  made again at every tick); the full widths come with the first frame after it has settled. */
-  const moving = () => !!sim && sim.alpha() > sim.alphaMin();
+  const moving = () => (!!sim && sim.alpha() > sim.alphaMin()) || tweenId !== 0;   // the layout is settling, or the nodes are gliding to a new layout (step 4: the Tree's long lines took about a second a frame at full width)
   const zooming = () => performance.now() - lastZoom < 180;   // the view is moving too: the layer is made again at every step
   function ensureLayer(focus: string | null) {
     const thin = moving() || zooming(), key = [tf.k, tf.x, tf.y, W, H, dpr, focus, links.length, ver, thin, css("--soft"), css("--ink")].join("|");
@@ -343,7 +344,7 @@ export function createGraph(host: HTMLElement, cb: Callbacks, opts: Options) {
       ctx.translate(mx, my); ctx.rotate(br); ctx.scale(bs, bs); ctx.translate(-mx, -my);
       ctx.drawImage(layer!, 0, 0);
       ctx.restore();
-    } else strokeLines(ctx, focus);
+    } else strokeLines(ctx, focus, links.length > LAYER_LINKS && moving());
     // nodes: the colour of the type, cached for the frame
     const cols: Record<string, string> = {};
     ctx.strokeStyle = bg; ctx.lineWidth = 2 / tf.k; ctx.lineJoin = "round";

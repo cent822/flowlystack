@@ -11,7 +11,7 @@ import { LAYOUTS } from "./engine/layouts";
 import { Legend } from "./legend";
 import { FocusBar } from "./focus";
 import { findDrawn, LIT } from "./search";
-import { choose, chosenNow, engine, focusNow, fullNow, kept, pausedNow, setFocus, setFull, setPaused, useFocus, useFull, useSearch } from "./store";
+import { choose, chosenNow, engine, focusNow, fullNow, kept, layoutNow, pausedNow, setFocus, setFull, setPaused, setRoot, useFocus, useFull, useLayout, useSearch } from "./store";
 import type { Snapshot } from "./data";
 import type { Subset } from "./subset";
 
@@ -32,11 +32,11 @@ function TipBox({ tip, host }: { tip: Tip; host: HTMLElement | null }) {
 
 export function Frame({ snap, sub, building }: { snap: Snapshot; sub: Subset; building: boolean }) {
   const host = useRef<HTMLDivElement>(null), graph = useRef<Graph | null>(null), first = useRef(true), again = useRef(false), was = useRef("");   // was: the Focus of the picture before (an item and how far), to fit the view when it changes
-  const full = useFull(), focus = useFocus(), text = useSearch(), dark = useDark(), [tip, setTip] = useState<Tip | null>(null), [layout] = useState<keyof typeof LAYOUTS>("organic"), [motion, setMotion] = useState({ on: false, can: false });   // can: the system does not ask for reduced motion; on: the picture floats
+  const full = useFull(), focus = useFocus(), text = useSearch(), dark = useDark(), [tip, setTip] = useState<Tip | null>(null), layout = useLayout(), [motion, setMotion] = useState({ on: false, can: false });   // can: the system does not ask for reduced motion; on: the picture floats
   // the engine lives as long as this frame; React runs an effect twice in development, so `destroy()` takes the canvas and every listener away
   useEffect(() => {
     const el = host.current!, g = createGraph(el, {
-      select: (id) => choose(id),
+      select: (id) => { choose(id); setRoot(graph.current?.root() ?? null); },   // in the Tree layout a choice re-roots the tree: the note reads the root
       hover: (n, e) => {
         if (!n || !e) { setTip(null); return; }
         const r = el.getBoundingClientRect();
@@ -59,20 +59,33 @@ export function Frame({ snap, sub, building }: { snap: Snapshot; sub: Subset; bu
     if (!g) return;
     const now = focusNow(), key = now ? `${now.id}|${now.depth}` : "", left = !!was.current && !key;
     // a new picture: fitted the first time and whenever Focus starts, changes its reach or ends; Focus is laid out on its own and never saved, so leaving it puts every place back as it was
+    g.setLayout(layoutNow());   // a visit that comes back finds the layout it left (arranged layouts are not simulated, so nothing is shuffled)
     g.setData(sub, { recenter: first.current || key !== was.current, still: again.current || left, focus: !!now });
     was.current = key;
+    setRoot(g.root());
     first.current = again.current = false;
     const next = engine.pending;
     engine.pending = null;
     if (next) { g.select(next); g.show(next); }   // an item chosen through filters that had to change first (pick.ts)
     else if (chosenNow()) g.select(chosenNow());
   }, [sub]);
+  // a new layout: the nodes glide into place and the view is fitted at the end. Focus is always Organic, so while it is on only the choice is noted: leaving Focus puts the layout in place.
+  const shown = useRef(layout), now = useRef(sub);
+  now.current = sub;
+  useEffect(() => {
+    const g = graph.current;
+    if (!g || shown.current === layout) return;
+    shown.current = layout;
+    g.setLayout(layout);
+    if (!focusNow()) g.setData(now.current, { recenter: true });
+    setRoot(g.root());
+  }, [layout]);
   useEffect(() => { const found = findDrawn(sub, text); graph.current?.setHighlight(found.length ? new Set(found.slice(0, LIT).map((n) => n.id)) : null); }, [sub, text]);   // the Search box lights its matches
   useEffect(() => { graph.current?.redraw(); }, [dark]);   // a change of theme: colours are read again when the frame is drawn
   const said = `${sub.items.toLocaleString("en-US")} items, ${sub.links.length.toLocaleString("en-US")} connections shown${focus ? ", focused view" : ""}`;
   useEffect(() => {
-    graph.current?.setLabel(`Graph of your material, ${LAYOUTS[layout].label} layout: ${said}. The panel on the right lists the chosen item and what it connects to. Keys: plus and minus zoom, arrow keys pan.`);
-  }, [said, layout]);
+    graph.current?.setLabel(`Graph of your material, ${LAYOUTS[focus ? "organic" : layout].label} layout: ${said}. The panel on the right lists the chosen item and what it connects to. Keys: plus and minus zoom, arrow keys pan.`);
+  }, [said, layout, focus]);
   // Full view changes the size of the frame: fit the picture again once the layout has settled
   useEffect(() => {
     if (first.current) return;

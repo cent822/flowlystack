@@ -376,7 +376,7 @@ export async function panelChecks({ APP, open, ready, real, text, fake, G, view,
 
   await check("3.16 the card's last line names what is not rebuilt yet, the panel has no 'not rebuilt' hint, and the Search key's label is in the box", async () => {
     const p = await page();
-    return same([await text(p, "[data-later]"), (await text(p, P)).includes("not rebuilt"), (await text(p, "[data-search-box] kbd")).includes("S")], ["Not rebuilt yet: Layout, Edit colours, Entities, Entity kinds, Build with an agent and Build with a local model.", false, true]);
+    return same([await text(p, "[data-later]"), (await text(p, P)).includes("not rebuilt"), (await text(p, "[data-search-box] kbd")).includes("S")], ["Not rebuilt yet: Edit colours, Entities, Entity kinds, Build with an agent and Build with a local model.", false, true]);
   });
 
   await check("3.1 to 3.15 nothing is asked in the background: choosing, searching, Focus and the Find window send no request", async () => {
