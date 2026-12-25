@@ -210,7 +210,7 @@ await check("1.15 the arrows from the search field, Enter opens, Esc lets go; th
 await check("1.17 ⌘K: New collection from anywhere, the setup entry, and each collection by name once the list has been loaded", async () => {
   const p = await signedIn("#/dashboard", undefined, APP), out = [];
   const all = async () => { await p.keyboard.press("Meta+K"); await p.getByRole("option").first().waitFor(); return p.getByRole("option").allInnerTexts().then((l) => l.map((t) => t.split("\n")[0])); };
-  const ours = (l) => l.slice(l.indexOf("New collection"), l.indexOf("Pin sidebar open"));
+  const ours = (l) => l.slice(l.indexOf("New collection"), l.indexOf("New Linkshell project"));   // Linkshell's own entries follow the collections'
   out.push(ours(await all())); await p.keyboard.press("Escape"); await wait(300);
   await p.evaluate(() => { location.hash = "#/collections"; }); await rows(p).first().waitFor(); await p.evaluate(() => { location.hash = "#/dashboard"; }); await wait(300);
   out.push(ours(await all()).sort()); await p.getByRole("option", { name: /^New collection/ }).click(); await dialog(p).getByLabel("Name").waitFor(); out.push(hash(p));

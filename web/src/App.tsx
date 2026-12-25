@@ -29,6 +29,7 @@ const BUILT: Partial<Record<PageId, ComponentType>> = {
   settings: page(() => import("./pages/settings/settings")),
   gallery: page(() => import("./pages/gallery/gallery")),
   lattice: page(() => import("./pages/lattice/lattice")),
+  linkshell: page(() => import("./pages/linkshell/list")),
 };
 
 // The text appears in its own font, not in another one first. A font that is slow or missing holds the page back for 1.2 seconds at most.
@@ -43,7 +44,7 @@ export function App() {
 
 function Page() {
   const { page, parts } = useAddress();
-  const one = !parts.length ? undefined : page === "prompts" ? Prompt : page === "studio" ? (parts[0] === "new" ? StudioNew : StudioPrompt) : page === "collections" ? OneCollection : undefined;
+  const one = !parts.length ? undefined : page === "prompts" ? Prompt : page === "studio" ? (parts[0] === "new" ? StudioNew : StudioPrompt) : page === "collections" ? OneCollection : page === "linkshell" ? NotRebuilt : undefined;   // a project's own page: the stand-in until stage 9, step 2
   const Built = one ?? BUILT[page] ?? NotRebuilt;
   return <Broken key={page} title={PAGES[page]}><Built /></Broken>;
 }

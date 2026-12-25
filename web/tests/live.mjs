@@ -43,7 +43,7 @@ const logOut = (p, base = APP) => p.context().request.post(base + "api/auth/logo
 // ---- the stream
 await check("8.1 one connection per tab, opened at the start and kept over five pages", async () => {
   const p = await sign(), seen = watch(p); await p.reload(); await p.getByRole("navigation", { name: "Breadcrumb" }).waitFor();
-  for (const to of ["#/linkshell", "#/trash", "#/studio", "#/gallery", "#/linkshell"]) { await go(p, to); await wait(300); }
+  for (const to of ["#/linkshell/ls-1", "#/trash", "#/studio", "#/gallery", "#/linkshell/ls-1"]) { await go(p, to); await wait(300); }
   await connected(p);
   return same(seen.filter((x) => x === "stream").length, 1);
 });
@@ -68,8 +68,8 @@ await check("8.5 8.6 a tick loads only the live part and asks if you are signed 
   return same([n === 2 || n === 3, t["auth/state"] === n, t.live === n, Object.keys(t).sort(), await p.evaluate(() => window.__drawn)], [true, true, true, ["auth/state", "live", "sessions"], 0]);
 });
 await check("8.8 a page that shows no numbers asks for none: Trash and Linkshell ask only if you are signed in (the Dashboard: dashboard.mjs)", async () => {
-  const p = await sign("#/linkshell"), out = [];
-  for (const to of ["#/linkshell", "#/trash"]) { if (hash(p) !== to) await go(p, to); await wait(300); const seen = watch(p); await server("add-usage"); await wait(11000);   /* a tick is left out when an update falls on it: up to 10 seconds apart */ out.push(Object.keys(tally(seen))); }
+  const p = await sign("#/linkshell/ls-1"), out = [];
+  for (const to of ["#/linkshell/ls-1", "#/trash"]) { if (hash(p) !== to) await go(p, to); await wait(300); const seen = watch(p); await server("add-usage"); await wait(11000);   /* a tick is left out when an update falls on it: up to 10 seconds apart */ out.push(Object.keys(tally(seen))); }
   return same(out, [["auth/state"], ["auth/state"]]);
 });
 await check("a page opened later shows fresh numbers", async () => {
@@ -103,7 +103,7 @@ await check("it goes on while the browser says there is no internet (faked)", as
 // The app's own server keeps the dead connection open, so it takes up to 12 seconds to notice
 for (const [name, base, away] of [["the app's own server in between", APP, "28"], ["a proxy that answers 502", PROXY, "15"]]) {
   await check(`8.13 to 8.17 8.20 server away and back, with ${name}`, () => noisy(async () => {
-    const p = await sign("#/linkshell", {}, base), library = await p.context().newPage(); await library.goto(base + "#/prompts"); const prompts = await numbers(library); await connected(p); await unsaved(p).fill("words to keep");
+    const p = await sign("#/linkshell/ls-1", {}, base), library = await p.context().newPage(); await library.goto(base + "#/prompts"); const prompts = await numbers(library); await connected(p); await unsaved(p).fill("words to keep");
     const errors = [], at = []; p.on("request", (r) => { if (r.url().includes("/api/")) at.push([Date.now(), r.url().split("/api/")[1]]); });
     const back = server("restart", "--away", away); await connected(p, false); const from = Date.now();
     await server("add-prompt"); await wait(12000);
@@ -118,11 +118,11 @@ for (const [name, base, away] of [["the app's own server in between", APP, "28"]
 // ---- session
 await check("8.18 signed out elsewhere: the login page within about 5 seconds on every page, then back to the same address", () => noisy(async () => {
   const out = [];
-  for (const to of ["#/dashboard", "#/trash", "#/linkshell"]) {
+  for (const to of ["#/dashboard", "#/trash", "#/linkshell/ls-1"]) {
     const p = await sign(to); await wait(500); await logOut(p); const from = Date.now(); await atLogin(p); out.push(Date.now() - from < 7000, new URL(p.url()).searchParams.get("next"));
     await p.locator("#u").fill("tester"); await p.locator("#p").fill("koi-pond-test"); await p.locator("#go").click(); await p.waitForURL(APP + to);
   }
-  return same(out, [true, "/#/dashboard", true, "/#/trash", true, "/#/linkshell"]);
+  return same(out, [true, "/#/dashboard", true, "/#/trash", true, "/#/linkshell/ls-1"]);
 }));
 await check("8.19 with unsaved text the browser's own question comes first, and after Stay it does not ask again", () => noisy(async () => {
   const p = await sign(); let asked = 0; await edited(p, ""); await promptText(p).click(); await p.keyboard.type("words to keep");
@@ -136,7 +136,7 @@ await check("8.21 with login turned off nothing leads to the login page (faked a
   return same([asked >= 2, new URL(p.url()).pathname], [true, "/"]);
 });
 await check("8.22 signing out closes the connection", async () => {
-  const p = await sign("#/linkshell"); await connected(p); let open = 1; p.on("requestfailed", (r) => { if (r.url().endsWith("/api/stream")) open--; }); p.on("requestfinished", (r) => { if (r.url().endsWith("/api/stream")) open--; });
+  const p = await sign("#/linkshell/ls-1"); await connected(p); let open = 1; p.on("requestfailed", (r) => { if (r.url().endsWith("/api/stream")) open--; }); p.on("requestfinished", (r) => { if (r.url().endsWith("/api/stream")) open--; });
   const seen = watch(p); await p.locator("header").getByRole("button", { name: "Sign out" }).click(); await p.getByRole("alertdialog").getByRole("button", { name: "Sign out" }).click(); await atLogin(p); await wait(4000);
   return same([open, seen.includes("stream")], [0, false]);
 });
@@ -148,13 +148,13 @@ const says = (p) => box(p).locator("[data-slot=toast-title]").allInnerTexts();
 const still = (p) => p.waitForFunction(() => document.getAnimations().every((a) => a.playState !== "running"));
 const shown = async (p, name) => { await press(p, name); await box(p).waitFor(); await still(p); };
 const action = (p) => box(p).getByRole("button", { name: "Open in Studio" });
-const on = (to = "#/linkshell", options) => sign("?static" + to, options);
+const on = (to = "#/linkshell/ls-1", options) => sign("?static" + to, options);
 const FAR = [1300, 300];
 
 await check("8.23 U5 at the bottom centre, 360px wide, 12px corner, 14px text, a 26px button, a tick or a warning sign; by day and by night", async () => {
   const out = [];
   for (const colorScheme of ["light", "dark"]) {
-    const p = await on("#/linkshell", { colorScheme });
+    const p = await on("#/linkshell/ls-1", { colorScheme });
     for (const name of ["Worked", "Failed", "With a page to open"]) {
       await shown(p, name); const b = await box(p).boundingBox();
       out.push([Math.round(b.x + b.width / 2), b.width, 900 - b.y - b.height, ...await box(p).evaluate((e) => { const s = getComputedStyle(e), t = e.querySelector("[data-slot=toast-title]"), a = e.querySelector("[data-slot=toast-action]"); return [s.borderRadius, s.backgroundColor.match(/[\d.]+/g).map((x) => Math.round(x * 255)).join(" "), getComputedStyle(t).fontSize, getComputedStyle(e.querySelector("svg")).color, e.querySelector("svg").getAttribute("class").match(/lucide-([a-z-]+)/)[1], a?.getBoundingClientRect().height ?? 0]; })]);
@@ -184,7 +184,7 @@ await check("U6 F6 jumps to it and Tab reaches its button; swiping down on touch
   const p = await on(), out = []; await unsaved(p).focus(); await p.evaluate(() => [...document.querySelectorAll("button")].find((b) => b.textContent === "With a page to open").click()); await box(p).waitFor();
   await p.keyboard.press("F6"); await p.keyboard.press("Tab"); await p.keyboard.press("Tab"); out.push(await p.evaluate(() => document.activeElement.textContent));
   await p.keyboard.press("Enter"); await p.waitForFunction(() => location.hash === "#/linkshell/ps-1"); out.push(hash(p));
-  const t = await on("#/linkshell", { hasTouch: true, isMobile: true, viewport: { width: 400, height: 850 } }); await t.getByRole("button", { name: "Worked" }).tap(); await box(t).waitFor(); await still(t);
+  const t = await on("#/linkshell/ls-1", { hasTouch: true, isMobile: true, viewport: { width: 400, height: 850 } }); await t.getByRole("button", { name: "Worked" }).tap(); await box(t).waitFor(); await still(t);
   const b = await box(t).boundingBox(), cdp = await t.context().newCDPSession(t), touch = (type, y) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x: b.x + 150, y }] });
   const from = Date.now(); await touch("touchStart", b.y + 10); for (let i = 1; i <= 8; i++) await touch("touchMove", b.y + 10 + 8 * i); await touch("touchEnd"); await gone(t); out.push(Date.now() - from < 3000);
   return same(out, ["Open in Studio", "#/linkshell/ps-1", true]);
@@ -196,7 +196,7 @@ await check("8.26 8.27 it stays on another page; a reload removes it (its button
 await check("8.28 an action that opens a page asks about unsaved text first", async () => {
   const p = await on(), out = [], q = p.getByRole("alertdialog"); await unsaved(p).fill("words to keep");
   for (const name of ["Cancel", "Discard"]) { await shown(p, "With a page to open"); await box(p).getByRole("button", { name: "Open in Studio" }).click(); await q.getByRole("button", { name }).click(); await q.waitFor({ state: "detached" }); await wait(100); out.push(hash(p)); if (name === "Cancel") out.push(await unsaved(p).inputValue()); }
-  return same(out, ["#/linkshell", "words to keep", "#/linkshell/ps-1"]);
+  return same(out, ["#/linkshell/ls-1", "words to keep", "#/linkshell/ps-1"]);
 });
 await check("8.29 text is shown as text", async () => {
   const p = await on(); await shown(p, "With a page to open"); return same([await says(p), await box(p).locator("b").count()], [["“A boat with a <b>bold</b> sail” created"], 0]);
@@ -204,7 +204,7 @@ await check("8.29 text is shown as text", async () => {
 await check("8.30 a long one wraps and fits, also at 400 and 340 wide and in a short window", async () => {
   const out = [];
   for (const [width, height] of [[400, 850], [340, 700], [1180, 560]]) {
-    const p = await on("#/linkshell", { viewport: { width, height } }); await shown(p, "A long one"); const b = await box(p).boundingBox();
+    const p = await on("#/linkshell/ls-1", { viewport: { width, height } }); await shown(p, "A long one"); const b = await box(p).boundingBox();
     out.push(b.x >= 16 && b.x + b.width <= width - 16, b.y > 0 && b.y + b.height <= height - 16, (await says(p))[0].length >= 290, await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), await box(p).evaluate((e) => { const c = e.querySelector("[data-slot=toast-title]"), a = e.querySelector("button"); return c.scrollWidth <= c.clientWidth && c.getBoundingClientRect().right <= a.getBoundingClientRect().left && a.getBoundingClientRect().right <= e.getBoundingClientRect().right; }));
   }
   return same([...new Set(out)], [true]);
@@ -233,12 +233,12 @@ await check("U7 it lies in front of ⌘K and of a question, and a click on it cl
   return same(out, [true, 1, 1, 1, 0, true, 1, 1, 0]);
 });
 await check("8.33 with reduced motion it does not slide", async () => {
-  const p = await on("#/linkshell", { reducedMotion: "reduce" }), run = () => p.evaluate(() => document.getAnimations().filter((a) => a.effect.target.closest("[data-slot=toast-viewport]")).length);
+  const p = await on("#/linkshell/ls-1", { reducedMotion: "reduce" }), run = () => p.evaluate(() => document.getAnimations().filter((a) => a.effect.target.closest("[data-slot=toast-viewport]")).length);
   await press(p, "Worked"); await box(p).waitFor(); const a = await box(p).boundingBox(), n = await run(); await wait(200); return same([n, (await box(p).boundingBox()).y === a.y], [0, true]);
 });
 
 if (process.env.SHOTS) for (const [width, height] of [[1600, 900], [1180, 560], [400, 850]]) for (const colorScheme of ["light", "dark"]) {
-  const p = await on("#/linkshell", { viewport: { width, height }, colorScheme });
+  const p = await on("#/linkshell/ls-1", { viewport: { width, height }, colorScheme });
   for (const name of ["Worked", "Failed", "With a page to open", "A long one"]) { await shown(p, name); await wait(600); await p.screenshot({ path: `${process.env.SHOTS}/toast-${width}-${colorScheme}-${name.replaceAll(" ", "-")}.png` }); }
   await press(p, "In 3 seconds"); await p.keyboard.press("Meta+k"); await box(p).getByText("3 seconds later").waitFor(); await wait(600); await p.screenshot({ path: `${process.env.SHOTS}/toast-${width}-${colorScheme}-palette.png` });
 }

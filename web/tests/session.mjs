@@ -27,7 +27,7 @@ await check("wrong password is refused, the right one opens the app at the addre
   await logIn(p);
   await signedInAs(p);
   const cookie = (await c.cookies())[0], back = p.url();
-  await p.goto(TEST_URL + "?x=1#/linkshell");
+  await p.goto(TEST_URL + "?x=1#/linkshell/ls-1");
   await p.getByText("6 prompts in the Library, 3 in Prompt Studio").waitFor();
   return same([back, cookie.httpOnly, cookie.sameSite], [TEST_URL + "?x=1#/linkshell/abc", true, "Lax"]);
 });
@@ -40,13 +40,13 @@ await check("a reload stays signed in, a new tab asks again", async () => {
 });
 await check("session ended elsewhere: the next call goes to the login page and comes back", async () => {
   const c = await window_(), p = await c.newPage();
-  await p.goto(TEST_URL + "?static#/linkshell"); await atLogin(p); await logIn(p); await signedInAs(p);   // without the live stream, which notices it by itself (live.mjs)
+  await p.goto(TEST_URL + "?static#/linkshell/ls-1"); await atLogin(p); await logIn(p); await signedInAs(p);   // without the live stream, which notices it by itself (live.mjs)
   await c.request.post(TEST_URL + "api/auth/logout");
   await press(p, "Load again");
   await atLogin(p);
   expected401(2);   // the Library and Studio calls
   await logIn(p); await signedInAs(p);
-  return same(p.url(), TEST_URL + "?static#/linkshell");
+  return same(p.url(), TEST_URL + "?static#/linkshell/ls-1");
 });
 await check("sign out asks first; Cancel stays; Sign out ends the session on the server", async () => {
   const c = await window_(), p = await c.newPage(), d = p.getByRole("alertdialog");
@@ -90,7 +90,7 @@ await check("login turned off: straight in, no Sign out", async () => {
   await p.route("**/api/trash/count", (r) => r.fulfill({ json: { count: 0 } }));
   await p.route("**/api/sources", (r) => r.fulfill({ json: [] }));
   await p.route("**/api/samples", (r) => r.fulfill({ json: { state: "offered", can_offer: false, will_add: { studio: 4, linkshell: 1, collections: 1, documents: 3 }, present: { studio: 0, linkshell: 0, collections: 0 }, kept: 0, tag: "Sample" } }));
-  await p.goto(URL_ + "?static#/linkshell");   // a page that asks for no data of its own
+  await p.goto(URL_ + "?static#/linkshell/ls-1");   // a page that asks for no data of its own
   await press(p, "Account and settings");
   await p.getByRole("menu").waitFor();
   return same([await p.getByText("Sign out").count(), await p.getByRole("button", { name: "Sign out" }).count(), await p.getByText("Signed in as").count(), await p.getByRole("menuitem").count()], [0, 0, 0, 4]);   // Settings, What's new, day / night, version

@@ -267,3 +267,6 @@ await galleryChecks({ APP });
 // The Lattice (stage 8) uses it too (Q7), after the Gallery: its checks add the --lattice data to this server first.
 const { latticeChecks } = await import("./lattice.mjs");
 await latticeChecks({ APP, server });
+// Linkshell (stage 9, step 1: the project list) uses it too, after the Lattice: its checks add the --linkshell projects first and clean up what they make.
+const { linkshellListChecks } = await import("./linkshell-list.mjs");
+await linkshellListChecks({ APP, server });

@@ -139,7 +139,7 @@ await check("W5 nothing scrolls behind a menu, ⌘K or a question", async () => 
   return same(out, [0, 0, 0]);
 });
 await check("W5 a field keeps its keys: Space and the arrows write and move in it, the page stays", async () => {
-  const p = await signedInTest("#/linkshell"), field = p.locator("main input:not([type]), main input[type=text]").first(); await field.fill("ab"); await field.evaluate((e) => e.scrollIntoView({ block: "center" })); const from = await rest(p), out = [];
+  const p = await signedInTest("#/linkshell/ls-1"), field = p.locator("main input:not([type]), main input[type=text]").first(); await field.fill("ab"); await field.evaluate((e) => e.scrollIntoView({ block: "center" })); const from = await rest(p), out = [];
   for (const k of ["Space", "ArrowUp", "Space", "ArrowDown"]) await p.keyboard.press(k);
   out.push(await field.inputValue(), await rest(p) === from);
   return same(out, [" ab ", true]);
@@ -156,6 +156,6 @@ await check("W5 with reduced motion the page jumps, without sliding", async () =
   return near(await y(p), h * 0.875) || await y(p);
 });
 await check("W5 scrolls every page: a long one that is not rebuilt", async () => {
-  const p = await signedInTest("#/linkshell"); await p.goto(TEST_URL + "#/linkshell"); await p.reload(); await p.getByRole("heading", { level: 1 }).waitFor(); await wait(300);
+  const p = await signedInTest("#/linkshell/ls-1"); await p.goto(TEST_URL + "#/linkshell/ls-1"); await p.reload(); await p.getByRole("heading", { level: 1 }).waitFor(); await wait(300);
   return near(await key(p, "PageDown"), (await high(p))[0] * 0.875) || await y(p);
 });

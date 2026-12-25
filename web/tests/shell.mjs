@@ -264,10 +264,10 @@ await check("day and night: one button and the menu agree, the choice is kept, a
   return same(got, ["Switch to night mode", "Switch to night mode", "light", "Switch to day mode", "dark"]);
 });
 await check("the page scrolls under the top bar; another page starts at the top", async () => {
-  const p = await signedInTest("#/linkshell", { viewport: { width: 1180, height: 560 } }), y = () => p.locator("main").evaluate((e) => e.scrollTop);
+  const p = await signedInTest("#/linkshell/ls-1", { viewport: { width: 1180, height: 560 } }), y = () => p.locator("main").evaluate((e) => e.scrollTop);
   await p.mouse.move(600, 400); await p.mouse.wheel(0, 300); await p.waitForFunction(() => document.querySelector("main").scrollTop > 50);
   const bar = await box(p.locator("header"));
-  await p.goto(TEST_URL + "#/trash"); await p.goto(TEST_URL + "#/linkshell"); await p.getByRole("heading", { level: 1, name: "Linkshell" }).waitFor();
+  await p.goto(TEST_URL + "#/trash"); await p.goto(TEST_URL + "#/linkshell/ls-1"); await p.getByRole("heading", { level: 1, name: "Linkshell" }).waitFor();
   return same([bar.y, bar.height, await y()], [0, 52, 0]);
 });
 await check("sign out, from the top bar and the menu: Enter would sign out, Cancel, Esc and a click outside do not", async () => {

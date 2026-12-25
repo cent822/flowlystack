@@ -2,7 +2,7 @@
 import { URL_, browser, check, press, same, signedIn, signedInTest } from "./setup.mjs";
 
 const open = (query = "", options) => signedIn(query + "#/settings", options);
-const openTest = () => signedInTest("#/linkshell");   // the samples of tests/app/samples.tsx are there
+const openTest = () => signedInTest("#/linkshell/ls-1");   // the samples of tests/app/samples.tsx are there
 const pageColour = (p) => p.evaluate(() => getComputedStyle(document.body).backgroundColor);
 const DAY = "rgb(246, 247, 247)", NIGHT = "rgb(25, 27, 28)";
 

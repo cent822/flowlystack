@@ -3,7 +3,7 @@
 import { TEST_URL as URL_, check, press, problems, same, signedInTest as signedIn, aPrompt, aShelf, aStudioPrompt, noShelf, edited, promptText as text } from "./setup.mjs";
 
 const PAGES = ["Dashboard", "Prompt Library", "Prompt Studio", "Linkshell", "Trash", "Collections", "Gallery", "Lattice"];
-const ACTIONS = ["Tags", "Tags", "Sign out", "Add sample content", "Switch to night mode", "Settings", "Studio Assistant settings", "Knowledge settings", "Keyboard shortcuts", "MCP settings", "Connection settings", "What's new", "About FlowlyStack", "Capture setup", "Ask the assistant", "New prompt", "Find a Studio prompt", "Notes & pictures", "Edit prompt properties", "New collection", "Set up the embedding model", "Pin sidebar open", "Gallery: Pulse", "Gallery: Vocabulary", "Gallery: Structure", "Gallery: Repeats", "Gallery: Craft", "Gallery: Lifecycle", "Gallery: Documents", "Refresh Gallery"];
+const ACTIONS = ["Tags", "Tags", "Sign out", "Add sample content", "Switch to night mode", "Settings", "Studio Assistant settings", "Knowledge settings", "Keyboard shortcuts", "MCP settings", "Connection settings", "What's new", "About FlowlyStack", "Capture setup", "Ask the assistant", "New prompt", "Find a Studio prompt", "Notes & pictures", "Edit prompt properties", "New collection", "Set up the embedding model", "New Linkshell project", "Pin sidebar open", "Gallery: Pulse", "Gallery: Vocabulary", "Gallery: Structure", "Gallery: Repeats", "Gallery: Craft", "Gallery: Lifecycle", "Gallery: Documents", "Refresh Gallery"];
 const cp = (p) => p.getByRole("dialog", { name: "Command palette" });
 const input = (p) => p.getByRole("combobox", { name: "Go to a page or run an action" });
 const rows = (p) => cp(p).getByRole("option");
@@ -49,7 +49,7 @@ await check("7.1 the Search button opens it by click, Enter, Space and tap, in t
   for (const key of ["Enter", "Space"]) { await search(p).focus(); await p.keyboard.press(key); await shut(); }
   const t = await signedIn("", { hasTouch: true, isMobile: true, viewport: { width: 400, height: 850 } });
   await search(t).tap(); await cp(t).waitFor();
-  return same(await rows(t).count(), 38);
+  return same(await rows(t).count(), 39);
 });
 await check("7.2 its name and key are announced; the tooltip is there only in the strip", async () => {
   const p = await signedIn(), look = async () => [await search(p).getAttribute("title"), await search(p).getAttribute("aria-keyshortcuts")], out = [await look()];
@@ -66,7 +66,7 @@ await check("7.3 T3 the button shows ⌘K on a Mac, Ctrl+K on Windows and Linux,
 });
 await check("7.4 7.5 ⌘K and Ctrl+K open and close it, from a page and from a field, on a Mac and elsewhere; ⌘⇧K and ⌘⌥K do not", async () => {
   const out = [];
-  for (const p of [await signedIn("#/linkshell"), await elsewhere("Win32", "#/linkshell")]) for (const field of [false, true]) {
+  for (const p of [await signedIn("#/linkshell/ls-1"), await elsewhere("Win32", "#/linkshell/ls-1")]) for (const field of [false, true]) {
     if (field) await unsaved(p).click();
     for (const key of ["Meta+k", "Control+k"]) { await show(p, key); await p.keyboard.press(key); await closed(p); }
     for (const key of ["Meta+Shift+k", "Meta+Alt+k", "Control+Shift+k", "Control+Alt+k"]) await p.keyboard.press(key);
@@ -86,7 +86,7 @@ await check("7.7 it always opens empty, with every entry and the first one chose
   const p = await signedIn(), out = [], look = async () => out.push([await input(p).inputValue(), await rows(p).count(), await picked(p)]);
   await show(p); await look(); await type(p, "gal"); await p.keyboard.press("Escape"); await closed(p);
   await show(p); await look(); await type(p, "gal"); await p.keyboard.press("Meta+k"); await p.keyboard.press("Meta+k"); await focused(p); await isPicked(p, "Dashboard"); await look();
-  const first = ["", 38, ["Dashboard"]];
+  const first = ["", 39, ["Dashboard"]];
   return same(out, [first, first, first]);
 });
 await check("7.8 the arrows move and go round at both ends, Enter opens; Home and End move the text cursor, not the choice", async () => {
@@ -140,7 +140,7 @@ await check("7.13 T4 every entry has an icon, a name, its place and Page or Acti
       return [document.querySelector("[role=dialog]").offsetWidth, tall("[role=dialog] [data-slot=input-control]"), tall("[role=option]"), css("[role=option][data-highlighted]").backgroundColor, back.backdropFilter, back.backgroundColor, css("[role=dialog]").backdropFilter, small, css("[data-slot=command-footer]").position];   // "relative" keeps the footer above CossUI's tint
     }));
   }
-  const text = [38, ["Prompt Library", "Workspace", "Page"], "↑ ↓ move ↵ open esc close"];
+  const text = [39, ["Prompt Library", "Workspace", "Page"], "↑ ↓ move ↵ open esc close"];
   return same(out, [...text, [576, 38, 32, "rgb(228, 233, 234)", "none", "rgba(28, 43, 49, 0.36)", "none", 0, "relative"], ...text, [576, 38, 32, "rgb(49, 54, 56)", "none", "rgba(0, 0, 0, 0.55)", "none", 0, "relative"]]);
 });
 await check("7.14 at 400 wide there is 16px free at both sides and nothing scrolls sideways; on touch each entry is 44px", async () => {
@@ -158,7 +158,7 @@ await check("T6 Tab and Shift+Tab stay in the search field; typing and the arrow
 });
 
 // ---- finding
-await check("7.16 7.18 T1 the 38 entries in today's order, pages first, the sidebar next to last, the Gallery's last", async () => {
+await check("7.16 7.18 T1 the 39 entries in today's order, pages first, the sidebar next to last, the Gallery's last", async () => {
   const p = await signedIn(); await show(p);
   return same([await names(p), await rows(p).evaluateAll((l) => l.map((e) => e.lastElementChild.textContent).join(" "))], [[...PAGES, ...ACTIONS], [...PAGES.map(() => "Page"), ...ACTIONS.map(() => "Action")].join(" ")]);
 });
@@ -168,7 +168,7 @@ await check("7.17 the order of what is found is today's (read from the released 
     set: ["Settings", "Set up the embedding model", "Studio Assistant settings", "Knowledge settings", "MCP settings", "Connection settings", "Capture setup", "Add sample content", "Switch to night mode", "Keyboard shortcuts", "About FlowlyStack"],
     bin: ["Trash", "Keyboard shortcuts"], "prompt new": ["New prompt"], gallery: ["Gallery", "Gallery: Pulse", "Gallery: Vocabulary", "Gallery: Structure", "Gallery: Repeats", "Gallery: Craft", "Gallery: Lifecycle", "Gallery: Documents", "Refresh Gallery"], "  SETTINGS  mcp ": ["MCP settings"],
     mode: ["Switch to night mode", "Set up the embedding model", "Studio Assistant settings", "Knowledge settings", "MCP settings", "Ask the assistant"],
-    o: ["Sign out", "Pin sidebar open", "Dashboard", "Prompt Library", "Prompt Studio", "Collections", "Add sample content", "Switch to night mode", "Studio Assistant settings", "Knowledge settings", "Keyboard shortcuts", "Connection settings", "About FlowlyStack", "New prompt", "Find a Studio prompt", "Notes & pictures", "Edit prompt properties", "New collection", "Set up the embedding model", "Gallery: Vocabulary", "Gallery: Documents", "Linkshell", "Trash", "Gallery", "Lattice", "Tags", "Tags", "Settings", "MCP settings", "What's new", "Capture setup", "Ask the assistant", "Gallery: Pulse", "Gallery: Structure", "Gallery: Repeats", "Gallery: Craft", "Gallery: Lifecycle", "Refresh Gallery"],
+    o: ["Sign out", "Pin sidebar open", "Dashboard", "Prompt Library", "Prompt Studio", "Collections", "Add sample content", "Switch to night mode", "Studio Assistant settings", "Knowledge settings", "Keyboard shortcuts", "Connection settings", "About FlowlyStack", "New prompt", "Find a Studio prompt", "Notes & pictures", "Edit prompt properties", "New collection", "Set up the embedding model", "New Linkshell project", "Gallery: Vocabulary", "Gallery: Documents", "Linkshell", "Trash", "Gallery", "Lattice", "Tags", "Tags", "Settings", "MCP settings", "What's new", "Capture setup", "Ask the assistant", "Gallery: Pulse", "Gallery: Structure", "Gallery: Repeats", "Gallery: Craft", "Gallery: Lifecycle", "Refresh Gallery"],
   };
   await show(p); await type(p, "sample content"); await p.getByRole("option", { name: /sample content/ }).first().waitFor();   // its entry comes with the samples' own answer
   for (const q of Object.keys(want)) { await type(p, q); out[q] = await names(p); }
@@ -206,7 +206,7 @@ await check("7.23 Sign out asks first, and Enter there signs out; the entry is m
   await choose(p, "log out"); await question(p).waitFor(); await p.waitForFunction(() => document.activeElement.textContent === "Sign out"); await p.keyboard.press("Enter"); await p.waitForURL((u) => u.pathname === "/login");
   const q = await signedIn(); await q.route("**/api/auth/state", (r) => r.fulfill({ json: { enabled: false, signed_in: false, username: "" } })); await Promise.all([q.waitForResponse("**/api/samples"), q.reload()]); await search(q).waitFor(); await q.waitForTimeout(200);   // ⌘K knows the sample entry once this answer is there
   await show(q); out.push(await rows(q).count(), (await names(q)).includes("Sign out"));
-  return same(out, [37, false]);
+  return same(out, [38, false]);
 });
 await check("7.24 after a choice the hover sidebar closes and stays closed until the pointer has left and returned", async () => {
   const out = [];
@@ -232,7 +232,7 @@ await check("7.26 a pinned sidebar stays pinned; in a narrow window Enter leaves
   return same(out, ["pinned", "pinned", "pinned", "strip", "pinned", "pinned"]);
 });
 await check("T2 it does not open over a question: unsaved changes, sign out", async () => {
-  const p = await signedIn("#/linkshell"), out = []; await unsaved(p).fill("x");
+  const p = await signedIn("#/linkshell/ls-1"), out = []; await unsaved(p).fill("x");
   await press(p, "Go to Trash by code"); await question(p).waitFor(); for (const key of ["Meta+k", "Control+k"]) await p.keyboard.press(key); await p.waitForTimeout(200); out.push(await cp(p).count(), await question(p).count()); await answer(p, "Cancel");
   await press(p, "Sign out"); await question(p).waitFor(); await p.keyboard.press("Meta+k"); await p.waitForTimeout(200); out.push(await cp(p).count()); await answer(p, "Cancel");
   await show(p);
@@ -241,7 +241,7 @@ await check("T2 it does not open over a question: unsaved changes, sign out", as
 
 // ---- shortcuts
 await check("7.28 the defaults count when Settings cannot be read", async () => {
-  const p = await signedIn("#/linkshell"); await p.route("**/api/settings", (r) => r.fulfill({ status: 500, json: {} })); await p.reload(); await p.getByRole("region", { name: "Shortcuts" }).waitFor();
+  const p = await signedIn("#/linkshell/ls-1"); await p.route("**/api/settings", (r) => r.fulfill({ status: 500, json: {} })); await p.reload(); await p.getByRole("region", { name: "Shortcuts" }).waitFor();
   const keys = await badges(p); await go(p, "#/prompts"); await find(p).waitFor(); await p.keyboard.press("Meta+Shift+s"); const out = [await active(p), await badge(p).innerText(), keys];
   const i = problems.findIndex((m) => m.includes("status of 500")); if (i < 0) return "the failure was not seen"; problems.splice(i, 1);
   return same(out, ["Search prompts", "⌘⇧S", ["⌘⌥N", "⌘⌥O"]]);
@@ -256,14 +256,14 @@ await check("7.28 a key changed in the released app counts here after a reload, 
   return same(out, ["nothing", "⌘⇧S", "nothing", "Search prompts"]);
 });
 await check("7.29 it looks at the place of the key: Option's characters and another keyboard layout change nothing", async () => {
-  const p = await signedIn("#/linkshell"), key = (key, code, more) => send(p, { key, code, metaKey: true, ...more });
+  const p = await signedIn("#/linkshell/ls-1"), key = (key, code, more) => send(p, { key, code, metaKey: true, ...more });
   const out = [await key("˜", "KeyN", { altKey: true }), await key("s", "KeyD", { shiftKey: true }), await key("ø", "NumpadEnter"), await pressed(p)];
   await go(p, "#/prompts"); await find(p).waitFor(); out.push(await key("ы", "KeyS", { shiftKey: true }), await active(p));
   return same(out, [true, false, false, "New prompt pressed 1 times, Done 0 times", true, "Search prompts"]);
 });
 await check("7.30 7.31 on a Mac only ⌘ counts, elsewhere only Ctrl; shown as ⌘⇧S or Ctrl+Shift+S, on buttons and in fields", async () => {
   const out = [];
-  for (const p of [await signedIn("#/linkshell"), await elsewhere("Win32", "#/linkshell")]) {
+  for (const p of [await signedIn("#/linkshell/ls-1"), await elsewhere("Win32", "#/linkshell/ls-1")]) {
     await p.getByRole("region", { name: "Shortcuts" }).waitFor(); const keys = await badges(p); await go(p, "#/prompts"); await find(p).waitFor();
     for (const key of ["Control+Shift+s", "Meta+Shift+s", "Control+Meta+Shift+s"]) { await p.keyboard.press(key); out.push(await active(p) === "Search prompts"); await p.evaluate(() => document.activeElement.blur()); }
     out.push(await find(p).getAttribute("title"), await badge(p).innerText(), keys);
@@ -285,7 +285,7 @@ await check("7.33 the Search key puts the cursor in the page's search field and 
   return same(out, [[true, "koi pond"], "nothing", "#/trash"]);
 });
 await check("7.34 the button keys press the visible button; nothing when it is turned off, hidden or not there", async () => {
-  const p = await signedIn("#/linkshell"), out = [], both = async () => { await p.keyboard.press("Meta+Alt+n"); await p.keyboard.press("Meta+Alt+o"); out.push(await pressed(p)); };
+  const p = await signedIn("#/linkshell/ls-1"), out = [], both = async () => { await p.keyboard.press("Meta+Alt+n"); await p.keyboard.press("Meta+Alt+o"); out.push(await pressed(p)); };
   const set = (f) => p.locator("[data-hotkey]").evaluateAll((l, code) => l.forEach((b) => new Function("b", code)(b)), f);
   await both(); await set("b.disabled = true"); await both(); await set("b.disabled = false; b.style.display = 'none'"); await both(); await set("b.style.display = ''"); await both();
   await set("if (b.dataset.hotkey === 'new') b.dataset.hotkey = 'note'"); await p.keyboard.press("Meta+Shift+e"); out.push(await pressed(p));   // + Note
@@ -298,7 +298,7 @@ await check("7.34 the button keys press the visible button; nothing when it is t
 
 // ---- Esc
 await check("7.35 Esc lets go of a focused field or button; in a search field Chrome also clears the text", async () => {
-  const p = await signedIn("#/linkshell"), out = [];
+  const p = await signedIn("#/linkshell/ls-1"), out = [];
   await unsaved(p).fill("stays"); await p.keyboard.press("Escape"); out.push(await active(p), await unsaved(p).inputValue());
   await p.getByRole("button", { name: "Standard", exact: true }).focus(); await p.keyboard.press("Escape"); out.push(await active(p));
   await unsaved(p).fill(""); await go(p, "#/prompts"); await find(p).fill("koi"); await p.keyboard.press("Escape"); out.push(await active(p), await find(p).inputValue());
@@ -370,7 +370,7 @@ await check("7.43 the page name in the breadcrumb and the key give the same resu
 });
 
 if (process.env.SHOTS) for (const [width, height] of [[1600, 900], [1180, 560], [400, 850]]) for (const colorScheme of ["light", "dark"]) {
-  const p = await signedIn("#/linkshell", { viewport: { width, height }, colorScheme }), shot = (name) => p.screenshot({ path: `${process.env.SHOTS}/palette-${width}-${colorScheme}-${name}.png` });
+  const p = await signedIn("#/linkshell/ls-1", { viewport: { width, height }, colorScheme }), shot = (name) => p.screenshot({ path: `${process.env.SHOTS}/palette-${width}-${colorScheme}-${name}.png` });
   await hover(p); await shot("side"); await p.mouse.move(width - 10, 300); await stateIs(p, "strip");
   await show(p); await shot("all"); await type(p, "set"); await p.keyboard.press("ArrowDown"); await shot("found"); await type(p, "zzz"); await shot("none"); await p.keyboard.press("Escape"); await closed(p);
   await find(p).scrollIntoViewIfNeeded(); await p.keyboard.press("Meta+Shift+s"); await shot("field");

@@ -14,6 +14,7 @@ import { newChat } from "@/pages/collections/chat/store";
 import { rebuildGallery } from "@/pages/gallery/data";
 import { currentSource, remember, slideHref, slideIds, slideTitles } from "@/pages/gallery/mode";
 import { listed, hrefOf } from "@/pages/collections/data";
+import { hrefOf as projectHref, listed as projects } from "@/pages/linkshell/data";
 import { SAMPLES, type SamplesState, askAddSamples, askRemoveSamples, hasSamples } from "@/lib/samples";
 import { useSession } from "@/lib/session";
 import { setMode, useDark } from "@/lib/theme";
@@ -81,6 +82,12 @@ const collectionEntries = (): Entry[] => [
   ...listed.filter((c) => !c.builtin).map((c) => link(c.name, "Collection", hrefOf(c.id), "open knowledge documents " + c.tags.join(" "), <SearchIcon />)),
   ...listed.filter((c) => c.builtin).map((c) => link(c.name, "Collection", hrefOf(c.id), "open knowledge library studio prompts", <SearchIcon />)),
 ];
+const newProject = () => when("[data-new-project]", () => document.querySelector<HTMLElement>("[data-new-project]")!.click());
+/** The Linkshell projects by name, as the list last had them. */
+const linkshellEntries = (): Entry[] => [
+  { label: "New Linkshell project", where: "Linkshell", keywords: "new create plan canvas project", kind: "Action", icon: <PlusIcon />, to: "#/linkshell", run: newProject },
+  ...projects.map((p) => link(p.name, "Linkshell project", projectHref(p.id), "open canvas plan " + p.tags.join(" "), <SearchIcon />)),
+];
 /** On a collection's page. */
 const openCollection = (): Entry[] => {
   const id = /^#\/collections\/([^/?]+)/.exec(location.hash)?.[1];
@@ -111,6 +118,7 @@ const entries = ({ pinned, setPinned, signOut }: Doing, login: boolean, dark: bo
   ...studioActions(),
   ...openCollection(),
   ...collectionEntries(),
+  ...linkshellEntries(),
   { label: pinned ? "Unpin sidebar (auto-hide)" : "Pin sidebar open", where: "", keywords: "navigation menu toggle", kind: "Action", icon: <PanelLeftIcon />, run: () => setPinned(!pinned) },
   ...others,
 ];

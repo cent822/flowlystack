@@ -10,6 +10,7 @@
     .venv/bin/python scripts/test_server.py --documents   about 30 made-up documents in three collections, two saved chats that cite some of them (with --library or alone)
     .venv/bin/python scripts/test_server.py --lattice     about 20 more Library prompts and one Linkshell project for the Lattice: sessions that follow each other, copies of one text, shared files, links and ticket ids (with --library or alone)
     .venv/bin/python scripts/test_server.py --entities    about 14 entities in four runs for the Lattice (with --lattice; see ENT_RUNS)
+    .venv/bin/python scripts/test_server.py --linkshell   four made-up Linkshell projects for its list (see write_linkshell): finished, in progress, not started, empty (with --library or alone)
     .venv/bin/python scripts/test_server.py --open-settings   Settings may change the Ollama address, the update check and link previews
 
 While it runs, from a second Terminal window (with the same --port, if you chose one), to see live updates:
@@ -18,6 +19,7 @@ While it runs, from a second Terminal window (with the same --port, if you chose
     .venv/bin/python scripts/test_server.py add-prompt            one more Library prompt
     .venv/bin/python scripts/test_server.py add-lattice           the --lattice data, added to a server that is running (once)
     .venv/bin/python scripts/test_server.py add-entities          the --entities data, added to a server that is running (once; needs the --lattice data and the Studio prompts)
+    .venv/bin/python scripts/test_server.py add-linkshell         the --linkshell data, added to a server that is running (once)
     .venv/bin/python scripts/test_server.py add-trash             five deleted things: one of each kind that the Trash can hold
     .venv/bin/python scripts/test_server.py restart --away 10     away for 10 seconds, then back with the same data
 
@@ -302,6 +304,110 @@ def write_lattice_linkshell(base: str, cookie: str) -> None:
               {"id": "b-ref", "type": "reference", "title": "Pond guide", "x": start["x"] + 260, "y": start["y"] + 160, "w": 190, "h": 88, "urls": ["https://example.com/pond-guide"]}]
     r = call(base, "/api/linkshell/%s/graph" % pid, {"graph": {"blocks": blocks, "links": [{"from": start["id"], "to": "b-prompt", "kind": "order"}], "frames": [], "viewport": g.get("viewport", {})}, "rev": g["rev"]}, cookie, "PUT")[0]
     call(base, "/api/linkshell/%s/blocks/b-prompt/text" % pid, {"text": LATTICE_TWICE, "message": ""}, cookie, "PUT")
+
+
+def png(w: int, h: int, rgb: tuple) -> bytes:
+    """A small made-up picture of one colour (standard library only), for a Reference block's files."""
+    import struct
+    import zlib
+
+    def chunk(kind: bytes, data: bytes) -> bytes:
+        return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data) & 0xFFFFFFFF)
+    rows = b"".join(b"\x00" + bytes(rgb) * w for _ in range(h))
+    return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 2, 0, 0, 0)) + chunk(b"IDAT", zlib.compress(rows)) + chunk(b"IEND", b"")
+
+
+LS_NAMES = ("Personal website", "Recipe app", "Garden calendar", "Blank plan")
+
+
+def write_linkshell(base: str, cookie: str, tmp: Path) -> None:
+    """--linkshell: four made-up Linkshell projects, written through the app's own routes (the same names, ids of blocks and texts every time):
+    "Personal website" (finished: every step Done, two phases, a Spec), "Recipe app" (in progress: one step Done, one Skipped with a step note, one Ready, one To do;
+    two phases, the second collapsed; every block type; both link kinds; a Prompt with three versions; a Reference with two small pictures, a note on each file and a
+    web link; one block removed from the canvas into .removed/; starred and tagged), "Garden calendar" (not started: three To do steps, tagged) and "Blank plan"
+    (only its Brief: "no prompts yet"). Their "edited" times are spread over days afterwards, by writing the throwaway project files. Only ever run against a
+    throwaway server."""
+    def do(method: str, path: str, body=None):
+        return call(base, "/api/linkshell" + path, body, cookie, method)[0]
+
+    def blk(bid, kind, title, x, y, frame="", status="todo", **more):
+        return {"id": bid, "type": kind, "title": title, "x": x, "y": y, "w": 190, "h": 88, "frame": frame, "status": status, **more}
+
+    def frm(fid, title, x, y, w, h, collapsed=False):
+        return {"id": fid, "title": title, "x": x, "y": y, "w": w, "h": h, "collapsed": collapsed}
+
+    def make(name, brief, blocks=(), links=(), frames=(), texts=None, files=None, removed=None, tags=(), star=False):
+        d = do("POST", "", {"name": name, "brief": brief})
+        pid, g = d["project"]["id"], d["graph"]
+        start = dict(next(b for b in g["blocks"] if b["type"] == "start"), status="done" if blocks else "todo")
+        fix = lambda x: start["id"] if x == "START" else x
+        blocks = [dict(b) for b in blocks]
+        for bid, items in (files or {}).items():   # a Reference's pictures, uploaded as the raw body, with a note on each file
+            block = next(b for b in blocks if b["id"] == bid)
+            block["assets"], block["file_notes"] = [], {}
+            for fname, data, note in items:
+                stored = do("PUT", "/%s/assets?name=%s" % (pid, fname), data)["asset"]
+                block["assets"].append(stored)
+                if note:
+                    block["file_notes"][stored] = note
+        everything = [start, *blocks] if blocks else [start]
+        edges = [{**l, "from": fix(l["from"]), "to": fix(l["to"])} for l in links]
+        if removed:   # saved on the canvas first, then taken off it: its files wait in .removed/
+            g = do("PUT", "/%s/graph" % pid, {"graph": {"blocks": [*everything, removed[0]], "links": [], "frames": list(frames), "viewport": g["viewport"]}, "rev": g["rev"]})["graph"]
+            do("PUT", "/%s/blocks/%s/text" % (pid, removed[0]["id"]), {"text": removed[1], "message": ""})
+        if blocks:
+            g = do("PUT", "/%s/graph" % pid, {"graph": {"blocks": everything, "links": edges, "frames": list(frames), "viewport": g["viewport"]}, "rev": g["rev"]})["graph"]
+        for bid, versions in (texts or {}).items():   # every saved text is a version (Prompt and Spec), oldest first
+            for text, message in versions:
+                do("PUT", "/%s/blocks/%s/text" % (pid, bid), {"text": text, "message": message})
+        if tags or star:
+            do("PATCH", "/" + pid, {"tags": list(tags), "star": star})
+        return pid
+
+    ids = {}
+    ids["Personal website"] = make(
+        "Personal website", "A one-page portfolio in plain HTML and CSS.",
+        [blk("b-scaffold", "prompt", "Scaffold the page", 320, 90, "f-setup", "done", agent="claude"), blk("b-style", "prompt", "Write the styles", 560, 90, "f-setup", "done", agent="claude"),
+         blk("b-hero", "prompt", "Hero section", 320, 330, "f-pages", "done", agent="codex"), blk("b-contact", "prompt", "Contact form", 560, 330, "f-pages", "done", agent="claude"),
+         blk("b-rules", "spec", "Design rules", 120, 330, "", "todo")],
+        [{"from": "START", "to": "b-scaffold", "kind": "order"}, {"from": "b-scaffold", "to": "b-style", "kind": "order"}, {"from": "b-style", "to": "b-hero", "kind": "order"},
+         {"from": "b-hero", "to": "b-contact", "kind": "order"}, {"from": "b-rules", "to": "b-hero", "kind": "context"}],
+        [frm("f-setup", "Phase 1 · Setup", 290, 40, 520, 190), frm("f-pages", "Phase 2 · Pages", 290, 280, 520, 190)],
+        {"b-scaffold": [("Create index.html, styles.css and a small folder layout.\n\nNo framework.", "")], "b-style": [("Write the styles: one calm colour, one font, room to breathe.", "")],
+         "b-hero": [("Build the hero: a name, one line about me and a picture.", "")], "b-contact": [("Add a contact form that opens the visitor's mail app.", "")],
+         "b-rules": [("Keep the page under 100 KB. No tracking, no outside fonts.", "")]},
+        tags=["web", "personal"])
+    ids["Recipe app"] = make(
+        "Recipe app", "A small app to keep family recipes: a list, a page for each recipe and a shopping list.",
+        [blk("b-schema", "prompt", "Design the data", 320, 90, "f-plan", "done", agent="claude"),
+         blk("b-api", "prompt", "Write the API", 560, 90, "f-plan", "skipped", agent="codex", note="Skipped: the host already has one."),
+         blk("b-list", "prompt", "Recipe list screen", 320, 330, "f-screens", "todo", agent="claude"),
+         blk("b-detail", "prompt", "Recipe page", 560, 330, "f-screens", "todo", agent="ollama"),
+         blk("b-style", "spec", "House style", 80, 330, "", "todo"), blk("b-note", "note", "Ask Mira about the shopping list", 80, 470, "", "todo"),
+         blk("b-ref", "reference", "Layout ideas", 80, 200, "", "todo", urls=["https://example.com/recipe-layouts"])],
+        [{"from": "START", "to": "b-schema", "kind": "order"}, {"from": "b-schema", "to": "b-api", "kind": "order"}, {"from": "b-api", "to": "b-list", "kind": "order"},
+         {"from": "b-list", "to": "b-detail", "kind": "order"}, {"from": "b-style", "to": "b-list", "kind": "context"}, {"from": "b-ref", "to": "b-list", "kind": "context"}],
+        [frm("f-plan", "Phase 1 · Plan", 290, 40, 520, 190), frm("f-screens", "Phase 2 · Screens", 290, 280, 520, 190, True)],
+        {"b-schema": [("Design the tables for recipes, ingredients and steps.", "")], "b-api": [("Write a small JSON API for the recipes.", "")],
+         "b-list": [("Build the recipe list screen.", ""), ("Build the recipe list screen: search, tags and a star.", "Added the controls"), ("Build the recipe list screen: search, tags and a star. Keep it to one column.", "One column")],
+         "b-detail": [("Build the page of one recipe, with a button for the shopping list.", "")], "b-style": [("Soft colours, large text, one accent.", "")]},
+        files={"b-ref": [("layout-grid.png", png(48, 32, (140, 170, 150)), "Three columns on a wide screen."), ("layout-list.png", png(32, 48, (200, 160, 120)), "")]},
+        removed=(blk("b-old", "prompt", "An idea left out", 80, 600, "", "todo"), "Add a login. Left out: this app has one user."),
+        tags=["app", "family"], star=True)
+    ids["Garden calendar"] = make(
+        "Garden calendar", "When to sow, water and pick, month by month.",
+        [blk("b-months", "prompt", "List the months", 320, 90, "", "todo", agent="claude"), blk("b-plants", "prompt", "List the plants", 560, 90, "", "todo", agent="claude"),
+         blk("b-print", "prompt", "A page to print", 800, 90, "", "todo", agent="codex")],
+        [{"from": "START", "to": "b-months", "kind": "order"}, {"from": "b-months", "to": "b-plants", "kind": "order"}, {"from": "b-plants", "to": "b-print", "kind": "order"}],
+        texts={"b-months": [("List the twelve months and what to do in the garden in each.", "")], "b-plants": [("List ten easy plants with their months.", "")], "b-print": [("Make one printable page.", "")]},
+        tags=["home"])
+    ids["Blank plan"] = make("Blank plan", "")
+    now = time.time()
+    for name, age in (("Recipe app", 2 * 3600), ("Garden calendar", 26 * 3600), ("Personal website", 5 * 86400), ("Blank plan", 9 * 86400)):   # the list's "edited" column
+        for pj in (tmp / "prompts" / "linkshell").glob(ids[name] + "/project.json"):
+            p = json.loads(pj.read_text())
+            p["updated_at"] = now - age
+            pj.write_text(json.dumps(p, indent=2))
 
 
 ENT_PROMPTS = [   # --entities: four more Library prompts of its own (the quotes must not depend on prompts that other checks edit or delete): they name people, a company, a test and a report (text, session, project, minutes ago)
@@ -634,6 +740,13 @@ def command(name: str, port: int, away: float) -> None:
         write_lattice_prompts(env)
         write_lattice_linkshell("http://127.0.0.1:%d" % port, post("http://127.0.0.1:%d" % port, "/api/auth/login", {"username": USER, "password": PASSWORD}))
         print("Added about 20 Library prompts and one Linkshell project for the Lattice. Its picture is built again in a few seconds.")
+    elif name == "add-linkshell":
+        base = "http://127.0.0.1:%d" % port
+        cookie = post(base, "/api/auth/login", {"username": USER, "password": PASSWORD})
+        if any(i["name"] in LS_NAMES for i in call(base, "/api/linkshell", None, cookie, "GET")[0]["items"]):
+            raise SystemExit("add-linkshell: the Linkshell projects of --linkshell are there already (add them once).")
+        write_linkshell(base, cookie, tmp)
+        print("Added four Linkshell projects: finished, in progress, not started and empty. The list shows them when it is opened.")
     elif name == "add-entities":
         write_entities(env)
         print("Added the entity layer (four runs, 16 entities written, 13 of them in the picture). The Lattice shows it the next time it is looked at.")
@@ -661,7 +774,7 @@ def stop(server) -> None:
 
 def main() -> None:
     ap = argparse.ArgumentParser(description="A throwaway FlowlyStack with made-up data.")
-    ap.add_argument("command", nargs="?", choices=("add-usage", "add-prompt", "add-trash", "add-lattice", "add-entities", "restart"), help="something to do with the test server that is running; without it one is started")
+    ap.add_argument("command", nargs="?", choices=("add-usage", "add-prompt", "add-trash", "add-lattice", "add-entities", "add-linkshell", "restart"), help="something to do with the test server that is running; without it one is started")
     ap.add_argument("--away", type=float, default=0, help="for restart: how many seconds it stays away")
     ap.add_argument("--port", type=int, default=8380)
     ap.add_argument("--empty", action="store_true", help="no account and no data: the first visit")
@@ -670,6 +783,7 @@ def main() -> None:
     ap.add_argument("--thousands", action="store_true", help="3,000 made-up Library prompts (instead of --library), to measure the Gallery")
     ap.add_argument("--documents", action="store_true", help="about 30 made-up documents in three collections and two saved chats that cite some of them")
     ap.add_argument("--lattice", action="store_true", help="about 20 more Library prompts and one Linkshell project for the Lattice (sessions, copies, shared files, links and ticket ids)")
+    ap.add_argument("--linkshell", action="store_true", help="four made-up Linkshell projects for its list: finished, in progress, not started, empty")
     ap.add_argument("--entities", action="store_true", help="the Lattice's entity layer: four runs written through the backend's own validator (needs --lattice)")
     ap.add_argument("--open-settings", action="store_true", help="leave the Ollama address, the update check and link previews to Settings instead of locking them through the environment; the update check and Ollama still point where nothing answers")
     a = ap.parse_args()
@@ -716,6 +830,8 @@ def main() -> None:
             write_documents(base, tmp, env)
         if a.lattice and not a.empty:
             write_lattice_linkshell(base, cookie)
+        if a.linkshell and not a.empty:
+            write_linkshell(base, cookie, tmp)
         if a.entities and not a.empty:
             if not a.lattice:
                 raise SystemExit("--entities needs --lattice (its quotes come from the Lattice prompts).")

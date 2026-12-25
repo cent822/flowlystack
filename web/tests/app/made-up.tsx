@@ -46,7 +46,7 @@ export function MadeUpPage() {
       <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1">
         {rows.map(([k, v], i) => <div key={i} className="contents"><dt className="hint">{k}</dt><dd className="[overflow-wrap:anywhere]">{v}</dd></div>)}
       </dl>
-      <a className="hint justify-self-start underline" href="#/linkshell">Back to the test links</a>
+      <a className="hint justify-self-start underline" href="#/linkshell/ls-1">Back to the test links</a>
     </section>
   );
 }
