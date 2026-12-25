@@ -6,7 +6,8 @@ import { forceCollide, forceLink, forceManyBody, forceSimulation, forceX, forceY
 import { LINE, type LineKey, TYPE_SHAPE, isType, typeVar } from "../colours";
 import { type LayoutName, type Placed, place } from "./layouts";
 
-export type GraphNode = { id: string; t: string; n: string; d: number };
+/** `c`, `kl`: an entity's colour (light, dark) and its kind's word. */
+export type GraphNode = { id: string; t: string; n: string; d: number; c?: [string, string]; kl?: string };
 export type GraphLink = { s: string; t: string; k: string; w: number; key: LineKey; lab: string };
 type N = GraphNode & { r: number; x: number; y: number; vx?: number; vy?: number; fx?: number | null; fy?: number | null; p1: number; p2: number; f1: number; f2: number; ox?: number; oy?: number };
 type L = { source: string | N; target: string | N; k: string; w: number; key: LineKey; lab: string; off?: boolean };
@@ -346,11 +347,11 @@ export function createGraph(host: HTMLElement, cb: Callbacks, opts: Options) {
       ctx.restore();
     } else strokeLines(ctx, focus, links.length > LAYER_LINKS && moving());
     // nodes: the colour of the type, cached for the frame
-    const cols: Record<string, string> = {};
+    const cols: Record<string, string> = {}, dk = document.documentElement.classList.contains("dark") ? 1 : 0;
     ctx.strokeStyle = bg; ctx.lineWidth = 2 / tf.k; ctx.lineJoin = "round";
     for (const n of nodes) {
       ctx.globalAlpha = lit(n) ? 1 : 0.16;
-      ctx.fillStyle = (cols[n.t] ||= css(typeVar(n.t))) || muted;
+      ctx.fillStyle = (n.c ? n.c[dk] : (cols[n.t] ||= css(typeVar(n.t)))) || muted;   // an entity takes its kind's colour (step 5a), anything else its type's
       shape(n, n.r * tf.k >= 2.5 ? 1 : 0);   // a ring on a speck of a few pixels would only eat it (and costs a stroke for each of thousands of nodes)
     }
     ctx.globalAlpha = 1;

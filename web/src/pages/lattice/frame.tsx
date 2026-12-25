@@ -40,7 +40,7 @@ export function Frame({ snap, sub, building }: { snap: Snapshot; sub: Subset; bu
       hover: (n, e) => {
         if (!n || !e) { setTip(null); return; }
         const r = el.getBoundingClientRect();
-        setTip({ text: `${n.n} · ${isType(n.t) ? TYPE_LABEL[n.t] : n.t}`, x: e.clientX - r.left, y: e.clientY - r.top });
+        setTip({ text: n.t === "entity" ? `${n.n} · entity (${n.kl})` : `${n.n} · ${isType(n.t) ? TYPE_LABEL[n.t] : n.t}`, x: e.clientX - r.left, y: e.clientY - r.top });
       },
       view: (t) => { kept.view = t; },
     }, { pos: kept.pos, view: kept.view, isStatic: new URLSearchParams(location.search).has("static") });
@@ -82,7 +82,7 @@ export function Frame({ snap, sub, building }: { snap: Snapshot; sub: Subset; bu
   }, [layout]);
   useEffect(() => { const found = findDrawn(sub, text); graph.current?.setHighlight(found.length ? new Set(found.slice(0, LIT).map((n) => n.id)) : null); }, [sub, text]);   // the Search box lights its matches
   useEffect(() => { graph.current?.redraw(); }, [dark]);   // a change of theme: colours are read again when the frame is drawn
-  const said = `${sub.items.toLocaleString("en-US")} items, ${sub.links.length.toLocaleString("en-US")} connections shown${focus ? ", focused view" : ""}`;
+  const said = `${sub.items.toLocaleString("en-US")} items${sub.entities ? `, ${sub.entities.toLocaleString("en-US")} entities` : ""}, ${sub.links.length.toLocaleString("en-US")} connections shown${focus ? ", focused view" : ""}`;
   useEffect(() => {
     graph.current?.setLabel(`Graph of your material, ${LAYOUTS[focus ? "organic" : layout].label} layout: ${said}. The panel on the right lists the chosen item and what it connects to. Keys: plus and minus zoom, arrow keys pan.`);
   }, [said, layout, focus]);

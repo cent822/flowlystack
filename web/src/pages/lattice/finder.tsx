@@ -8,11 +8,11 @@ import { dialogOpen, matches } from "@/lib/hotkeys";
 import { type Findable, rank } from "@/lib/rank";
 import { TYPE_LABEL, isType } from "./colours";
 import type { Snapshot } from "./data";
-import { TypeMark } from "./legend";
+import { NodeMark } from "./legend";
 import { pick } from "./pick";
 
 const TOP = 40;
-type Item = Findable & { id: string; t: string };
+type Item = Findable & { id: string; t: string; c?: [string, string]; word: string };
 
 /** Mounted while the picture is shown; it listens for the Search key. */
 export function Finder({ snap }: { snap: Snapshot }) {
@@ -35,7 +35,10 @@ export function Finder({ snap }: { snap: Snapshot }) {
 
 const keys = "flex items-center gap-1 [&>kbd]:bg-(--card)";
 function Body({ snap, done }: { snap: Snapshot; done: (id: string) => void }) {
-  const items = useMemo<Item[]>(() => snap.nodes.map((n) => ({ id: n.id, t: n.t, label: n.n || "", where: "", keywords: isType(n.t) ? TYPE_LABEL[n.t] : n.t })), [snap]);
+  const items = useMemo<Item[]>(() => snap.nodes.map((n) => {
+    const word = n.t === "entity" ? n.kl! : isType(n.t) ? TYPE_LABEL[n.t] : n.t;   // an entity says its kind ("Person"), not just "Entity"
+    return { id: n.id, t: n.t, c: n.c, word, label: n.n || "", where: "", keywords: n.t === "entity" ? `entity ${word} ${(n.al || []).join(" ")}` : word };
+  }), [snap]);
   const [text, setText] = useState(""), all = useMemo(() => (text.trim() ? rank(items, text) : []), [items, text]), shown = all.slice(0, TOP);
   const count = !text.trim() ? "" : all.length > TOP ? `${all.length.toLocaleString("en-US")} results · top ${TOP} shown` : `${all.length.toLocaleString("en-US")} result${all.length === 1 ? "" : "s"}`;
   return (
@@ -49,9 +52,9 @@ function Body({ snap, done }: { snap: Snapshot; done: (id: string) => void }) {
         <CommandList>
           {(c: Item) => (
             <CommandItem key={c.id} value={c} onClick={() => done(c.id)} className="min-h-8 cursor-pointer gap-2.5 px-2.5 font-medium data-highlighted:bg-(--selected) pointer-coarse:min-h-11 sm:min-h-8">
-              {isType(c.t) && <TypeMark type={c.t} />}
+              <NodeMark n={c} />
               <span className="truncate" title={c.label}>{c.label}</span>
-              <span className="small ms-auto shrink-0">{isType(c.t) ? TYPE_LABEL[c.t] : c.t}</span>
+              <span className="small ms-auto shrink-0">{c.word}</span>
             </CommandItem>
           )}
         </CommandList>

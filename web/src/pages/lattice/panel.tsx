@@ -8,7 +8,8 @@ import { toast } from "@/lib/toast";
 import { AddDialog, TagDialog, readTags } from "./actions";
 import { TYPE_LABEL, isType } from "./colours";
 import type { GNodeRow, Snapshot } from "./data";
-import { TypeMark } from "./legend";
+import { NodeMark, TypeMark } from "./legend";
+import { Sources, useDeleteEntity } from "./entity-panel";
 import { collectionsOfDocument, groupsOf, openHref } from "./kinds";
 import { pick } from "./pick";
 import { setFocus, useChosen, useFilters, useFocus } from "./store";
@@ -27,6 +28,7 @@ export function Panel({ snap, refresh }: { snap: Snapshot; refresh: () => Promis
     setKept(n); setAdding(true);
   };
   const tagIt = async () => { const t = await readTags(n!); if (t) { setKept(n); setTags(t); setTagging(true); } };
+  const [del, question] = useDeleteEntity(), entity = n?.t === "entity";
   const href = n ? openHref(snap, n, at!) : "";
   const groups = n ? groupsOf(snap, at!, f) : [];
   return (
@@ -36,15 +38,20 @@ export function Panel({ snap, refresh }: { snap: Snapshot; refresh: () => Promis
           {n ? (
             <>
               <h2 className="break-words font-semibold text-[17px] leading-[1.35]" title={n.n}>{n.n}</h2>
-              <p className="small inline-flex flex-wrap items-center gap-1.5" data-sub="">
-                {isType(n.t) && <TypeMark type={n.t} />}{isType(n.t) ? TYPE_LABEL[n.t] : n.t}{n.rk ? ` (${n.rk})` : ""} · {plural(n.d)}
+              <p className="small" data-sub="">
+                {entity ? <><span className="me-1.5 inline-flex align-middle"><NodeMark n={n} /></span>Entity · {n.kl}{n.kw ? ` (was ${n.kw}, deleted)` : ""} · made by an agent · {plural(n.d)}</>
+                  : <>{isType(n.t) && <span className="me-1.5 inline-flex align-middle"><TypeMark type={n.t} /></span>}{isType(n.t) ? TYPE_LABEL[n.t] : n.t}{n.rk ? ` (${n.rk})` : ""} · {plural(n.d)}</>}
               </p>
+              {entity && !!n.al?.length && <p className="text-[14px] leading-[1.5]" data-alias=""><span className="small">Also called</span> {n.al.join(", ")}</p>}
+              {entity && n.note && <p className="text-[14px] leading-[1.5]" data-note="">{n.note}</p>}
               <div className="flex flex-wrap gap-2" data-buttons="">
                 {href && <Button variant="outline" size="sm" render={<a href={href} />}>Open</Button>}
                 {n.t !== "tag" && focus?.id !== n.id && <Button variant="outline" size="sm" data-act="focus" onClick={() => setFocus({ id: n.id, depth: 1 })}>Focus on this</Button>}
+                {entity && <Button variant="outline" size="sm" data-act="delent" onClick={() => del(n.id, n.n)}>Delete entity</Button>}
                 {(n.t === "prompt" || n.t === "studio") && <Button variant="outline" size="sm" data-act="tag" onClick={tagIt}>Tag</Button>}
                 {n.t === "document" && <Button variant="outline" size="sm" data-act="add" onClick={addToCollection}>Add to collection</Button>}
               </div>
+              {entity && <Sources snap={snap} id={n.id} />}
               {groups.length ? groups.map((g) => (
                 <section key={g.key} data-group={g.key} className="grid grid-cols-[minmax(0,1fr)] gap-1">
                   <h3 className="mt-2 flex items-baseline gap-2 font-semibold text-[14px] leading-[1.35]">{g.label} <span className="small num" data-count="">{(g.rows.length + g.more).toLocaleString("en-US")}</span></h3>
@@ -53,7 +60,7 @@ export function Panel({ snap, refresh }: { snap: Snapshot; refresh: () => Promis
                       <li key={r.id}>
                         <button type="button" data-pick={r.id} title={r.n} onClick={() => pick(snap, r.id)}
                           className="flex w-full min-w-0 cursor-pointer items-center gap-2 rounded-md px-1.5 py-1 text-start font-medium text-[14px] leading-[1.35] hover:bg-(--hover) focus-visible:outline-2 focus-visible:outline-(--focus)">
-                          {isType(r.t) && <TypeMark type={r.t} />}<span className="min-w-0 flex-1 truncate">{r.n}</span>
+                          <NodeMark n={r} /><span className="min-w-0 flex-1 truncate">{r.n}</span>{r.lab && <span className="small shrink-0">{r.lab}</span>}
                           {g.key === "similar" && <span className="small num shrink-0">{r.score.toFixed(2)}</span>}
                         </button>
                       </li>
@@ -72,6 +79,7 @@ export function Panel({ snap, refresh }: { snap: Snapshot; refresh: () => Promis
           )}
         </div>
       </ScrollArea>
+      {question}
       <TagDialog of={kept} tags={tags} open={tagging} close={() => setTagging(false)} saved={refresh} />
       <AddDialog of={kept} from={kept ? collectionsOfDocument(snap, nodeIndex(snap).get(kept.id) ?? 0) : []} others={kept ? snap.nodes.filter((c) => c.t === "collection" && !collectionsOfDocument(snap, nodeIndex(snap).get(kept.id) ?? 0).some((m) => m.id === c.id)) : []} open={adding} close={() => setAdding(false)} added={refresh} />
     </aside>

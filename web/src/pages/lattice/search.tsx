@@ -7,16 +7,15 @@ import { Kbd } from "@/components/ui/kbd";
 import { useHotkeyLabel } from "@/lib/hotkeys";
 import type { Snapshot } from "./data";
 import { type DrawNode, type Subset } from "./subset";
-import { isType } from "./colours";
-import { TypeMark } from "./legend";
+import { NodeMark } from "./legend";
 import { pick } from "./pick";
 import { setSearch, useSearch } from "./store";
 
 export const LISTED = 8, LIT = 200;
-/** The drawn items that match: a word in the title, or the type's word ("tag", "document"). */
+/** The drawn items that match: a word in the title, or the type's word ("tag", "document"); an entity also by its aliases. */
 export function findDrawn(sub: Subset, text: string): DrawNode[] {
   const q = text.trim().toLowerCase();
-  return q ? sub.nodes.filter((n) => n.n.toLowerCase().includes(q) || n.t.includes(q)) : [];
+  return q ? sub.nodes.filter((n) => n.n.toLowerCase().includes(q) || n.t.includes(q) || !!n.al?.some((a) => a.toLowerCase().includes(q))) : [];
 }
 
 export function Search({ snap, sub }: { snap: Snapshot; sub: Subset }) {
@@ -47,7 +46,7 @@ export function Search({ snap, sub }: { snap: Snapshot; sub: Subset }) {
             <li key={n.id} id={`${id}-${i}`} role="option" aria-selected={i === active} data-hit={n.id} title={n.n}
               onMouseDown={(e) => e.preventDefault()} onClick={() => choose(n)}
               className="flex min-w-0 cursor-pointer items-center gap-2 rounded-md px-1.5 py-1 font-medium text-[14px] leading-[1.35] hover:bg-(--hover) aria-selected:bg-(--selected)">
-              {isType(n.t) && <TypeMark type={n.t} />}<span className="min-w-0 flex-1 truncate">{n.n}</span>
+              <NodeMark n={n} /><span className="min-w-0 flex-1 truncate">{n.n}</span>
             </li>
           ))}
           {!hits.length && <li className="small" data-none="">Nothing visible matches. A hidden type or a lone item may.</li>}

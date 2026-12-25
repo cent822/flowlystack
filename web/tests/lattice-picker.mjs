@@ -11,7 +11,7 @@ const LAYOUT = { organic: ["Organic", "Spaces nodes by their connections. Good f
   concentric: ["Concentric", "The most connected nodes in the middle, then rings outward. Good for seeing what matters most."] };
 const NAMES = Object.keys(LAYOUT);
 const INTRO = "How the board arranges your items. Pick one and the nodes move into place.";
-const LATER = "Not rebuilt yet: Edit colours, Entities, Entity kinds, Build with an agent and Build with a local model.";
+const LATER = "Not rebuilt yet: Edit colours, Edit kinds and Build with a local model.";
 const verdict = (bad) => (bad.length ? { bad } : true), ok = (bad, why, v) => { if (v !== true) bad.push([why, v]); };
 const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 
@@ -85,7 +85,7 @@ export async function pickerChecks({ APP, open, ready, real, text, fake, G, view
     return same([r.title, r.intro, r.group, r.opts, r.close, await focused(p)], ["Layout", INTRO, 1, NAMES.map((n, i) => [n, LAYOUT[n][0], LAYOUT[n][1], i ? "false" : "true", i ? -1 : 0, !i]), "Close", "organic"]);
   });
   await check("4.2 keys: arrows move and wrap, Home and End do nothing, Tab goes to Close and back, Enter and Space pick, 1 to 5 pick, 0 6 7 and other keys keep it open, Esc, outside click and Close change nothing", async () => {
-    const p = await page(); const out = [], key = async (k) => { await p.keyboard.press(k); return focused(p); };
+    const p = await page(); const out = [], key = async (k) => { await p.keyboard.press(k); for (let i = 0; i < 15 && await p.evaluate(() => document.activeElement?.hasAttribute("data-base-ui-focus-guard")); i++) await wait(100); return focused(p); };   // Tab from Close passes a focus guard first: let the focus settle
     await openDialog(p);
     out.push(await key("ArrowDown"), await key("ArrowDown"), await key("ArrowUp"), await key("ArrowRight"), await key("ArrowLeft"), await key("Home"), await key("End"));   // clusters fans clusters fans clusters clusters clusters
     await key("ArrowUp"); out.push(await key("ArrowUp"));   // organic, then wraps to concentric

@@ -9,6 +9,7 @@
     .venv/bin/python scripts/test_server.py --thousands   3,000 made-up Library prompts, to see how the Gallery draws a big Library (instead of --library)
     .venv/bin/python scripts/test_server.py --documents   about 30 made-up documents in three collections, two saved chats that cite some of them (with --library or alone)
     .venv/bin/python scripts/test_server.py --lattice     about 20 more Library prompts and one Linkshell project for the Lattice: sessions that follow each other, copies of one text, shared files, links and ticket ids (with --library or alone)
+    .venv/bin/python scripts/test_server.py --entities    about 14 entities in four runs for the Lattice (with --lattice; see ENT_RUNS)
     .venv/bin/python scripts/test_server.py --open-settings   Settings may change the Ollama address, the update check and link previews
 
 While it runs, from a second Terminal window (with the same --port, if you chose one), to see live updates:
@@ -16,6 +17,7 @@ While it runs, from a second Terminal window (with the same --port, if you chose
     .venv/bin/python scripts/test_server.py add-usage             one more made-up session
     .venv/bin/python scripts/test_server.py add-prompt            one more Library prompt
     .venv/bin/python scripts/test_server.py add-lattice           the --lattice data, added to a server that is running (once)
+    .venv/bin/python scripts/test_server.py add-entities          the --entities data, added to a server that is running (once; needs the --lattice data and the Studio prompts)
     .venv/bin/python scripts/test_server.py add-trash             five deleted things: one of each kind that the Trash can hold
     .venv/bin/python scripts/test_server.py restart --away 10     away for 10 seconds, then back with the same data
 
@@ -302,6 +304,92 @@ def write_lattice_linkshell(base: str, cookie: str) -> None:
     call(base, "/api/linkshell/%s/blocks/b-prompt/text" % pid, {"text": LATTICE_TWICE, "message": ""}, cookie, "PUT")
 
 
+ENT_PROMPTS = [   # --entities: four more Library prompts of its own (the quotes must not depend on prompts that other checks edit or delete): they name people, a company, a test and a report (text, session, project, minutes ago)
+    ("Ask Sam Rivera at Orchard Co to review the pond budget before Friday.", "lat-ent-1", "orchard", 90),
+    ("Mira Okafor owns the pond budget, so ask her first. This prompt is deleted again by add-entities.", "lat-ent-gone", "orchard", 80),
+    ("Find why the login test fails only after the second run, then write a commit message for the staged changes.", "lat-ent-2", "lighthouse", 70),
+    ("Compare these two layouts and recommend one. Turn these meeting notes into a short list of decisions, and write a weekly report for the team.", "lat-ent-3", "paper-boat", 60),
+]
+# --entities: four runs written through the backend's own validator (kgraph.add_batch), so the data is the real format. `find` names the item by a piece of its text;
+# the quote is copied from that text. after: "hide" or "undo" (the state of the run afterwards). The kind "gadget" is added and deleted again (its entity shows as Other).
+ENT_RUNS = [
+    {"by": "Claude Code", "via": "mcp", "note": "Lantern notes pass", "after": "", "entities": [
+        {"name": "Lantern update", "kind": "product", "aliases": ["the lantern release"], "note": "The release the lantern prompts plan and describe."},
+        {"name": "KOI-123", "kind": "process", "aliases": ["KOI 123"], "note": "A ticket named in two prompts."},
+        {"name": "Pond guide", "kind": "product", "aliases": [], "note": ""},
+        {"name": "main.js", "kind": "technology", "aliases": ["frontend/js/main.js"], "note": "The file two prompts check."},
+        {"name": "Release note", "kind": "process", "aliases": [], "note": ""},
+        {"name": "Login test", "kind": "process", "aliases": [], "note": ""},
+        {"name": "Koi", "kind": "concept", "aliases": ["nishikigoi"], "note": "Ornamental carp."},
+        {"name": "Pond weather", "kind": "gadget", "aliases": [], "note": "Made with a kind that is deleted afterwards."}],
+     "edges": [
+        {"type": "mentions", "to": "Lantern update", "find": "Plan the lantern update.", "quote": "Plan the lantern update."},
+        {"type": "mentions", "to": "KOI-123", "find": "Open KOI-123 and summarise", "quote": "Open KOI-123 and summarise what it asks for"},
+        {"type": "mentions", "to": "Pond guide", "find": "Compare https://example.com/pond-guide", "quote": "https://example.com/pond-guide"},
+        {"type": "mentions", "to": "main.js", "find": "Check that frontend/js/main.js", "quote": "frontend/js/main.js still matches"},
+        {"type": "mentions", "to": "Release note", "find": "Write a short release note", "quote": "Write a short release note for the lantern update"},
+        {"type": "mentions", "to": "Login test", "find": "Find why the login test fails only after", "quote": "Find why the login test fails only after the second run"},
+        {"type": "mentions", "to": "Koi", "find": "Rewrite the pond guide summary", "quote": "reader who has never kept koi"},
+        {"type": "mentions", "to": "Pond weather", "find": "Another lone prompt about pond weather", "quote": "Another lone prompt about pond weather"},
+        {"type": "mentions", "to": "Lantern update", "find": "Write a short release note", "quote": "release note for the lantern update"},
+        {"type": "related", "from": "Lantern update", "to": "Release note", "label": "is announced in", "find": "Write a short release note", "quote": "release note for the lantern update"},
+        {"type": "related", "from": "Pond guide", "to": "Koi", "label": "teaches about", "find": "Rewrite the pond guide summary", "quote": "reader who has never kept koi"}]},
+    {"by": "local model: qwen2.5:7b-instruct", "via": "local", "note": "", "after": "", "entities": [
+        {"name": "Sam Rivera", "kind": "person", "aliases": ["Sam"], "note": ""},
+        {"name": "Orchard Co", "kind": "organization", "aliases": [], "note": ""},
+        {"name": "Weekly report", "kind": "process", "aliases": [], "note": ""},
+        {"name": "Commit message", "kind": "concept", "aliases": [], "note": ""},
+        {"name": "Mira Okafor", "kind": "person", "aliases": [], "note": "Her prompt is deleted afterwards (source no longer exists)."}],
+     "edges": [
+        {"type": "mentions", "to": "Sam Rivera", "find": "Ask Sam Rivera at Orchard Co", "quote": "Ask Sam Rivera at Orchard Co"},
+        {"type": "mentions", "to": "Orchard Co", "find": "Ask Sam Rivera at Orchard Co", "quote": "Sam Rivera at Orchard Co to review"},
+        {"type": "mentions", "to": "Weekly report", "find": "write a weekly report for the team", "quote": "write a weekly report for the team"},
+        {"type": "mentions", "to": "Commit message", "find": "Find why the login test fails only after", "quote": "write a commit message for the staged changes"},
+        {"type": "mentions", "to": "Mira Okafor", "find": "Mira Okafor owns the pond budget", "quote": "Mira Okafor owns the pond budget"},
+        {"type": "related", "from": "Sam Rivera", "to": "Orchard Co", "label": "works at", "find": "Ask Sam Rivera at Orchard Co", "quote": "Ask Sam Rivera at Orchard Co"}]},
+    {"by": "Claude Code", "via": "mcp", "note": "Draft pass (hidden)", "after": "hide", "entities": [
+        {"name": "Layout choice", "kind": "concept", "aliases": [], "note": ""}, {"name": "Draft idea", "kind": "concept", "aliases": [], "note": ""}],
+     "edges": [
+        {"type": "mentions", "to": "Layout choice", "find": "Compare these two layouts and recommend one. Turn", "quote": "Compare these two layouts and recommend one"},
+        {"type": "mentions", "to": "Draft idea", "find": "Compare these two layouts and recommend one. Turn", "quote": "Turn these meeting notes into a short list of decisions"}]},
+    {"by": "Claude Code", "via": "mcp", "note": "Wrong run (undone)", "after": "undo", "entities": [{"name": "Wrong thing", "kind": "concept", "aliases": [], "note": ""}],
+     "edges": [{"type": "mentions", "to": "Wrong thing", "find": "Where is frontend/js/main.js loaded", "quote": "Where is frontend/js/main.js loaded"}]},
+]
+ENT_CODE = r'''
+import json, sys, time
+from pathlib import Path
+from backend import kgraph, kgraph_kinds as kinds, promptstore as ps
+from backend.promptstore import PROMPTS_DIR, STUDIO_DIR
+runs = json.load(sys.stdin)
+stores = kgraph.Stores(PROMPTS_DIR, STUDIO_DIR, None)
+def item_of(find):
+    hits = [i for which, d in (("lib", ps.load_all(PROMPTS_DIR)), ("studio", ps.load_all(STUDIO_DIR))) for i in d if find in (i.get("text") or "")]
+    if not hits:
+        raise SystemExit("add-entities: no item has the text %r" % find)
+    return sorted(h["id"] for h in hits)[0]   # copies of one text: the first by id
+k = kinds.add("Gadget", "a small device", "#aa5500", "#e08a33")
+for r in runs:
+    run = kgraph.start_run(r["by"], r["note"], r["via"])
+    ents = [dict(e, kind=(k["slug"] if e["kind"] == "gadget" else e["kind"])) for e in r["entities"]]
+    edges = [{**{a: b for a, b in e.items() if a != "find"}, "item": item_of(e["find"])} for e in r["edges"]]
+    out = kgraph.add_batch({"entities": ents, "edges": edges}, by=r["by"], via=r["via"], run=run["id"], strict=True, stores=stores)
+    if r["after"] == "hide": kgraph.hide_batch(run["id"], True)
+    if r["after"] == "undo": kgraph.undo_batch(run["id"])
+kinds.delete(k["slug"])
+gone = item_of("Mira Okafor owns the pond budget")
+for p in Path(PROMPTS_DIR).glob("**/%s.json" % gone): p.unlink()
+(Path(PROMPTS_DIR) / "kgraph" / "batches" / "gb-0123456789.json").write_text("this file is damaged")
+print("added %d runs" % len(runs))
+'''
+
+
+def write_entities(env: dict) -> None:
+    """--entities: the entity layer for the Lattice (see ENT_RUNS). Needs the --lattice prompts; adds four prompts of its own."""
+    code = "import json, sys, time; from backend.promptstore import write_prompt\nfor text, session, project, ago in json.load(sys.stdin): write_prompt(text, time.time() - 60 * ago, session, '/x/' + project)"
+    subprocess.run([str(PYTHON), "-c", code], cwd=str(ROOT), env=env, check=True, input=json.dumps(ENT_PROMPTS).encode())
+    subprocess.run([str(PYTHON), "-c", ENT_CODE], cwd=str(ROOT), env=env, check=True, input=json.dumps(ENT_RUNS).encode())
+
+
 def thousands(n: int = 3000) -> list:
     """--thousands: n made-up prompts, always the same ones (a fixed seed): lengths from a line to a page, questions, {{variables}}, code blocks, three agents,
     about eight topics, spread over half a year, with groups of near-identical ones. For measuring the Gallery, not for the checks."""
@@ -546,6 +634,9 @@ def command(name: str, port: int, away: float) -> None:
         write_lattice_prompts(env)
         write_lattice_linkshell("http://127.0.0.1:%d" % port, post("http://127.0.0.1:%d" % port, "/api/auth/login", {"username": USER, "password": PASSWORD}))
         print("Added about 20 Library prompts and one Linkshell project for the Lattice. Its picture is built again in a few seconds.")
+    elif name == "add-entities":
+        write_entities(env)
+        print("Added the entity layer (four runs, 16 entities written, 13 of them in the picture). The Lattice shows it the next time it is looked at.")
     elif name == "add-trash":
         add_trash("http://127.0.0.1:%d" % port, env)
         print("Added five deleted things. The Trash shows them when it is opened.")
@@ -570,7 +661,7 @@ def stop(server) -> None:
 
 def main() -> None:
     ap = argparse.ArgumentParser(description="A throwaway FlowlyStack with made-up data.")
-    ap.add_argument("command", nargs="?", choices=("add-usage", "add-prompt", "add-trash", "add-lattice", "restart"), help="something to do with the test server that is running; without it one is started")
+    ap.add_argument("command", nargs="?", choices=("add-usage", "add-prompt", "add-trash", "add-lattice", "add-entities", "restart"), help="something to do with the test server that is running; without it one is started")
     ap.add_argument("--away", type=float, default=0, help="for restart: how many seconds it stays away")
     ap.add_argument("--port", type=int, default=8380)
     ap.add_argument("--empty", action="store_true", help="no account and no data: the first visit")
@@ -579,6 +670,7 @@ def main() -> None:
     ap.add_argument("--thousands", action="store_true", help="3,000 made-up Library prompts (instead of --library), to measure the Gallery")
     ap.add_argument("--documents", action="store_true", help="about 30 made-up documents in three collections and two saved chats that cite some of them")
     ap.add_argument("--lattice", action="store_true", help="about 20 more Library prompts and one Linkshell project for the Lattice (sessions, copies, shared files, links and ticket ids)")
+    ap.add_argument("--entities", action="store_true", help="the Lattice's entity layer: four runs written through the backend's own validator (needs --lattice)")
     ap.add_argument("--open-settings", action="store_true", help="leave the Ollama address, the update check and link previews to Settings instead of locking them through the environment; the update check and Ollama still point where nothing answers")
     a = ap.parse_args()
     if a.port not in PORTS:
@@ -624,6 +716,10 @@ def main() -> None:
             write_documents(base, tmp, env)
         if a.lattice and not a.empty:
             write_lattice_linkshell(base, cookie)
+        if a.entities and not a.empty:
+            if not a.lattice:
+                raise SystemExit("--entities needs --lattice (its quotes come from the Lattice prompts).")
+            write_entities(env)
         note(tmp, a.port, 1)
         print("\nTest server: %s\n%s\nData folder: %s (deleted when this stops)\nStop it with Ctrl+C.\n"
               % (base, "No account yet: the page asks you to create one." if a.empty else "Log in with: %s / %s" % (USER, PASSWORD), tmp), flush=True)

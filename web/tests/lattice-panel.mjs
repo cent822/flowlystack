@@ -328,7 +328,7 @@ export async function panelChecks({ APP, open, ready, real, text, fake, G, view,
     await p.route(/\/api\/prompts\/[^/]+$/, (r) => { if (r.request().method() === "PATCH") { sent.push(r.request().postDataJSON()); r.fulfill({ json: {} }); } else r.continue(); });
     c.length = 0;
     await d.getByRole("button", { name: "Save tags" }).click(); await wait(2500);
-    out.push([...sent], await d.count(), await toast(p).innerText(), ((k) => [k[0], k.length > 1 && k.slice(1).every((x) => x === "GET /api/kgraph")])(c.filter((x) => /kgraph/.test(x))));
+    out.push([...sent], await d.count(), await toast(p).innerText(), ((k) => [k[0], k.length > 1 && k.slice(1).every((x) => /^GET \/api\/kgraph(\/entities|\/kinds)?$/.test(x))])(c.filter((x) => /kgraph/.test(x))));
     await p.unroute(/\/api\/prompts\/[^/]+$/); await p.route(/\/api\/prompts\/[^/]+$/, (r) => { if (r.request().method() === "PATCH") { sent.push(r.request().postDataJSON()); r.fulfill({ json: {} }); } else r.continue(); });
     await select(p, n.id); await p.locator(`${P} [data-act=tag]`).click(); await d.waitFor(); await d.getByRole("textbox").fill(" , "); await d.getByRole("button", { name: "Save tags" }).click(); await wait(800);
     out.push(sent[1], await toast(p).innerText());
@@ -347,7 +347,7 @@ export async function panelChecks({ APP, open, ready, real, text, fake, G, view,
     await p.unroute(/\/api\/collections\/[^/]+\/documents\/[^/]+\/add-to$/);
     await p.route(/\/api\/collections\/[^/]+\/documents\/[^/]+\/add-to$/, (r) => { sent.push([new URL(r.request().url()).pathname, r.request().postDataJSON()]); r.fulfill({ json: {} }); });
     c.length = 0; await d.getByRole("button", { name: "Add", exact: true }).click(); await wait(2500);
-    out.push([...sent], await d.count(), await toast(p).innerText(), ((k) => [k[0], k.length > 1 && k.slice(1).every((x) => x === "GET /api/kgraph")])(c.filter((x) => /kgraph/.test(x))));
+    out.push([...sent], await d.count(), await toast(p).innerText(), ((k) => [k[0], k.length > 1 && k.slice(1).every((x) => /^GET \/api\/kgraph(\/entities|\/kinds)?$/.test(x))])(c.filter((x) => /kgraph/.test(x))));
     // a document in no collection, and one in every collection
     const doc = i, cols = s.nodes.map((x, k) => [x, k]).filter(([x]) => x.t === "collection").map(([, k]) => k);
     await p.unrouteAll(); await fake(p, (g) => { g.snapshot.edges = g.snapshot.edges.filter((e) => !(e[0] === doc && e[2] === "in_collection")); return g; }, 2); await p.reload(); await ready(p); await select(p, n.id);
@@ -376,7 +376,7 @@ export async function panelChecks({ APP, open, ready, real, text, fake, G, view,
 
   await check("3.16 the card's last line names what is not rebuilt yet, the panel has no 'not rebuilt' hint, and the Search key's label is in the box", async () => {
     const p = await page();
-    return same([await text(p, "[data-later]"), (await text(p, P)).includes("not rebuilt"), (await text(p, "[data-search-box] kbd")).includes("S")], ["Not rebuilt yet: Edit colours, Entities, Entity kinds, Build with an agent and Build with a local model.", false, true]);
+    return same([await text(p, "[data-later]"), (await text(p, P)).includes("not rebuilt"), (await text(p, "[data-search-box] kbd")).includes("S")], ["Not rebuilt yet: Edit colours, Edit kinds and Build with a local model.", false, true]);
   });
 
   await check("3.1 to 3.15 nothing is asked in the background: choosing, searching, Focus and the Find window send no request", async () => {

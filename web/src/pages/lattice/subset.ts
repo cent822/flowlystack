@@ -1,24 +1,27 @@
 // What is drawn: the snapshot cut down by the filters (today's `subset()`), and the plain functions the controls use to change the filters (pure: no React, no store, so a node-only
 // check can import them). The page opens with every type, every collection, Explicit, Session order, Same text, Shared references and Similar on, the 5 closest above 0.40,
-// items with no connection hidden. Entities and their kinds (step 5) join the filter groups below.
+// items with no connection hidden. Entities and their kinds (step 5a) are two more filter groups below.
 import type { GNodeRow, Snapshot } from "./data";
 import { LINE, type LineKey, ORDER, lineKey } from "./colours";
 
 /** `types` and `cols`: a missing key is ticked, only `false` hides (so a type or collection that appears in a later snapshot is shown). */
 export type Filters = {
   types: Record<string, boolean>; cols: Record<string, boolean>; explicit: boolean; session: boolean; sametext: boolean; refs: boolean; similar: boolean; k: number; floor: number; hideLone: boolean;
+  /** Step 5a: the Entities switch, and a box for each kind (the slug an entity is shown under; a missing key is ticked, only `false` hides). */
+  entities: boolean; kinds: Record<string, boolean>;
 };
-export const DEFAULT_FILTERS: Filters = { types: {}, cols: {}, explicit: true, session: true, sametext: true, refs: true, similar: true, k: 5, floor: 0.4, hideLone: true };
+export const DEFAULT_FILTERS: Filters = { types: {}, cols: {}, explicit: true, session: true, sametext: true, refs: true, similar: true, k: 5, floor: 0.4, hideLone: true, entities: true, kinds: {} };
 export const LINE_SWITCHES = ["explicit", "session", "refs", "sametext", "similar"] as const;
 export type LineSwitch = (typeof LINE_SWITCHES)[number];
 
 export const ITEM_TYPES = ["prompt", "studio", "document"];
-export type DrawNode = { id: string; t: string; n: string; d: number };
+/** `k`, `kl`, `al` and `c` belong to an entity: its kind, the kind's word, its aliases and its colour (light, dark). */
+export type DrawNode = { id: string; t: string; n: string; d: number; k?: string; kl?: string; al?: string[]; c?: [string, string] };
 export type DrawLink = { s: string; t: string; k: string; w: number; key: LineKey; lab: string };
 /** Focus (step 3): the chosen item and everything within `depth` steps of it, over the lines that are on. Kept in the store for the visit. */
 export type Focus = { id: string; depth: 1 | 2 };
 /** `focusNote`: Focus is on and the focused item's own type (or collection) is unticked, so it is drawn only because it is the focus (Q6). */
-export type Subset = { nodes: DrawNode[]; links: DrawLink[]; lone: number; items: number; focusNote: boolean };
+export type Subset = { nodes: DrawNode[]; links: DrawLink[]; lone: number; items: number; entities: number; focusNote: boolean };
 
 /** Node id -> node number, and node number -> the numbers of the lines that touch it (in the order the lines are met), made once for a snapshot. */
 const indexes = new WeakMap<Snapshot, Map<string, number>>(), adjacencies = new WeakMap<Snapshot, number[][]>();
@@ -53,12 +56,16 @@ export function collectionCounts(snap: Snapshot) {
   return out;
 }
 
-// ---- the filter groups: what "Select all" and "Deselect all" walk (step 5 adds Entities and Entity kinds here and changes no logic)
+// ---- the filter groups: what "Select all" and "Deselect all" walk (Entities and Entity kinds, step 5a; the Entities box stays off while there are no entities)
+export const entityNodes = (snap: Snapshot) => snap.nodes.filter((n) => n.t === "entity");
+export const kindsOf = (snap: Snapshot) => [...new Set(entityNodes(snap).map((n) => n.k!))];
 type Group = { any(f: Filters, snap: Snapshot): boolean; set(f: Filters, snap: Snapshot, on: boolean): Filters };
 const GROUPS: Group[] = [
   { any: (f, snap) => ORDER.some((t) => snap.counts[t] && f.types[t] !== false), set: (f, _s, on) => ({ ...f, types: Object.fromEntries(ORDER.map((t) => [t, on])) }) },
   { any: (f, snap) => collectionIds(snap).some((id) => f.cols[id] !== false), set: (f, snap, on) => ({ ...f, cols: on ? {} : Object.fromEntries(collectionIds(snap).map((id) => [id, false])) }) },
   { any: (f) => LINE_SWITCHES.some((k) => f[k]), set: (f, _s, on) => ({ ...f, ...Object.fromEntries(LINE_SWITCHES.map((k) => [k, on])) }) },
+  { any: (f, snap) => f.entities && entityNodes(snap).length > 0, set: (f, snap, on) => ({ ...f, entities: on && entityNodes(snap).length > 0 }) },
+  { any: (f, snap) => kindsOf(snap).some((k) => f.kinds[k] !== false), set: (f, snap, on) => ({ ...f, kinds: on ? {} : Object.fromEntries(kindsOf(snap).map((k) => [k, false])) }) },
 ];
 /** Is any filter ticked? (Decided from the state, not from the boxes on the page: L8-R9. The sliders and "Hide items with no connection" are display options, not filters.) */
 export const anyOn = (f: Filters, snap: Snapshot) => GROUPS.some((g) => g.any(f, snap));
@@ -77,7 +84,7 @@ export const withOnly = (f: Filters, snap: Snapshot, id: string): Filters => ({ 
 export function subset(snap: Snapshot, f: Filters, focus: Focus | null = null): Subset {
   const nodes: GNodeRow[] = snap.nodes, owners = collectionsOf(snap), at = focus ? nodeIndex(snap).get(focus.id) : undefined, focused = focus && at !== undefined ? focus : null;
   const docOk = (i: number) => { const c = owners.get(i); return !c || c.some((x) => f.cols[nodes[x].id] !== false); };   // a document in no collection always shows; else one ticked collection is enough
-  const natural = (n: GNodeRow, i: number) => f.types[n.t] !== false && (n.t === "collection" ? f.cols[n.id] !== false : n.t !== "document" || docOk(i));
+  const natural = (n: GNodeRow, i: number) => n.t === "entity" ? f.entities && f.kinds[n.k!] !== false : f.types[n.t] !== false && (n.t === "collection" ? f.cols[n.id] !== false : n.t !== "document" || docOk(i));
   const visible = (n: GNodeRow, i: number) => i === at && !!focused || natural(n, i);   // Q6: while Focus is on, the focused item is always drawn
   let links: DrawLink[] = [], ends: [number, number][] = [], deg = new Map<number, number>();
   for (const e of snap.edges) {
@@ -88,8 +95,9 @@ export function subset(snap: Snapshot, f: Filters, focus: Focus | null = null): 
     else if (kind === "followed_by") { if (!f.session) continue; }
     else if (kind === "same_text") { if (!f.sametext) continue; }
     else if (kind === "refers_to" || kind === "refers_doc") { if (!f.refs) continue; }
+    else if (kind === "mentions" || kind === "related") { if (!f.entities) continue; }   // a line made by an agent needs only the Entities switch, not Explicit
     else if (!f.explicit) continue;
-    links.push({ s: a.id, t: b.id, k: kind, w: e[3], key: lineKey(kind, e[3]), lab: "" });
+    links.push({ s: a.id, t: b.id, k: kind, w: e[3], key: lineKey(kind, e[3]), lab: e[5]?.l ?? "" });
     ends.push([e[0], e[1]]);
   }
   let near: Set<number> | null = null;
@@ -115,9 +123,9 @@ export function subset(snap: Snapshot, f: Filters, focus: Focus | null = null): 
     const d = deg.get(i) || 0;
     if (!d && ITEM_TYPES.includes(n.t)) lone++;
     if (!d && !near && (f.hideLone || !ITEM_TYPES.includes(n.t))) return;   // a collection or tag with nothing left on it is never drawn (a focused picture keeps its lone items)
-    out.push({ id: n.id, t: n.t, n: n.n, d });
+    out.push(n.t === "entity" ? { id: n.id, t: n.t, n: n.n, d, k: n.k, kl: n.kl, al: n.al, c: n.c } : { id: n.id, t: n.t, n: n.n, d });
   });
-  return { nodes: out, links, lone, items: out.filter((n) => ITEM_TYPES.includes(n.t)).length, focusNote: !!focused && !natural(nodes[at!], at!) };
+  return { nodes: out, links, lone, items: out.filter((n) => ITEM_TYPES.includes(n.t)).length, entities: out.filter((n) => n.t === "entity").length, focusNote: !!focused && !natural(nodes[at!], at!) };
 }
 
 /** The legend's line kinds: only those that are drawn (today: explicit and similar always, the facts only when they exist). */

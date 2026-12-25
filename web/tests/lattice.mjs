@@ -235,11 +235,14 @@ export async function latticeChecks({ APP, server }) {
   });
   const { pickerChecks } = await import("./lattice-picker.mjs");   // step 4 (Q7): the Layout row, the picker, the layouts and the 4,200-node timings, on the same server
   if (process.env.LATTICE_ONLY === "picker") { await pickerChecks({ APP, open, ready, real, text, fake, G, view, screen }); return; }   // one part while building: LATTICE_ONLY=picker
+  if (process.env.LATTICE_ONLY === "entities") { const { entitiesChecks } = await import("./lattice-entities.mjs"); await entitiesChecks({ APP, server, open, ready, real, text, G, view, screen }); return; }   // one part while building: LATTICE_ONLY=entities
   const { controlsChecks } = await import("./lattice-controls.mjs");   // step 2 (Q7): the controls and filters, on the same server
   await controlsChecks({ APP, open, ready, real, text, fake, G, view });
   const { panelChecks } = await import("./lattice-panel.mjs");   // step 3 (Q8): the panel, Focus, search and actions, on the same server
   await panelChecks({ APP, open, ready, real, text, fake, G, view, screen });
   await pickerChecks({ APP, open, ready, real, text, fake, G, view, screen });
+  const { entitiesChecks } = await import("./lattice-entities.mjs");   // step 5a (Q8): the entities; its first act is to add the entity layer to the server (every check above counts without it)
+  await entitiesChecks({ APP, server, open, ready, real, text, G, view, screen });
   await check("the layouts (node only): web/tests/lattice-layouts.mjs passes", async () => {
     const r = await promisify(execFile)(process.execPath, ["tests/lattice-layouts.mjs"]).catch((e) => ({ stdout: String(e.stdout) + String(e.stderr) }));
     return same(/all layout checks passed/.test(r.stdout), true);
