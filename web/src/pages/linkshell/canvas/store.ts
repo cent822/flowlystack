@@ -6,6 +6,7 @@ import { api } from "@/lib/api";
 import { toast } from "@/lib/toast";
 import { HISTORY } from "./edit.ts";
 import { type Derived, clampK, derive, deriveMoving } from "./geometry";
+import { setFields } from "./panel-edit.ts";
 import { type SaveState, createSaver } from "./save";
 import type { Question } from "@/shared/confirm";
 import type { Loaded, Plan, Project, Side, View } from "./types";
@@ -50,7 +51,8 @@ export function createStore(data: Loaded) {
   let past: Plan[] = [], future: Plan[] = [];
   const steps = () => ({ canUndo: past.length > 0, canRedo: future.length > 0 });
 
-  let view: View = { x: 0, y: 0, k: 1 }, placed = false, quiet = false, dirty = false, timer = 0;
+  // the view starts as the saved one (not 0, 0, 1): a project opened on Follow never places the canvas, and every graph save carries the current view (L9-R14)
+  let view: View = remembered(data.graph.viewport) ?? { x: 0, y: 0, k: 1 }, placed = false, quiet = false, dirty = false, timer = 0;
   const viewSubs = new Set<() => void>();
   let frame = 0;
   const tell = () => { if (frame) return; frame = requestAnimationFrame(() => { frame = 0; viewSubs.forEach((f) => f()); }); };   // at most once a frame: React hears of a move, the picture itself is moved at once
@@ -97,6 +99,16 @@ export function createStore(data: Loaded) {
     select: (selection: Selection) => { if (selection !== state.selection) set({ selection }); },
     /** Edits: `fn` makes the next plan from the one now (or gives it back unchanged). */
     edit: (fn: (p: Plan) => Plan, said = "") => commit(state.plan, fn(state.plan), said),
+    /** A change that is not a step of history: the prompt note of Follow. The plan changes and autosaves, and the same change is made in every plan of the history, so an Undo (or Redo) never takes the note away. Only `note` of a block. */
+    touch: (id: string, patch: { note: string }) => {
+      if (state.locked) return false;
+      const put = (p: Plan) => setFields(p, id, patch), next = put(state.plan);
+      if (next === state.plan) return false;
+      past = past.map(put); future = future.map(put);
+      set({ plan: next, d: derive(next) });
+      saver.request();
+      return true;
+    },
     /** A drag: what is shown while the pointer moves. No history, no save; `moved` are the ids of the blocks and frames that moved. */
     preview: (next: Plan, moved: ReadonlySet<string>) => { if (!state.locked && next !== state.plan) set({ plan: next, d: deriveMoving(next, state.d, moved) }); },
     /** A drag ends: `before` is the plan when it started. */
@@ -126,6 +138,10 @@ export function createStore(data: Loaded) {
     picker: (picker: Picker) => set({ picker, popup: null }),
     /** A project's own fields changed (Project settings). */
     setProject: (project: Project) => set({ project }),
+    /** Follow's own memory while the project is open: the step shown ("" none yet, a block id, or "done"), so a visit to the canvas and back finds it. */
+    follow: { cur: "" },
+    /** "Show on canvas": the block the canvas is to bring into view when it opens (the canvas empties it). */
+    reveal: { current: "" },
     /** The question the canvas asks before something is lost (set by the canvas, which draws it). */
     asker: { current: null as null | ((q: Question) => void) },
     /** Where the canvas starts: the remembered view, or null for "fit". */

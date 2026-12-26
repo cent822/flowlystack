@@ -13,6 +13,7 @@ import { Minimap } from "./minimap";
 import { Panel } from "./panel/panel";
 import { StudioPicker } from "./panel/studio-picker";
 import { Popups } from "./popups";
+import { onScreen } from "./geometry";
 import { type Store, useStore } from "./store";
 import { type Zoom, createZoom } from "./zoom";
 import { ZoomBar } from "./zoom-bar";
@@ -35,7 +36,12 @@ export function Canvas({ store }: { store: Store }) {
   useEffect(() => {
     const el = stage.current!, z = createZoom(el, world.current!, { onView: (v) => store.view.set(v), bounds: () => store.get().d.bounds }), act = createActions(store, el, z), input = createInput(el, store, z, act, () => live.current);
     // first placement, once the stage has a size (a hidden or tiny one has none): the remembered view, else fit; a visit that comes back finds the view it left
-    const place = () => store.view.place(() => { const v = store.view.placed() ? store.view.get() : store.start; if (v) z.to(v, 0); else z.fit(0); });
+    const place = () => store.view.place(() => { const v = store.view.placed() ? store.view.get() : store.start; if (v) z.to(v, 0); else z.fit(0); reveal(); });
+    const reveal = () => {   // "Show on canvas" in Follow: the block is chosen already; bring it into view when it is off screen
+      const id = store.reveal.current, b = id ? store.get().plan.blocks.find((x) => x.id === id) : undefined;
+      store.reveal.current = "";
+      if (b && !onScreen(b, z.get(), el.clientWidth, el.clientHeight)) z.centreOn(b.x + b.w / 2, b.y + b.h / 2, 0);
+    };
     let placed = false;
     const watch = new ResizeObserver(() => {
       setSize({ w: el.clientWidth, h: el.clientHeight });

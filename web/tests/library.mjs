@@ -279,3 +279,6 @@ await linkshellEditChecks({ APP, server });
 // Linkshell (stage 9, step 4: the block panel and Project settings) uses it too, after the editing checks: each check makes and removes its own "Panel plan N" project and the Studio prompts it makes.
 const { linkshellPanelChecks } = await import("./linkshell-panel.mjs");
 await linkshellPanelChecks({ APP, server });
+// Linkshell (stage 9, step 5: Follow and Copy) uses it too, after the panel checks: each check makes and removes its own "Follow plan N" project.
+const { linkshellFollowChecks } = await import("./linkshell-follow.mjs");
+await linkshellFollowChecks({ APP, server });

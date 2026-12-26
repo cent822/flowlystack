@@ -13,6 +13,7 @@ import { Canvas } from "./canvas/canvas";
 import { type Store, createStore, useStore } from "./canvas/store";
 import type { Loaded } from "./canvas/types";
 import { Header, type View } from "./canvas/header";
+import { Follow } from "./follow/follow";
 
 const viewOf = (second?: string): View => (second === "follow" || second === "outline" ? second : "canvas");
 
@@ -40,7 +41,7 @@ function Page({ store, view }: { store: Store; view: View }) {
   return (
     <div className="flex h-full min-h-120 flex-col" data-linkshell-project={project.id}>
       <Header store={store} project={project} plan={plan} view={view} save={save} />
-      {view === "canvas" ? <Canvas store={store} /> : (
+      {view === "canvas" ? <Canvas store={store} /> : view === "follow" ? <Follow store={store} /> : (
         <div className="p-6 max-sm:p-4"><div className="panel grid gap-1 p-4"><p className="font-[450] text-(--soft)">This page is not rebuilt yet. Use the released app for it.</p></div></div>
       )}
     </div>

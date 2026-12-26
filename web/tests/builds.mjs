@@ -10,7 +10,7 @@ const found = (text) => WORDS.filter((w) => text.includes(w));
 
 await check("the real build holds no word of the test parts, the test build holds them all", () => same([found(all("dist")), found(all("dist-test"))], [[], WORDS]));
 const BUILT = ["dashboard", "prompts", "studio", "trash", "whatsnew", "settings", "collections", "gallery", "lattice", "linkshell"];   // these have their own checks; each stage adds its pages
-await check("the test build: a real project id has the real canvas and none of the test parts, Follow and Outline of it the stand-in under the real header; a made-up id has the test parts", async () => {
+await check("the test build: a real project id has the real canvas and none of the test parts, Follow is the real view and Outline the stand-in under the real header; a made-up id has the test parts", async () => {
   const p = await signedInTest("#/linkshell/ls-1"), out = [], api = (path, o = {}) => p.context().request.fetch(TEST_URL + "api/" + path, { headers: { Origin: TEST_URL.slice(0, -1) }, ...o });
   const id = (await (await api("linkshell", { method: "POST", data: { name: "Test build plan" } })).json()).project.id;
   try {
@@ -20,7 +20,7 @@ await check("the test build: a real project id has the real canvas and none of t
       out.push(await p.getByRole("heading", { level: 2, name: /^For testing only/ }).count(), await p.getByText("This page is not rebuilt yet. Use the released app for it.").count(), await p.locator("[data-stage]").count(), await p.getByRole("heading", { level: 1 }).innerText());
     }
   } finally { await api("linkshell/" + id, { method: "DELETE" }); await api("trash/" + id, { method: "DELETE" }); }
-  return same(out, [6, 0, 0, 1, "Test build plan", 0, 1, 0, "Test build plan", 0, 1, 0, "Test build plan"]);
+  return same(out, [6, 0, 0, 1, "Test build plan", 0, 0, 0, "Test build plan", 0, 1, 0, "Test build plan"]);
 });
 await check("the real build: every page that is not rebuilt shows its name, says so, and nothing else; a rebuilt one does not say it", async () => {
   const p = await signedIn(), out = [];
