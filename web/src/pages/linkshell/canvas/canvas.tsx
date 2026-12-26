@@ -1,6 +1,7 @@
 // The picture of a plan: a stage with a dotted grid, one layer that pan and zoom move (the frames, the links, the cards), and the controls that float over it.
 // The plan is edited here through input.ts (the mouse and keys), actions.ts (what each thing does) and the store (history and autosave).
 import { useEffect, useRef, useState } from "react";
+import { useConfirm } from "@/shared/confirm";
 import { type Actions, createActions } from "./actions";
 import { AddBar } from "./add-bar";
 import { Cards } from "./cards";
@@ -9,6 +10,8 @@ import { createInput } from "./input";
 import { Legend } from "./legend";
 import { Links } from "./links";
 import { Minimap } from "./minimap";
+import { Panel } from "./panel/panel";
+import { StudioPicker } from "./panel/studio-picker";
 import { Popups } from "./popups";
 import { type Store, useStore } from "./store";
 import { type Zoom, createZoom } from "./zoom";
@@ -42,10 +45,12 @@ export function Canvas({ store }: { store: Store }) {
     setZoom(z); setActions(act);
     return () => { watch.disconnect(); input.destroy(); z.destroy(); setZoom(null); setActions(null); };
   }, [store]);
+  const [ask, question] = useConfirm();
+  useEffect(() => { store.asker.current = ask; return () => { store.asker.current = null; }; });
   const onRenamed = (text: string | null) => actions?.renamed(text);
   const label = `Linkshell canvas, ${plan.blocks.length.toLocaleString("en-US")} blocks, ${plan.links.length.toLocaleString("en-US")} links. Keys: Tab and Shift+Tab walk the steps in run order, F fits the plan, Escape clears the choice, Command or Control A chooses every block, Space with a drag pans.`;
   return (
-    <div className="relative min-h-0 flex-1 overflow-hidden" data-canvas="">
+    <div className="group/canvas relative min-h-0 flex-1 overflow-hidden" data-canvas="" data-panel-open={state.panel ? "" : undefined}>
       <Legend />
       <AddBar actions={actions} />
       <div
@@ -64,6 +69,9 @@ export function Canvas({ store }: { store: Store }) {
       <ZoomBar store={store} zoom={zoom} actions={actions} />
       <Minimap store={store} zoom={zoom} size={size} />
       <Popups store={store} actions={actions} />
+      <Panel store={store} actions={actions} />
+      <StudioPicker store={store} actions={actions} />
+      {question}
       <p className="sr-only" role="status" aria-live="polite" data-chosen="">{chosen(state)}</p>
       <p className="sr-only" role="status" aria-live="polite" data-said="">{state.said}</p>
     </div>

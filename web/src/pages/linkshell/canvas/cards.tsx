@@ -79,9 +79,7 @@ const Card = memo(function Card({ b, status, ctx, used, selected, renaming, onRe
         </div>
       )}
       {step && <Badge status={status} />}
-      {b.type === "start"
-        ? <EllipsisIcon aria-hidden="true" className="absolute right-1.5 bottom-1.5 size-4 text-(--soft)" />
-        : <button type="button" tabIndex={-1} data-more="" title="Card menu" aria-label="Card menu" className="absolute right-0.5 bottom-0.5 grid size-6 cursor-pointer place-items-center rounded-md p-0 text-(--soft) hover:bg-(--plain) hover:text-(--text)"><EllipsisIcon aria-hidden="true" className="size-4" /></button>}
+      <button type="button" tabIndex={-1} data-more="" title="Card menu" aria-label="Card menu" className="absolute right-0.5 bottom-0.5 grid size-6 cursor-pointer place-items-center rounded-md p-0 text-(--soft) hover:bg-(--plain) hover:text-(--text)"><EllipsisIcon aria-hidden="true" className="size-4" /></button>
       {!note && <Ports used={used} />}
     </div>
   );

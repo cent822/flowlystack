@@ -1,11 +1,14 @@
-// The header of a project: Back, the name with its numbers, the tabs Canvas, Follow and Outline, and Export. Project settings come with step 4.
-import { ArrowLeftIcon, DownloadIcon } from "lucide-react";
+// The header of a project: Back, the name with its numbers, the tabs Canvas, Follow and Outline, Project settings and Export.
+import { ArrowLeftIcon, DownloadIcon, SettingsIcon } from "lucide-react";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Menu, MenuItem, MenuPopup, MenuTrigger } from "@/components/ui/menu";
 import { homeOf } from "@/lib/backhome";
 import { cn } from "@/lib/utils";
 import { EXPORTS, download, hrefOf, plural } from "../data";
+import { ProjectSettings } from "./project-settings";
 import type { SaveState } from "./save";
+import type { Store } from "./store";
 import type { Plan, Project } from "./types";
 
 export type View = "canvas" | "follow" | "outline";
@@ -17,7 +20,8 @@ export function numbers(plan: Plan, save: SaveState = "saved") {
   return `${plural(plan.blocks.length, "block")} · ${steps.length ? `${done} / ${steps.length} done` : "no prompts yet"} · ${save}`;
 }
 
-export function Header({ project, plan, view, save }: { project: Project; plan: Plan; view: View; save: SaveState }) {
+export function Header({ store, project, plan, view, save }: { store: Store; project: Project; plan: Plan; view: View; save: SaveState }) {
+  const [settings, setSettings] = useState(false);
   const canvas = hrefOf(project.id), back = view === "canvas" ? homeOf("#/linkshell") ?? "#/linkshell" : canvas;
   return (
     <header className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b bg-(--card) px-4 py-2 max-sm:px-3">
@@ -32,6 +36,8 @@ export function Header({ project, plan, view, save }: { project: Project; plan: 
             className={cn("relative inline-flex h-9 items-center rounded-sm font-medium text-[14px] text-(--soft) after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:rounded-full hover:text-(--text) aria-[current=page]:text-(--text) aria-[current=page]:after:bg-(--koi)")}>{label}</a>
         ))}
       </nav>
+      <Button variant="outline" className="h-8" data-project-settings="" aria-label="Project settings" title="Project settings" onClick={() => setSettings(true)}><SettingsIcon /><span className="max-sm:sr-only">Project settings</span></Button>
+      <ProjectSettings store={store} project={project} open={settings} onClose={() => setSettings(false)} />
       <Menu modal={false}>
         <MenuTrigger render={<Button variant="outline" className="h-8" aria-label="Export" title="Export" />}><DownloadIcon /><span className="max-sm:sr-only">Export</span></MenuTrigger>
         <MenuPopup align="end" className="w-55">

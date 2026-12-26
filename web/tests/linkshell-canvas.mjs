@@ -111,13 +111,13 @@ export async function linkshellCanvasChecks({ APP, server }) {
     return same(out, [0, 0, 1, true, 2, true, [], true, true]);
   });
 
-  await check("2.5 the cards: each type with its title, chips, status and ports; the badge and the ⋯ are buttons (the Brief has no ⋯ button), the ports are dots; a click on the ⋯ chooses the card and opens its menu", async () => {
+  await check("2.5 the cards: each type with its title, chips, status and ports; the badge and the ⋯ are buttons (the Brief has a ⋯ too since step 4: its menu holds only Edit text and settings), the ports are dots; a click on the ⋯ chooses the card and opens its menu", async () => {
     const p = await open("Recipe app"), out = [], ofCard = (t) => card(p, t).evaluate((e) => ({ type: e.dataset.type, status: e.dataset.status ?? null, label: e.getAttribute("aria-label"), chips: [...e.querySelectorAll("span.inline-flex")].map((c) => c.innerText.trim()).filter(Boolean), ports: e.querySelectorAll("[data-port]").length, used: [...e.querySelectorAll("[data-used]")].map((x) => x.dataset.port).sort().join(""), buttons: e.querySelectorAll("button").length, w: e.offsetWidth, h: e.offsetHeight }));
     out.push(await titles(p));
     for (const t of ["Brief", "Design the data", "Write the API", "House style", "Layout ideas", "Ask Mira about the shopping list"]) out.push(await ofCard(t));
     await card(p, "Design the data").locator("svg").last().click({ force: true }); out.push(await chosen(p), p.writes);
     return same(out, [["Brief", "Design the data", "Write the API", "House style", "Ask Mira about the shopping list", "Layout ideas"],
-      { type: "start", status: "done", label: "Brief: Brief, Done", chips: ["start"], ports: 4, used: "r", buttons: 1, w: 160, h: 70 },
+      { type: "start", status: "done", label: "Brief: Brief, Done", chips: ["start"], ports: 4, used: "r", buttons: 2, w: 160, h: 70 },
       { type: "prompt", status: "done", label: "Prompt: Design the data, Done", chips: ["claude"], ports: 4, used: "lr", buttons: 2, w: 190, h: 88 },
       { type: "prompt", status: "skipped", label: "Prompt: Write the API, Skipped", chips: ["codex"], ports: 4, used: "lr", buttons: 2, w: 190, h: 88 },
       { type: "spec", status: null, label: "Spec: House style", chips: ["spec"], ports: 4, used: "r", buttons: 1, w: 190, h: 88 },
@@ -181,13 +181,13 @@ export async function linkshellCanvasChecks({ APP, server }) {
     await key(p, "Escape"); out.push(await chosen(p), await p.evaluate(() => document.activeElement === document.body)); await key(p, "Tab"); out.push(await p.evaluate(() => document.activeElement?.hasAttribute("data-stage")), await chosen(p));
     return same(out, ["Scaffold the page", "Write the styles", "Hero section", "Contact form", "Scaffold the page", "Contact form", true, true, [], true, false, []]);   // after Esc the focus is nowhere: Tab goes on to the next control, not into the steps
   });
-  await check("2.13 what is not in step 3 is not there: no Project settings; Enter opens no panel; the ⋯ menu has no \"Edit text and settings\", the \"Add after…\" menu no \"From Studio…\"; nothing is written by looking", async () => {
+  await check("2.13 what step 4 added is there and writes nothing by looking: the Project settings button; the ⋯ menu starts with \"Edit text and settings\", the \"Add after…\" menu ends with \"From Studio…\"; Enter on the chosen block opens its panel (no dialog); nothing is written", async () => {
     const p = await open("Recipe app"), out = [];
     out.push(await p.getByRole("button", { name: /Project settings/ }).count());
     await card(p, "Write the API").locator("[data-more]").click(); await wait(200); out.push((await p.locator("[data-popup-menu=card]").innerText()).split("\n")); await key(p, "Escape"); await wait(450);
     await card(p, "Write the API").click(); await wait(250); out.push((await p.locator("[data-popup-menu=add]").innerText()).split("\n")); await key(p, "Escape");
-    await key(p, "Enter"); await wait(150); out.push(await p.getByRole("dialog").count(), await p.locator("[data-linkshell-project] aside, [data-panel]").count(), p.writes);
-    return same(out, [0, ["Write the API", "Duplicate", "Delete"], ["Add after Write the API", "Prompt", "Spec", "Reference"], 0, 0, []]);
+    await key(p, "Enter"); await wait(250); out.push(await p.getByRole("dialog").count(), await p.locator("[data-panel]").count(), await p.locator("[data-panel-title]").inputValue(), p.writes);
+    return same(out, [1, ["Write the API", "Edit text and settings", "Duplicate", "Delete"], ["Add after Write the API", "Prompt", "Spec", "Reference", "From Studio…"], 0, 1, "Write the API", []]);
   });
 
   await check("2.11 2.12 the minimap and the legend: the words; bars by state, the chosen one marked, the view as a frame; a click and a drag jump", async () => {

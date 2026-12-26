@@ -7,6 +7,7 @@ import { toast } from "@/lib/toast";
 import { HISTORY } from "./edit.ts";
 import { type Derived, clampK, derive, deriveMoving } from "./geometry";
 import { type SaveState, createSaver } from "./save";
+import type { Question } from "@/shared/confirm";
 import type { Loaded, Plan, Project, Side, View } from "./types";
 
 export type Selection = { blocks: ReadonlySet<string>; link: string; frame: string };
@@ -18,9 +19,15 @@ export type Popup =
   | { kind: "card"; id: string; anchor: HTMLElement }
   | null;
 export type Renaming = { kind: "block" | "frame"; id: string } | null;
+/** The Studio picker: for a new Prompt block after `from` (the "Add after…" menu), or for the text of the block that is open in the panel. */
+export type Picker = { kind: "add"; from: string; fs: Side; wx: number; wy: number } | { kind: "block"; id: string } | null;
 export type State = {
   plan: Plan; d: Derived; selection: Selection; project: Project; save: SaveState; locked: boolean; canUndo: boolean; canRedo: boolean;
   popup: Popup; renaming: Renaming; /** What the polite region says after an edit. */ said: string;
+  /** The block whose panel is open ("" for none). The panel follows the choice: one block chosen shows it, anything else closes it. */ panel: string;
+  /** The panel was opened with the keyboard: the cursor goes to its title (or to the note's text). */ focus: boolean;
+  /** The line at the foot of the panel ("Saved as a new version", "Copied"): kept until another block opens or something is typed. */ panelSaid: string;
+  picker: Picker; /** Counters that change when a saved text or a draft is set from outside the text field (Save, From Studio, an older version). */ textsRev: number; draftsRev: number;
 };
 
 /** The remembered view counts only when it was moved: a project never panned or zoomed still holds the default 0, 0, 1, and is fitted instead. */
@@ -29,9 +36,17 @@ const remembered = (v: Loaded["graph"]["viewport"]): View | null => (v && (v.x |
 export function createStore(data: Loaded) {
   // every saved link is read as `order`: the released canvas has one kind (the server may still hold `context` ones from older projects)
   const plan: Plan = { blocks: data.graph.blocks, frames: data.graph.frames, links: data.graph.links.map((l) => ({ ...l, kind: "order" })) };
-  let state: State = { plan, d: derive(plan), selection: NOTHING, project: data.project, save: "saved", locked: false, canUndo: false, canRedo: false, popup: null, renaming: null, said: "" };
+  let state: State = { plan, d: derive(plan), selection: NOTHING, project: { ...data.project, assets_dir: data.assets_dir ?? data.project.assets_dir }, save: "saved", locked: false, canUndo: false, canRedo: false, popup: null, renaming: null, said: "", panel: "", focus: false, panelSaid: "", picker: null, textsRev: 0, draftsRev: 0 };
   const subs = new Set<() => void>();
-  const set = (patch: Partial<State>) => { state = { ...state, ...patch }; subs.forEach((f) => f()); };
+  /** Every change goes through here. A new choice moves the open panel with it: exactly one block shows it, anything else (several, a link, a frame, nothing) closes it. */
+  const set = (patch: Partial<State>) => {
+    if (patch.selection && state.panel && patch.panel === undefined) { const s = patch.selection; patch = { ...patch, panel: s.blocks.size === 1 && !s.link && !s.frame ? [...s.blocks][0] : "", focus: false }; }
+    if (patch.panel !== undefined && patch.panel !== state.panel) patch = { ...patch, panelSaid: "" };
+    state = { ...state, ...patch };
+    subs.forEach((f) => f());
+  };
+  const texts: Record<string, string> = data.texts ?? {}, drafts: Record<string, string> = {};   // the saved text of every block; the unsaved text typed into the panel, kept per block while the panel moves
+  const unsaved = (id: string) => id in drafts && drafts[id] !== (texts[id] ?? "");
   let past: Plan[] = [], future: Plan[] = [];
   const steps = () => ({ canUndo: past.length > 0, canRedo: future.length > 0 });
 
@@ -93,8 +108,26 @@ export function createStore(data: Loaded) {
     rename: (renaming: Renaming) => { if (state.locked && renaming) return; set({ renaming }); },
     /** The save: `flush` resolves when what is waiting is on the server (awaited before a project is left). */
     saver,
-    /** The text of the blocks as loaded (Duplicate copies it). */
-    texts: data.texts ?? {},
+    /** The text of the blocks as saved (Duplicate copies it; the panel shows it). */
+    texts,
+    /** The panel: open for one block (it is chosen too). `focus`: with the keyboard, so the cursor goes in. Closing it is choosing nothing. */
+    openPanel: (id: string, focus = false) => { if (state.plan.blocks.some((b) => b.id === id)) set({ selection: { blocks: new Set([id]), link: "", frame: "" }, panel: id, focus, popup: null }); },
+    panelSay: (panelSaid: string) => { if (panelSaid !== state.panelSaid) set({ panelSaid }); },
+    focused: () => { if (state.focus) set({ focus: false }); },
+    /** The text of a block was saved. */
+    setText: (id: string, text: string) => { texts[id] = text; if (drafts[id] === text) delete drafts[id]; set({ textsRev: state.textsRev + 1 }); },
+    /** The unsaved text of a block. Typing stores it silently; a load from outside (`notify`) tells the panel to show it. */
+    drafts, dirty: unsaved,
+    setDraft: (id: string, text: string | undefined, notify = false) => { if (text === undefined) delete drafts[id]; else drafts[id] = text; if (notify) set({ draftsRev: state.draftsRev + 1 }); },
+    /** Is there a block that still exists whose text is not saved? */
+    anyDirty: () => Object.keys(drafts).some((id) => unsaved(id) && state.plan.blocks.some((b) => b.id === id)),
+    dropDrafts: (ids: Iterable<string>) => { for (const id of ids) delete drafts[id]; },
+    clearDrafts: () => { for (const id of Object.keys(drafts)) delete drafts[id]; },
+    picker: (picker: Picker) => set({ picker, popup: null }),
+    /** A project's own fields changed (Project settings). */
+    setProject: (project: Project) => set({ project }),
+    /** The question the canvas asks before something is lost (set by the canvas, which draws it). */
+    asker: { current: null as null | ((q: Question) => void) },
     /** Where the canvas starts: the remembered view, or null for "fit". */
     start: remembered(data.graph.viewport),
     view: {

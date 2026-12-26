@@ -31,7 +31,7 @@ export const Minimap = memo(function Minimap({ store, zoom, size }: { store: Sto
   };
   return (
     <svg
-      data-ctl="" data-minimap="" width={W} height={H} aria-hidden="true" className="absolute right-3 bottom-3 z-10 touch-none cursor-pointer rounded-lg border bg-(--card) shadow-(--sh-sm) max-sm:right-2 max-sm:bottom-2"
+      data-ctl="" data-minimap="" width={W} height={H} aria-hidden="true" className="absolute right-3 bottom-3 z-10 group-data-panel-open/canvas:right-98 touch-none cursor-pointer rounded-lg border bg-(--card) shadow-(--sh-sm) max-sm:right-2 max-sm:bottom-2"
       onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); jump(e); }} onPointerMove={(e) => { if (e.buttons & 1) jump(e); }}
     >
       <g transform={`translate(${m.ox} ${m.oy}) scale(${m.s})`}>

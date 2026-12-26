@@ -276,3 +276,6 @@ await linkshellCanvasChecks({ APP, server });
 // Linkshell (stage 9, step 3: editing the plan) uses it too, after the canvas: each check makes and removes its own "Edit plan N" project; its Big plan is added and deleted inside its timing check.
 const { linkshellEditChecks } = await import("./linkshell-edit.mjs");
 await linkshellEditChecks({ APP, server });
+// Linkshell (stage 9, step 4: the block panel and Project settings) uses it too, after the editing checks: each check makes and removes its own "Panel plan N" project and the Studio prompts it makes.
+const { linkshellPanelChecks } = await import("./linkshell-panel.mjs");
+await linkshellPanelChecks({ APP, server });

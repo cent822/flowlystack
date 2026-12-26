@@ -2,8 +2,10 @@
 // (one step of history, then the autosave). The pure parts are in edit.ts and layout.ts.
 import { api } from "@/lib/api";
 import { toast } from "@/lib/toast";
+import { type Question } from "@/shared/confirm";
 import { type AddType, addBlock, addFrame, addLink, duplicate, nudge, refusal, removeBlocks, removeFrame, removeLink, setTitle, toggleDone, toggleFrame } from "./edit.ts";
 import { tidy } from "./layout.ts";
+import { setDerived } from "./panel-edit.ts";
 import type { Popup, Store } from "./store";
 import type { Side } from "./types";
 import type { Zoom } from "./zoom";
@@ -55,14 +57,41 @@ export function createActions(store: Store, stage: HTMLElement, zoom: Zoom) {
       if (!selection.blocks.size) return;
       const { removed } = removeBlocks(plan, selection.blocks);
       if (!removed) return toast({ message: "The Brief block cannot be removed.", kind: "info", ms: 3000 });
-      const said = removed > 1 ? `${removed} blocks removed` : "Block removed";
-      store.edit((p) => removeBlocks(p, selection.blocks).plan, said); choose(); undoable(said);
+      const said = removed > 1 ? `${removed} blocks removed` : "Block removed", ids = [...selection.blocks].filter((id) => plan.blocks.find((b) => b.id === id)?.type !== "start");
+      const go = () => { store.edit((p) => removeBlocks(p, selection.blocks).plan, said); store.dropDrafts(ids); choose(); undoable(said); };
+      // L9-R11: the Undo toast brings a block back but not the text typed into it, so a block with text that is not saved asks first
+      if (ids.some((id) => store.dirty(id)) && store.asker.current) {
+        const q: Question = { title: removed > 1 ? "Remove blocks" : "Remove block", message: removed > 1 ? "A block has text that is not saved. Remove them anyway?" : "This block has text that is not saved. Remove it anyway?", confirm: "Remove", run: async () => { go(); } };
+        return store.asker.current(q);
+      }
+      go();
     },
     /** The arrow keys. */
     nudge(dx: number, dy: number) {
       if (locked()) return;
       const { selection } = store.get();
       store.edit((p) => nudge(p, selection.blocks, selection.frame, dx, dy), "Moved");
+    },
+    /** The panel for one block (Enter, the ⋯ menu): the block is chosen too. `focus` puts the cursor in it. */
+    openPanel(id: string, focus = false) { store.openPanel(id, focus); },
+    /** From Studio in "Add after…": a new Prompt block titled like the Studio prompt, linked, with its text, which is saved after the graph that holds the block. */
+    async addFromStudio(p: Extract<NonNullable<Popup>, { kind: "add" }> | { from: string; fs: Side; wx: number; wy: number }, pick: { id: string; title: string; text: string }) {
+      if (locked()) return;
+      const plan = store.get().plan, from = plan.blocks.find((b) => b.id === p.from) ?? plan.frames.find((f) => f.id === p.from);
+      if (!from) return;
+      const r = addBlock(plan, "prompt", p.wx, p.wy, { id: from.id, x: from.x, w: from.w }, p.fs, pick.title), next = setDerived(r.plan, r.id, { store: "studio", id: pick.id });
+      if (!store.edit(() => next, `Prompt added after ${from.title}`)) return;
+      choose([r.id]);
+      if (!pick.text.trim()) return;
+      await store.saver.flush();
+      try { await api(`linkshell/${encodeURIComponent(store.id)}/blocks/${r.id}/text`, { method: "PUT", body: { text: pick.text, message: "" } }); store.setText(r.id, pick.text); }
+      catch (e) { toast({ message: "Could not load the text: " + (e instanceof Error ? e.message : "the server did not answer."), kind: "failed", ms: 4000 }); }
+    },
+    /** From Studio in the panel: the text becomes an unsaved draft and the block remembers where it came from. */
+    loadFromStudio(id: string, pick: { id: string; text: string }) {
+      store.setDraft(id, pick.text, true);
+      store.edit((p) => setDerived(p, id, { store: "studio", id: pick.id }), "Loaded from Studio");
+      store.panelSay("Loaded from Studio. Review it, then press Save.");
     },
     toggleDone(id: string) { store.edit((p) => toggleDone(p, id), "Status changed"); },
     toggleFrame(id: string) { store.edit((p) => toggleFrame(p, id), "Frame opened or closed"); },

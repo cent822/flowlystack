@@ -242,7 +242,7 @@ export async function linkshellEditChecks({ APP, server }) {
     await byId(p, "b").click(); await wait(250); out.push((await menu(p).innerText()).split("\n")[0]); await p.mouse.move(900, 100, { steps: 4 }); await wait(500); out.push(await menu(p).count());
     await byId(p, "n").click(); await wait(250); out.push(await menu(p).count());   // a note: none
     await byId(p, "a").click(); await wait(250); await key(p, "Escape"); await byId(p, "b").click({ modifiers: ["Shift"] }); await byId(p, "a").click({ modifiers: ["Shift"] }); await wait(250); out.push(await menu(p).count());
-    return same(out, [["Add after a", "Prompt", "Spec", "Reference"], true, true, ["a", "r", "l"], 0, 1, 0, 0, 0, "Add after b", 0, 0, 0]);
+    return same(out, [["Add after a", "Prompt", "Spec", "Reference", "From Studio…"], true, true, ["a", "r", "l"], 0, 1, 0, 0, 0, "Add after b", 0, 0, 0]);
   });
 
   // ---- deleting, undo, rename, keys, badge, menu
@@ -304,9 +304,10 @@ export async function linkshellEditChecks({ APP, server }) {
     await byId(p, p.brief).locator("[data-status-btn]").click(); await wait(80); out.push(await byId(p, p.brief).locator("[data-status-btn]").getAttribute("title"));
     return same(out, ["Ready. Click to mark Done.", "todo", "· 3 blocks · 0 / 2 done · saved", "Done. Click to mark To do.", "ready", "· 3 blocks · 1 / 2 done · saving…", "Ready. Click to mark Done.", 0, "Ready. Click to mark Done.", "todo", "To do. Click to mark Done.", "Done. Click to mark To do."]);
   });
-  await check("3.18 the ⋯ menu: Duplicate and Delete (the Brief has none); a copy is \"<title> copy\", 30px to the right and below the original, To do, with its text copied; Delete is one Undo step", async () => {
+  await check("3.18 the ⋯ menu: Edit text and settings, Duplicate and Delete (the Brief's menu has only the first); a copy is \"<title> copy\", 30px to the right and below the original, To do, with its text copied; Delete is one Undo step", async () => {
     const p = await open({ blocks: [blk("a", "prompt", 260, 60, { status: "done" }), blk("n", "note", 560, 60, { w: 240, h: 80 })], texts: { a: "The text of a" } }), out = [], menu = () => p.locator("[data-popup-menu=card]");
-    out.push(await byId(p, p.brief).locator("[data-more]").count(), await byId(p, "a").locator("[data-more]").count());
+    await byId(p, p.brief).locator("[data-more]").click(); await wait(150); out.push((await menu().innerText()).split("\n")); await key(p, "Escape"); await wait(450);
+    out.push(await byId(p, "a").locator("[data-more]").count());
     await byId(p, "a").locator("[data-more]").click(); await wait(150); out.push((await menu().innerText()).split("\n"));
     await p.locator("[data-card-item=duplicate]").click(); await wait(300); await saved(p);
     const g = await server_(p), copy = g.graph.blocks.find((b) => b.title === "a copy");
@@ -314,7 +315,7 @@ export async function linkshellEditChecks({ APP, server }) {
     await wait(300); out.push((await server_(p)).texts[copy.id]);
     await byId(p, copy.id).locator("[data-more]").click(); await p.locator("[data-card-item=delete]").click(); await wait(150); out.push(await count(p), (await says(p))[0]); await key(p, "Meta+z"); out.push(await count(p));
     await byId(p, "n").locator("[data-more]").click(); out.push((await menu().innerText()).split("\n")); await key(p, "Escape"); await wait(100); out.push(await menu().count());
-    return same(out, [0, 1, ["a", "Duplicate", "Delete"], true, 30, true, "todo", "The text of a", 1, "The text of a", 3, "Block removed", 4, ["n", "Duplicate", "Delete"], 0]);
+    return same(out, [["Brief", "Edit text and settings"], 1, ["a", "Edit text and settings", "Duplicate", "Delete"], true, 30, true, "todo", "The text of a", 1, "The text of a", 3, "Block removed", 4, ["n", "Edit note", "Duplicate", "Delete"], 0]);
   });
 
   // ---- Tidy up

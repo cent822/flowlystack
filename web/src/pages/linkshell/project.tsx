@@ -5,6 +5,7 @@ import { useEffect, useMemo } from "react";
 import { ApiError, api } from "@/lib/api";
 import { homeOf } from "@/lib/backhome";
 import { projectTail, useTail } from "@/lib/crumbs";
+import { useLeave } from "@/lib/leave";
 import { useAddress } from "@/lib/route";
 import { toast } from "@/lib/toast";
 import { Failed, Loading } from "@/shared/page";
@@ -25,15 +26,20 @@ function Opened({ data, view }: { data: Loaded; view: View }) {
     return () => { removeEventListener("pagehide", close); removeEventListener("pageshow", shown); document.removeEventListener("visibilitychange", hide); store.flush(false); };
   }, [store]);
   useEffect(() => { store.flush(false); }, [store, view]);   // a tab change sends what is waiting
-  useTail(projectTail({ id: store.id, name: data.project.name }, view));
+  useLeave({   // text typed into a block and not saved: leaving the project (the list, another project, the tab) asks; Follow and Outline are inside it and keep the text
+    dirty: (to) => store.anyDirty() && !(to === `#/linkshell/${store.id}` || to.startsWith(`#/linkshell/${store.id}/`) || to.startsWith(`#/linkshell/${store.id}?`)),
+    ask: () => ({ message: "A block has text that is not saved. Leave and discard it?" }),
+    discard: () => store.clearDrafts(),
+  });
   return <Page store={store} view={view} />;
 }
 
 function Page({ store, view }: { store: Store; view: View }) {
   const { plan, project, save } = useStore(store);
+  useTail(projectTail({ id: project.id, name: project.name }, view));
   return (
     <div className="flex h-full min-h-120 flex-col" data-linkshell-project={project.id}>
-      <Header project={project} plan={plan} view={view} save={save} />
+      <Header store={store} project={project} plan={plan} view={view} save={save} />
       {view === "canvas" ? <Canvas store={store} /> : (
         <div className="p-6 max-sm:p-4"><div className="panel grid gap-1 p-4"><p className="font-[450] text-(--soft)">This page is not rebuilt yet. Use the released app for it.</p></div></div>
       )}

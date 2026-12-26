@@ -231,6 +231,7 @@ export function createInput(stage: HTMLElement, store: Store, zoom: Zoom, action
       const n = e.shiftKey ? 50 : 10;
       actions.nudge(e.key === "ArrowLeft" ? -n : e.key === "ArrowRight" ? n : 0, e.key === "ArrowUp" ? -n : e.key === "ArrowDown" ? n : 0);
     }
+    else if (plain && e.key === "Enter" && selection.blocks.size === 1 && !selection.link && !selection.frame) { e.preventDefault(); actions.openPanel([...selection.blocks][0], true); }
     else if (plain && e.key.toLowerCase() === "f") { e.preventDefault(); zoom.fit(); }
     else if (plain && e.key === "Tab" && onStage) {
       const next = stepFrom(d.steps, selection.blocks, e.shiftKey ? -1 : 1);
