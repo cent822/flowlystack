@@ -41,11 +41,11 @@ export async function linkshellCanvasChecks({ APP, server }) {
     const r = await promisify(execFile)(process.execPath, ["tests/linkshell-geometry.mjs"]).catch((e) => ({ stdout: String(e.stdout) + String(e.stderr) }));
     return same(/all ok\s*$/.test(r.stdout), true) === true || r.stdout.slice(-400);
   });
-  await check("2.1 2.2 2.3 a project opens: the header with its numbers, the tabs, the breadcrumb; Follow is the real view and Outline keeps the header and says it is not rebuilt; nothing is written", async () => {
+  await check("2.1 2.2 2.3 a project opens: the header with its numbers, the tabs, the breadcrumb; Follow and Outline are the real views under the same header; nothing is written", async () => {
     const p = await open("Recipe app"), out = [], tail = () => p.getByRole("navigation", { name: "Breadcrumb" }).innerText().then((t) => t.split("\n").map((x) => x.trim()).filter((x) => x && x !== "/").join(" > "));
     out.push(await p.getByRole("heading", { level: 1 }).innerText(), await p.locator("[data-meta]").innerText(), await p.getByRole("navigation", { name: "View" }).locator("a").allInnerTexts(), await p.getByRole("navigation", { name: "View" }).locator("[aria-current=page]").innerText(), await tail(), await p.title().then(() => true));
     for (const [tab, at] of [["Follow", "/follow"], ["Outline", "/outline"]]) {
-      await p.getByRole("link", { name: tab, exact: true }).click(); await p.waitForFunction((a) => location.hash.endsWith(a), at); await (at === "/follow" ? p.locator("[data-follow]") : p.getByText("This page is not rebuilt yet. Use the released app for it.")).waitFor(); await wait(100);   // Follow was built in step 5
+      await p.getByRole("link", { name: tab, exact: true }).click(); await p.waitForFunction((a) => location.hash.endsWith(a), at); await p.locator(at === "/follow" ? "[data-follow]" : "[data-outline]").waitFor(); await wait(100);   // Follow was built in step 5, Outline in step 6
       out.push((await hash(p)).endsWith(at), await p.getByRole("heading", { level: 1 }).innerText(), await p.locator("[data-stage]").count(), await p.getByText("For testing only").count(), await p.locator("main").evaluate((e) => e.querySelectorAll("button[aria-label=Export], nav[aria-label=View]").length), await tail());
     }
     await p.getByRole("link", { name: "Back", exact: true }).click(); await p.locator("[data-block]").first().waitFor(); out.push((await hash(p)) === "#/linkshell/" + p.pid, p.writes);

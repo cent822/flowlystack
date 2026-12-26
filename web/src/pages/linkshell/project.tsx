@@ -1,4 +1,4 @@
-// Linkshell: one project, #/linkshell/<id>. The canvas (editing the plan, with its autosave), with Follow and Outline as stand-ins under the same header. Opening a project writes
+// Linkshell: one project, #/linkshell/<id>. The canvas (editing the plan, with its autosave), with Follow and Outline under the same header. Opening a project writes
 // nothing but the view. A save waiting is sent when the tab is hidden or closed, when the view changes and when the page goes. An id the server does not know goes back to the list with a message.
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo } from "react";
@@ -14,6 +14,7 @@ import { type Store, createStore, useStore } from "./canvas/store";
 import type { Loaded } from "./canvas/types";
 import { Header, type View } from "./canvas/header";
 import { Follow } from "./follow/follow";
+import { Outline } from "./outline/outline";
 
 const viewOf = (second?: string): View => (second === "follow" || second === "outline" ? second : "canvas");
 
@@ -41,9 +42,7 @@ function Page({ store, view }: { store: Store; view: View }) {
   return (
     <div className="flex h-full min-h-120 flex-col" data-linkshell-project={project.id}>
       <Header store={store} project={project} plan={plan} view={view} save={save} />
-      {view === "canvas" ? <Canvas store={store} /> : view === "follow" ? <Follow store={store} /> : (
-        <div className="p-6 max-sm:p-4"><div className="panel grid gap-1 p-4"><p className="font-[450] text-(--soft)">This page is not rebuilt yet. Use the released app for it.</p></div></div>
-      )}
+      {view === "canvas" ? <Canvas store={store} /> : view === "follow" ? <Follow store={store} /> : <Outline store={store} />}
     </div>
   );
 }

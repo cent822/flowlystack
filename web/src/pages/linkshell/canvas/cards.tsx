@@ -9,8 +9,8 @@ import { hiddenIn } from "./geometry";
 import type { Derived } from "./geometry";
 import type { Block, BlockType, Plan, Side, Status } from "./types";
 
-const ICON = { prompt: TerminalIcon, spec: FileTextIcon, reference: ImageIcon, start: FlagIcon, note: StickyNoteIcon };
-const TILE: Record<BlockType, string> = { prompt: "bg-(--inf-bg) text-(--inf)", spec: "bg-(--link-bg) text-(--link)", reference: "bg-(--warn-bg) text-(--warn)", start: "bg-(--ok-bg) text-(--ok)", note: "bg-(--plain) text-(--soft)" };
+export const ICON = { prompt: TerminalIcon, spec: FileTextIcon, reference: ImageIcon, start: FlagIcon, note: StickyNoteIcon };
+export const TILE: Record<BlockType, string> = { prompt: "bg-(--inf-bg) text-(--inf)", spec: "bg-(--link-bg) text-(--link)", reference: "bg-(--warn-bg) text-(--warn)", start: "bg-(--ok-bg) text-(--ok)", note: "bg-(--plain) text-(--soft)" };
 export const TYPE_LABEL: Record<BlockType, string> = { prompt: "Prompt", spec: "Spec", reference: "Reference", start: "Brief", note: "Note" };
 export const STATUS_LABEL: Record<Status, string> = { done: "Done", ready: "Ready", todo: "To do", skipped: "Skipped" };
 export const PORT_AT: Record<Side, string> = { t: "-top-1 left-1/2 -ml-1", r: "-right-1 top-1/2 -mt-1", b: "-bottom-1 left-1/2 -ml-1", l: "-left-1 top-1/2 -mt-1" };

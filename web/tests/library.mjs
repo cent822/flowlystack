@@ -282,3 +282,6 @@ await linkshellPanelChecks({ APP, server });
 // Linkshell (stage 9, step 5: Follow and Copy) uses it too, after the panel checks: each check makes and removes its own "Follow plan N" project.
 const { linkshellFollowChecks } = await import("./linkshell-follow.mjs");
 await linkshellFollowChecks({ APP, server });
+// Linkshell (stage 9, step 6: the Outline) uses it too, after the Follow checks: each check makes and removes its own "Outline plan N" project.
+const { linkshellOutlineChecks } = await import("./linkshell-outline.mjs");
+await linkshellOutlineChecks({ APP, server });

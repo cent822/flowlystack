@@ -140,6 +140,8 @@ export function createStore(data: Loaded) {
     setProject: (project: Project) => set({ project }),
     /** Follow's own memory while the project is open: the step shown ("" none yet, a block id, or "done"), so a visit to the canvas and back finds it. */
     follow: { cur: "" },
+    /** The Outline's own memory while the project is open: the row that had the focus last (where the add buttons put a new block). */
+    outline: { last: "" },
     /** "Show on canvas": the block the canvas is to bring into view when it opens (the canvas empties it). */
     reveal: { current: "" },
     /** The question the canvas asks before something is lost (set by the canvas, which draws it). */
