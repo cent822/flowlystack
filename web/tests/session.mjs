@@ -1,18 +1,18 @@
-// Login through the new app, with the login switched on and the current login page.
+// Login through the new app, with the login switched on (the login page itself is tried in login.mjs).
 import { createHmac } from "node:crypto";
 import { BACKEND, PASSWORD, TEST_URL, URL_, USER, check, expected401, press, problems, same, window_ } from "./setup.mjs";
 
 const signedInAs = (p) => p.getByRole("button", { name: "tester: account and settings" }).waitFor();
 const atLogin = (p) => p.waitForURL((u) => u.pathname === "/login");
 async function logIn(p, password = PASSWORD) {
-  await p.locator("#u").fill(USER);
-  await p.locator("#p").fill(password);
-  await p.locator("#go").click();
+  await p.getByLabel("Username").fill(USER);
+  await p.getByLabel("Password", { exact: true }).fill(password);
+  await p.getByRole("button", { name: "Log in", exact: true }).click();
 }
 
 await check("not signed in: the login page, and nothing of the app before it", async () => {
   const c = await window_(), p = await c.newPage();
-  await p.addInitScript(() => new MutationObserver(() => { if (document.querySelector("#root")?.childElementCount) sessionStorage.setItem("seen", "1"); }).observe(document, { childList: true, subtree: true }));
+  await p.addInitScript(() => new MutationObserver(() => { if (document.querySelector('nav[aria-label="Breadcrumb"]')) sessionStorage.setItem("seen", "1"); }).observe(document, { childList: true, subtree: true }));
   await p.goto(URL_);
   await atLogin(p);
   return same(await p.evaluate(() => sessionStorage.getItem("seen")), null);
@@ -22,7 +22,7 @@ await check("wrong password is refused, the right one opens the app at the addre
   await p.goto(TEST_URL + "?x=1#/linkshell/abc");
   await atLogin(p);
   await logIn(p, "not-the-password");
-  await p.locator("#err-text").filter({ hasText: /\S/ }).waitFor();
+  await p.getByRole("alert").filter({ hasText: /\S/ }).waitFor();
   expected401(1);
   await logIn(p);
   await signedInAs(p);
@@ -105,7 +105,7 @@ await check("the Origin rule holds through the pass-through: ours is accepted, e
   const signedIn = [await post("api/studio", "http://evil.example", { text: "must not be saved" }), (await (await c.request.get(URL_ + "api/studio")).json()).items.length];
   return same([got, signedIn], [[403, 403, 403, 403, 403, 200], [403, 3]]);
 });
-await check("only the API and the login page are passed on", async () => {
+await check("only the API is passed on; everything else, /login excepted, is the app itself", async () => {
   const got = [];
   for (const path of ["js/main.js", "js/settings.js", "css/../js/main.js", "loginx", "mcp"]) got.push(((await (await fetch(URL_ + path)).text()).includes('id="root"')));
   return same(got, [true, true, true, true, true]);   // each one is answered by the new app itself
@@ -126,10 +126,10 @@ await check("two-step: the password alone is not enough, a code from the app is"
   await post("twostep/confirm", { code: code() });
   await post("logout", {});
   await p.goto(URL_ + "#/studio"); await atLogin(p); await logIn(p);
-  await p.locator("#c").waitFor();
+  await p.getByLabel("6-digit code").waitFor();
   const before = (await c.request.get(URL_ + "api/prompts")).status();
-  await p.locator("#c").fill(code(1));   // a code works once, so the next one
-  await p.locator("#go").click();
+  await p.getByLabel("6-digit code").fill(code(1));   // a code works once, so the next one
+  await p.getByRole("button", { name: "Verify", exact: true }).click();
   await signedInAs(p);
   return same([before, p.url()], [401, URL_ + "#/studio"]);
 });

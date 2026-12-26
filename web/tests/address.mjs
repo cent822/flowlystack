@@ -237,7 +237,7 @@ for (const leaves of [false, true]) await check(`L20 the session ended elsewhere
 await check("L4 after login, back to the same deeper address with its query", async () => {
   const p = await signedIn(), to = "#/linkshell/a%2Fb/documents/50%25?page=2&q=a+b";
   await p.context().clearCookies(); await p.goto(URL_ + "?x=1" + to); await p.waitForURL((u) => u.pathname === "/login");
-  await p.locator("#u").fill(USER); await p.locator("#p").fill(PASSWORD); await p.locator("#go").click(); await bar(p).waitFor();
+  await p.getByLabel("Username").fill(USER); await p.getByLabel("Password", { exact: true }).fill(PASSWORD); await p.getByRole("button", { name: "Log in", exact: true }).click(); await bar(p).waitFor();
   return same([p.url(), (await got(p)).map((r) => r[1])], [URL_ + "?x=1" + to, ["a/b", "documents", "50%", "2", "a b"]]);
 });
 

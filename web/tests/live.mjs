@@ -120,7 +120,7 @@ await check("8.18 signed out elsewhere: the login page within about 5 seconds on
   const out = [];
   for (const to of ["#/dashboard", "#/trash", "#/linkshell/ls-1"]) {
     const p = await sign(to); await wait(500); await logOut(p); const from = Date.now(); await atLogin(p); out.push(Date.now() - from < 7000, new URL(p.url()).searchParams.get("next"));
-    await p.locator("#u").fill("tester"); await p.locator("#p").fill("koi-pond-test"); await p.locator("#go").click(); await p.waitForURL(APP + to);
+    await p.getByLabel("Username").fill("tester"); await p.getByLabel("Password", { exact: true }).fill("koi-pond-test"); await p.getByRole("button", { name: "Log in", exact: true }).click(); await p.waitForURL(APP + to);
   }
   return same(out, [true, "/#/dashboard", true, "/#/trash", true, "/#/linkshell/ls-1"]);
 }));

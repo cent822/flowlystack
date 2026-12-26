@@ -7,7 +7,8 @@ import { useTrashCount } from "@/lib/trash";
 import { cn } from "@/lib/utils";
 import { AccountMenu } from "./account-menu";
 import { useAutoHide, useNarrow } from "./auto-hide";
-import { LOGO, LOGO_NAME, NAV } from "./nav";
+import { LOGO, LOGO_NAME } from "@/lib/logo";
+import { NAV } from "./nav";
 
 // Every row keeps its place in both states: the strip is the open sidebar cut off after the icons. On a touch screen the rows stand
 // further apart and each one answers to 44px.

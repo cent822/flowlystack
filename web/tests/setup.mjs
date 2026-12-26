@@ -7,13 +7,13 @@ import { chromium } from "playwright-core";
 export const URL_ = "http://127.0.0.1:5181/", TEST_URL = "http://127.0.0.1:5184/";
 export const BACKEND = "http://127.0.0.1:8381";
 export const USER = "tester", PASSWORD = "koi-pond-test";
-const children = [];
+const children = [], byPort = new Map();
 process.on("exit", () => children.forEach((c) => c.kill()));   // the test server deletes its data when it is stopped
 
 /** One throwaway server. `rich`: more usage, for the Dashboard (test_server.py --rich). `library`: many more prompts (--library). `documents`: about 30 made-up documents in three collections and two saved chats (--documents). `openSettings`: Settings may change what the environment locks otherwise (test_server.py --open-settings). */
-export async function serveBackend(backendPort, openSettings = false, rich = false, library = false, documents = false) {
-  const backend = spawn("../.venv/bin/python", ["-u", "../scripts/test_server.py", "--port", String(backendPort), ...(openSettings ? ["--open-settings"] : []), ...(rich ? ["--rich"] : []), ...(library ? ["--library"] : []), ...(documents ? ["--documents"] : [])], { stdio: ["ignore", "pipe", "inherit"] });
-  children.push(backend);
+export async function serveBackend(backendPort, openSettings = false, rich = false, library = false, documents = false, empty = false) {
+  const backend = spawn("../.venv/bin/python", ["-u", "../scripts/test_server.py", "--port", String(backendPort), ...(openSettings ? ["--open-settings"] : []), ...(rich ? ["--rich"] : []), ...(library ? ["--library"] : []), ...(documents ? ["--documents"] : []), ...(empty ? ["--empty"] : [])], { stdio: ["ignore", "pipe", "inherit"] });
+  children.push(backend); byPort.set(backendPort, backend);
   await new Promise((ready, fail) => {
     let text = "";
     backend.stdout.on("data", (d) => { text += d; if (text.includes("Stop it with")) ready(); });
@@ -23,7 +23,7 @@ export async function serveBackend(backendPort, openSettings = false, rich = fal
 /** One of the two builds, in front of a throwaway server. */
 export async function serveApp(backendPort, webPort, testBuild) {
   const preview = spawn(process.execPath, ["node_modules/vite/bin/vite.js", "preview", ...(testBuild ? ["--config", "tests/app/vite.config.ts"] : []), "--port", String(webPort), "--mode", `test-${webPort}`], { stdio: ["ignore", "ignore", "ignore"], env: { ...process.env, FLOWLYSTACK_TEST_PORT: String(backendPort) } });
-  children.push(preview);
+  children.push(preview); byPort.set(webPort, preview);
   for (let i = 0; !(await fetch(`http://127.0.0.1:${webPort}/`).then((r) => r.ok, () => false)); i++) {
     if (preview.exitCode !== null || i > 100) throw new Error(`The preview server did not start. Is port ${webPort} in use?`);
     await new Promise((r) => setTimeout(r, 100));
@@ -33,6 +33,12 @@ await serveBackend(8381);
 await serveApp(8381, 5181, false);
 await serveApp(8381, 5184, true);
 
+/** Stops the server on `port` (a backend or a build) and waits for it, for a file that needs a port which an earlier file is finished with: all of 8380 to 8399 are taken. */
+export async function release(port) {
+  const c = byPort.get(port);
+  byPort.delete(port);
+  if (c && c.exitCode === null) await new Promise((done) => { c.on("exit", done); c.kill(); });
+}
 export const browser = await chromium.launch();
 export const problems = [], outside = [];
 export const count = { ok: 0, bad: 0 };
@@ -103,7 +109,7 @@ export function expected401(n) {
 }
 export async function stop() {
   await browser.close();
-  await Promise.all(children.map((c) => new Promise((done) => { c.on("exit", done); c.kill(); })));
+  await Promise.all(children.map((c) => new Promise((done) => { if (c.exitCode !== null || c.signalCode !== null) return done(); c.on("exit", done); c.kill(); })));
 }
 export async function check(name, run) {
   let result;
