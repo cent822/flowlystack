@@ -13,6 +13,7 @@ import { Calendar, HourMap } from "./cell-map";
 import { ContextWindows } from "./context";
 import { DailyChart } from "./daily";
 import { type Running, useDaily, useHeatmap, useOverview, useProjects, useRunning, useSessions, useTools } from "./data";
+import { SamplesOffer } from "./samples-offer";
 import { SessionTable } from "./sessions";
 import { setView, useView } from "./store";
 import { Tiles } from "./tiles";
@@ -41,6 +42,7 @@ function Agent({ agent }: { agent: string }) {
   return (
     <>
       <PageHead title={words.title} titleRef={head} beside={<Pill running={running.data && !isNa(running.data) ? running.data : []} />}>{words.sub}</PageHead>
+      <SamplesOffer />
       <Loaded q={overview} failed="The numbers could not be loaded." after={() => head.current}>
         {(o) => <Tiles overview={o} agent={agent} daily={daily.data} />}
       </Loaded>

@@ -90,4 +90,12 @@ if (existsSync(new URL("login.html", dist))) {
   console.log("     the built login.html asks for:", files.join(", "), `(${Math.round(bytes / 1000)} KB)`);
   step("the built login.html asks only for files that exist, with no outside address, and stays small");
 } else console.log("     (no dist/login.html yet: run npm run build to check the built page)");
+// ---- the tab icon (stage 10 step 3): one static file, linked from both entries, nothing outside, no script
+const icon = readFileSync(new URL("../public/favicon.svg", import.meta.url), "utf8");
+for (const f of ["../index.html", "../login.html"]) assert.ok(/<link rel="icon" type="image\/svg\+xml" href="\/favicon\.svg">/.test(readFileSync(new URL(f, import.meta.url), "utf8")), f + " must link /favicon.svg");
+assert.ok(icon.startsWith("<svg") && icon.includes('viewBox="0 0 64 64"') && !/<script|https?:|<image|href=/.test(icon.replace(' xmlns="http://www.w3.org/2000/svg"', "")), "favicon.svg: one plain 64 x 64 drawing, no script, no outside address");
+assert.ok(icon.length < 2000, "favicon.svg stays tiny");
+step("both pages link /favicon.svg, a small plain SVG");
+if (existsSync(new URL("favicon.svg", new URL("../dist/", import.meta.url)))) step("the build holds favicon.svg at its root");
+else console.log("     (no dist/favicon.svg yet: run npm run build)");
 console.log("all ok");

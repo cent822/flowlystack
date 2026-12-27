@@ -15,6 +15,11 @@ export const SAMPLES = ["samples"];
 export const useSamples = () => useQuery({ queryKey: SAMPLES, queryFn: () => api<SamplesState>("samples"), staleTime: Infinity });
 export const hasSamples = (s?: SamplesState) => !!s && s.present.studio + s.present.linkshell + s.present.collections > 0;
 
+/** "No thanks": the server remembers it, and its answer says the offer is over. Nothing is added or removed, so there is no question. */
+export async function dismissSamples(client: QueryClient) {
+  try { client.setQueryData(SAMPLES, await api<SamplesState>("samples/dismiss", { method: "POST" })); } catch { /* the card stays until the next try, as today */ }
+}
+
 const plural = (n: number, one: string, many = one + "s") => `${n} ${n === 1 ? one : many}`;
 const list = (w: Counts & { documents: number }) => `${plural(w.studio, "Studio prompt")}, ${plural(w.linkshell, "Linkshell project")} and ${plural(w.collections, "collection")} with ${plural(w.documents, "short document")}`;
 /** The line under the row text while samples are there. */
