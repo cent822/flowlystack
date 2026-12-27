@@ -9,6 +9,7 @@ import { useAddress } from "@/lib/route";
 import { useSamples } from "@/lib/samples";
 import { useNarrow } from "./auto-hide";
 import { LeaveDialog } from "./leave-dialog";
+import { Notices } from "./notices";
 import { Palette } from "./palette";
 import { SamplesDialog } from "./samples-dialog";
 import { useScrollKeys } from "./scroll-keys";
@@ -54,6 +55,7 @@ export function Shell({ children }: { children: ReactNode }) {
       <SignOutDialog open={leaving} onOpenChange={setLeaving} />
       <LeaveDialog />
       <SamplesDialog />
+      <Notices />
       <ToastProvider position="bottom-center" />
     </div>
   );

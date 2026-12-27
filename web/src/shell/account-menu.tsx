@@ -2,6 +2,8 @@ import { useQuery } from "@tanstack/react-query";
 import { ChevronUpIcon, LogOutIcon, MoonIcon, SettingsIcon, SparklesIcon, SunIcon, UserRoundIcon } from "lucide-react";
 import { Menu, MenuItem, MenuLinkItem, MenuPopup, MenuSeparator, MenuTrigger } from "@/components/ui/menu";
 import { api } from "@/lib/api";
+import { useUpdate } from "@/lib/notices";
+import { badge, tells } from "@/lib/notices-rules";
 import { useSession } from "@/lib/session";
 import { setMode, useDark } from "@/lib/theme";
 import { cn } from "@/lib/utils";
@@ -12,6 +14,7 @@ type Props = { open: boolean; onOpenChange: (open: boolean) => void; tip: (text:
 export function AccountMenu({ open, onOpenChange, tip, signOut }: Props) {
   const me = useSession().data!, who = me.enabled ? me.username : "";
   const about = useQuery({ queryKey: ["about"], queryFn: () => api<{ name: string; version: string }>("about"), staleTime: Infinity }).data;
+  const update = useUpdate().data, news = tells(update) ? badge(update) : undefined;   // the same answer as the toast: one call per app load
   const dark = useDark(), title = who ? `${who}: account and settings` : "Account and settings";
   return (
     <Menu open={open} onOpenChange={onOpenChange} modal={false}>
@@ -41,7 +44,7 @@ export function AccountMenu({ open, onOpenChange, tip, signOut }: Props) {
         {about?.version && about.version !== "unknown" && (
           <>
             <MenuSeparator />
-            <MenuLinkItem href="#/settings/about" title="About this version" className={cn(item, "text-(--soft) text-xs sm:text-xs")}>{about.name} v{about.version}</MenuLinkItem>
+            <MenuLinkItem href="#/settings/about" title={news?.title ?? "About this version"} className={cn(item, "text-(--soft) text-xs sm:text-xs")}>{about.name} v{about.version}{news && <> · <span data-update-badge="" className="text-(--link)">{news.text}</span></>}</MenuLinkItem>
           </>
         )}
       </MenuPopup>
