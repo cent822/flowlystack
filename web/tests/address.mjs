@@ -248,7 +248,7 @@ for (const leaves of [false, true]) await check(`L20 the session ended elsewhere
 });
 await check("L4 after login, back to the same deeper address with its query", async () => {
   const p = await signedIn(), to = `#/studio/${garden}?page=2&q=a+b`;
-  await p.context().clearCookies(); await p.goto(URL_ + "?x=1" + to); await p.waitForURL((u) => u.pathname === "/login");
+  await p.goto("about:blank"); await p.context().clearCookies(); await p.goto(URL_ + "?x=1" + to);   // the old page must be gone first: with no session it would send itself to /login and abort this goto await p.waitForURL((u) => u.pathname === "/login");
   await p.getByLabel("Username").fill(USER); await p.getByLabel("Password", { exact: true }).fill(PASSWORD); await p.getByRole("button", { name: "Log in", exact: true }).click(); await bar(p).waitFor(); await named(p, "Garden calendar");
   return same(p.url(), URL_ + "?x=1" + to);
 });
