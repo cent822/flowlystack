@@ -124,7 +124,7 @@ await check("2.13 2.12 waiting for a model, indexing with Cancel, cancelled with
   asked.length = 0; await wait(4700); out.push(asked.length >= 3 && asked.slice(1).every((t, i) => t - asked[i] >= 1400 && t - asked[i] < 2200) || asked);
   await press(strip(p), "Cancel"); await strip(p).filter({ hasText: "Indexing was cancelled." }).waitFor();
   ollama.delay = 0;
-  await press(strip(p), "Resume"); out.push(await until(async () => (await counts(p).innerText()).split(" · ").at(-1), "ready"), await strip(p).count());
+  await press(strip(p), "Resume"); out.push(await until(async () => (await counts(p).innerText()).split(" · ").at(-1), "ready"), await until(() => strip(p).count(), 0));   // the counts and the strip are two polled answers: the strip may go a poll later
   out.push(await until(async () => (await get(p, "collections/index")).state === "running", false)); await wait(3500); asked.length = 0; await wait(3500); out.push(asked.length);
   return same(out, ["Documents wait until an embedding model is chosen. Choose one in Settings > Knowledge or on the Collections page.", true, true, true, "ready", 0, false, 0]);
 });
