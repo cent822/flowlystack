@@ -1,6 +1,8 @@
 // Addresses, the breadcrumb and the unsaved question. L1 to L20 are the lines of the agreed list for this step.
 // On the real build, on real prompts, projects and collections made by the checks (and removed at the end). The unsaved text is that of a real prompt (edited() in setup.mjs).
 // A page's own words are checked where the page is (linkshell-panel.mjs 4.15, collection-documents.mjs); what a page gets from its address is read from the calls it makes.
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
 import { LONG_DOC, PASSWORD, URL_, USER, aMade, aProject, aPrompt, aShelf, noMade, noProject, noShelf, check, noisy, edited, expected401, press, promptText as text, same, signedIn } from "./setup.mjs";
 
 const bar = (p) => p.getByRole("navigation", { name: "Breadcrumb" });
@@ -125,6 +127,10 @@ await check("L9 a name that comes late names its own page only: not another page
   await go(p, `#/studio/${lateId}`); await bar(p).getByText(LATE).waitFor(); out.push(await trail(p));
   for (const next of ["#/trash", `#/studio/${garden}`]) { await go(p, "#/dashboard"); await go(p, `#/studio/${lateId}`); await go(p, next); await p.waitForTimeout(2300); out.push(await trail(p)); }
   return same(out, [["Workspace v", "Prompt Studio > #/studio", LATE], ["Workspace v", "Trash"], ["Workspace v", "Prompt Studio > #/studio", "Garden calendar"]]);
+});
+await check("L9 the rule behind it (node only): web/tests/crumbs-pure.mjs passes; no real page can fail it, so it is proved there", async () => {
+  const r = await promisify(execFile)(process.execPath, ["tests/crumbs-pure.mjs"]).catch((e) => ({ stdout: String(e.stdout) + String(e.stderr) }));
+  return r.stdout.trim().endsWith("all ok") || r.stdout.slice(-400);
 });
 await check("L10 names over 48 characters are cut, over 24 have a tooltip; at 400 wide the rest shortens, the page name never", async () => {
   const p = await signedIn(`#/studio/${longId}`), last = () => bar(p).locator("[aria-current=page]"), out = []; await named(p, "A very long");

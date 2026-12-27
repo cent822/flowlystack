@@ -1,6 +1,7 @@
 // The breadcrumb as data: which parts each kind of page has and where each part goes. shell/breadcrumb.tsx draws it.
 import { useEffect, useSyncExternalStore } from "react";
-import { readAddress, useAddress } from "./route";
+import { isCurrent } from "./crumbs-rules";
+import { useAddress } from "./route";
 
 export type Crumb = { label: string; href?: string };
 const enc = encodeURIComponent;
@@ -27,7 +28,7 @@ let shown = { path: "", tail: NONE };
 const listeners = new Set<() => void>();
 /** Names what is open at `path` (an address without its query). Ignored when the user has moved on, so a late answer never names another page. */
 export function setTail(path: string, tail: Crumb[]) {
-  if (path !== readAddress(location.hash).path) return;
+  if (!isCurrent(path, location.hash)) return;
   shown = { path, tail };
   listeners.forEach((f) => f());
 }
