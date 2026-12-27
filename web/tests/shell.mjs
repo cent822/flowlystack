@@ -1,5 +1,5 @@
 // The sidebar, its account menu, the top bar and the simple page switching.
-import { TEST_URL, URL_, check, press, same, signedIn, signedInTest } from "./setup.mjs";
+import { URL_, aMade, check, noMade, press, same, signedIn } from "./setup.mjs";
 
 const PAGES = { dashboard: "Dashboard", prompts: "Prompt Library", studio: "Prompt Studio", linkshell: "Linkshell", trash: "Trash", collections: "Collections", gallery: "Gallery", lattice: "Lattice", settings: "Settings", whatsnew: "What's new" };
 const side = (p) => p.getByRole("complementary", { name: "Primary" });
@@ -37,14 +37,16 @@ await check("Settings and What's new open and mark no sidebar link", async () =>
   return same(got, ["General", 0, "What's new", 0]);   // Settings names its open section, as today
 });
 await check("an empty or unknown address opens the Dashboard and stays as it is; deeper addresses open their page; Back and Forward work", async () => {
-  const p = await signedInTest("#/nothing"), got = [await shown(p), new URL(p.url()).hash];
-  await p.goto(TEST_URL + "#/constructor"); got.push(await shown(p));
-  await p.goto(TEST_URL); got.push(await shown(p));
-  await p.goto(TEST_URL + "#/linkshell/ps-1?x=1"); got.push(await shown(p));
-  await p.goto(TEST_URL + "#/trash"); got.push(await shown(p));
-  await p.goBack(); got.push(await shown(p));
-  await p.goForward(); got.push(await shown(p));
-  return same(got, ["Dashboard", "#/nothing", "Dashboard", "Dashboard", "Garden calendar", "Trash", "Garden calendar", "Trash"]);
+  const p = await signedIn("#/nothing"), got = [await shown(p), new URL(p.url()).hash], id = await aMade(p, { title: "Garden calendar", text: "Made up.", tags: [] });
+  try {
+    await p.goto(URL_ + "#/constructor"); got.push(await shown(p));
+    await p.goto(URL_); got.push(await shown(p));
+    await p.goto(URL_ + `#/studio/${id}?x=1`); await p.getByRole("navigation", { name: "Breadcrumb" }).getByText("Garden calendar").waitFor(); got.push(await shown(p));
+    await p.goto(URL_ + "#/trash"); got.push(await shown(p));
+    await p.goBack(); await p.getByRole("navigation", { name: "Breadcrumb" }).getByText("Garden calendar").waitFor(); got.push(await shown(p));
+    await p.goForward(); got.push(await shown(p));
+    return same(got, ["Dashboard", "#/nothing", "Dashboard", "Dashboard", "Garden calendar", "Trash", "Garden calendar", "Trash"]);
+  } finally { await noMade(p, id); }
 });
 await check("Cmd or Ctrl and a click opens another tab, this one stays", async () => {
   const p = await signedIn();
@@ -264,10 +266,10 @@ await check("day and night: one button and the menu agree, the choice is kept, a
   return same(got, ["Switch to night mode", "Switch to night mode", "light", "Switch to day mode", "dark"]);
 });
 await check("the page scrolls under the top bar; another page starts at the top", async () => {
-  const p = await signedInTest("#/linkshell/ls-1", { viewport: { width: 1180, height: 560 } }), y = () => p.locator("main").evaluate((e) => e.scrollTop);
+  const p = await signedIn("#/", { viewport: { width: 1180, height: 560 } }), y = () => p.locator("main").evaluate((e) => e.scrollTop);
   await p.mouse.move(600, 400); await p.mouse.wheel(0, 300); await p.waitForFunction(() => document.querySelector("main").scrollTop > 50);
   const bar = await box(p.locator("header"));
-  await p.goto(TEST_URL + "#/trash"); await p.goto(TEST_URL + "#/linkshell/ls-1"); await p.getByRole("heading", { level: 1, name: "Linkshell" }).waitFor();
+  await p.goto(URL_ + "#/trash"); await p.goto(URL_ + "#/"); await p.getByRole("heading", { level: 1, name: "Your Claude Code, at a glance" }).waitFor();
   return same([bar.y, bar.height, await y()], [0, 52, 0]);
 });
 await check("sign out, from the top bar and the menu: Enter would sign out, Cancel, Esc and a click outside do not", async () => {

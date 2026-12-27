@@ -1,6 +1,6 @@
 // Login through the new app, with the login switched on (the login page itself is tried in login.mjs).
 import { createHmac } from "node:crypto";
-import { BACKEND, PASSWORD, TEST_URL, URL_, USER, check, expected401, press, problems, same, window_ } from "./setup.mjs";
+import { BACKEND, PASSWORD, URL_, USER, check, expected401, press, problems, same, window_ } from "./setup.mjs";
 
 const signedInAs = (p) => p.getByRole("button", { name: "tester: account and settings" }).waitFor();
 const atLogin = (p) => p.waitForURL((u) => u.pathname === "/login");
@@ -19,7 +19,7 @@ await check("not signed in: the login page, and nothing of the app before it", a
 });
 await check("wrong password is refused, the right one opens the app at the address you wanted, with real answers", async () => {
   const c = await window_(), p = await c.newPage();
-  await p.goto(TEST_URL + "?x=1#/linkshell/abc");
+  await p.goto(URL_ + "?x=1#/studio/new");
   await atLogin(p);
   await logIn(p, "not-the-password");
   await p.getByRole("alert").filter({ hasText: /\S/ }).waitFor();
@@ -27,9 +27,9 @@ await check("wrong password is refused, the right one opens the app at the addre
   await logIn(p);
   await signedInAs(p);
   const cookie = (await c.cookies())[0], back = p.url();
-  await p.goto(TEST_URL + "?x=1#/linkshell/ls-1");
-  await p.getByText("6 prompts in the Library, 3 in Prompt Studio").waitFor();
-  return same([back, cookie.httpOnly, cookie.sameSite], [TEST_URL + "?x=1#/linkshell/abc", true, "Lax"]);
+  await p.goto(URL_ + "?x=1#/trash");
+  await p.getByRole("heading", { level: 1, name: "Trash" }).waitFor();   // real answers
+  return same([back, cookie.httpOnly, cookie.sameSite], [URL_ + "?x=1#/studio/new", true, "Lax"]);
 });
 await check("a reload stays signed in, a new tab asks again", async () => {
   const c = await window_(), p = await c.newPage();
@@ -40,13 +40,14 @@ await check("a reload stays signed in, a new tab asks again", async () => {
 });
 await check("session ended elsewhere: the next call goes to the login page and comes back", async () => {
   const c = await window_(), p = await c.newPage();
-  await p.goto(TEST_URL + "?static#/linkshell/ls-1"); await atLogin(p); await logIn(p); await signedInAs(p);   // without the live stream, which notices it by itself (live.mjs)
-  await c.request.post(TEST_URL + "api/auth/logout");
-  await press(p, "Load again");
+  await p.goto(URL_ + "?static#/studio"); await atLogin(p); await logIn(p); await signedInAs(p);   // without the live stream, which notices it by itself (live.mjs)
+  const find = p.getByRole("searchbox", { name: "Search Studio prompts" }); await find.waitFor();   // the page has loaded, so the next call is the search
+  await c.request.post(URL_ + "api/auth/logout");
+  await find.fill("boat");   // the next call
   await atLogin(p);
-  expected401(2);   // the Library and Studio calls
+  expected401(1);   // the Studio call
   await logIn(p); await signedInAs(p);
-  return same(p.url(), TEST_URL + "?static#/linkshell/ls-1");
+  return same(p.url(), URL_ + "?static#/studio?q=boat");   // the search is in the address, so it comes back to it
 });
 await check("sign out asks first; Cancel stays; Sign out ends the session on the server", async () => {
   const c = await window_(), p = await c.newPage(), d = p.getByRole("alertdialog");

@@ -1,137 +1,16 @@
-// Only in the test build: made-up deeper pages, a filter, an unsaved text, the connection to the server and buttons, for
-// trying addresses, the breadcrumb, the unsaved question, the shortcuts, live updates and toasts, and for tests/address.mjs, palette.mjs and live.mjs.
-// Everything but the made-up pages is on the Linkshell page (#/linkshell and deeper), the page that is rebuilt last.
-import { useEffect, useState } from "react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Kbd } from "@/components/ui/kbd";
+// Only in the test build, on a made-up Linkshell address (#/linkshell/<not a real project id>): the one part that no real page has. It shows whether the live connection to the
+// server is up ("Connected to the server" / "Not connected"), for tests/live.mjs, and holds a text field, to prove that typed text survives the server being away and back.
+// Everything else that this folder once held (made-up pages, shortcuts, toasts, look samples) moved to real pages: docs/react-stage9-part6b-table.md.
 import { Textarea } from "@/components/ui/textarea";
-import { type Crumb, projectTail, setTail, useTail } from "@/lib/crumbs";
-import { useHotkeyLabel } from "@/lib/hotkeys";
-import { go, useLeave } from "@/lib/leave";
 import { useConnected } from "@/lib/live";
-import { type Address, replaceAddress, useAddress } from "@/lib/route";
-import { toast } from "@/lib/toast";
 
-const LONG = "A very long made-up name about a paper boat that sails around the koi pond and comes back before the evening";
-const NAMES: Record<string, string> = {
-  "ps-1": "Garden calendar", "ps-long": LONG, "ps-tag": "A boat with a <b>bold</b> sail", new: "New prompt",
-  "ls-1": "Paper boat", pulse: "Pulse",
-};
-const SLOW = "ps-slow", SLOW_NAME = "A name that came late";
-const LINKS: [string, string][] = [
-  ["A Studio prompt", "#/linkshell/ps-1?from=list"], ["A new prompt", "#/linkshell/new"],
-  ["A very long name", "#/linkshell/ps-long"], ["A name with <b> in it", "#/linkshell/ps-tag"], ["A name that comes 2 seconds late", `#/linkshell/${SLOW}`],
-  ["An id with / ? % and spaces", `#/linkshell/${encodeURIComponent("a/b?c 100% d")}`], ["A broken %", "#/linkshell/50%-off?q=50%"],
-  ["A project", "#/linkshell/ls-1"], ["Follow", "#/linkshell/ls-1/follow"], ["Outline", "#/linkshell/ls-1/outline"],
-  ["A chart", "#/linkshell/pulse?source=documents"], ["An unknown address", "#/nothing/here?x=1"],
-];
-
-function tailFor({ page, parts: [id, second] }: Address): Crumb[] {
-  if (!id || id === SLOW) return [];
-  const it = { id, name: NAMES[id] ?? id };
-  return page === "linkshell" ? projectTail(it, second) : [{ label: it.name }];
-}
-
-/** On every page: names what is open, and shows what the page got from its address. */
-export function MadeUpPage() {
-  const address = useAddress(), { path, parts, query } = address;
-  useTail(tailFor(address));
-  useEffect(() => { if (parts[0] === SLOW) setTimeout(() => setTail(path, [{ label: SLOW_NAME }]), 2000); }, [path]);   // on purpose not stopped when the page is left
-  const rows = [...parts.map((p, i) => [`Part ${i + 1}`, p]), ...[...query].map(([k, v]) => [`Query ${k}`, v])];
-  if (!rows.length) return null;
-  return (
-    <section className="panel grid max-w-2xl gap-2 p-4" aria-label="What this page got from its address">
-      <h2 className="font-semibold text-[17px] leading-[1.35]">For testing only: what this page got from its address</h2>
-      <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1">
-        {rows.map(([k, v], i) => <div key={i} className="contents"><dt className="hint">{k}</dt><dd className="[overflow-wrap:anywhere]">{v}</dd></div>)}
-      </dl>
-      <a className="hint justify-self-start underline" href="#/linkshell/ls-1">Back to the test links</a>
-    </section>
-  );
-}
-
-/** On the Linkshell page only. */
-export function MadeUpTests() {
-  const { path, query } = useAddress(), [text, setText] = useState(""), [own, setOwn] = useState(false);
-  useLeave({
-    dirty: (to) => text !== "" && !to.startsWith("#/gallery"),
-    ask: () => (own ? { title: "Leave this block?", message: "A block has text that is not saved. Leave and discard it?" } : {}),
-    discard: () => setText(""),
-  });
-  return (
-    <section className="panel grid max-w-2xl gap-4 p-4" aria-label="Addresses and unsaved text">
-      <div>
-        <h2 className="font-semibold text-[17px] leading-[1.35]">For testing only: addresses and unsaved text</h2>
-        <p className="hint">Only in the test build. Every name is made up.</p>
-      </div>
-      <ul className="grid gap-x-4 gap-y-1 sm:grid-cols-2">
-        {LINKS.map(([name, to]) => <li key={to}><a className="text-(--link) underline" href={to}>{name}</a></li>)}
-      </ul>
-      <label className="grid gap-1.5">
-        <span className="font-medium text-sm">Filter, written into the address</span>
-        <Input size="lg" value={query.get("q") ?? ""} onChange={(e) => replaceAddress(path + (e.target.value ? "?" + new URLSearchParams({ q: e.target.value }) : ""))} />
-      </label>
-      <label className="grid gap-1.5">
-        <span className="font-medium text-sm">Unsaved text</span>
-        <Textarea value={text} onChange={(e) => setText(e.target.value)} placeholder="Type here, then try to leave" />
-      </label>
-      <p className="hint">{text ? "Unsaved. Leaving asks first, except for the Gallery, which is let through as a test." : "Nothing unsaved."}</p>
-      <div className="flex flex-wrap gap-2">
-        <Button variant="outline" aria-pressed={own} onClick={() => setOwn(!own)}>Use the page's own words</Button>
-        <Button variant="outline" onClick={() => go("#/trash")}>Go to Trash by code</Button>
-      </div>
-    </section>
-  );
-}
-
-/** On the Linkshell page only: what the New prompt and Done keys work on until real pages have these parts. */
-export function MadeUpShortcuts() {
-  const add = useHotkeyLabel("new"), done = useHotkeyLabel("paneldone"), [pressed, setPressed] = useState({ add: 0, done: 0 });
-  return (
-    <section className="panel grid max-w-2xl gap-4 p-4" aria-label="Shortcuts">
-      <div>
-        <h2 className="font-semibold text-[17px] leading-[1.35]">For testing only: shortcuts</h2>
-        <p className="hint">Only in the test build. The keys work from anywhere on this page.</p>
-      </div>
-      <div className="flex flex-wrap items-center gap-2">
-        <Button variant="outline" data-hotkey="new" onClick={() => setPressed((n) => ({ ...n, add: n.add + 1 }))}>New prompt<Kbd>{add}</Kbd></Button>
-        <Button variant="outline" data-hotkey="paneldone" onClick={() => setPressed((n) => ({ ...n, done: n.done + 1 }))}>Done<Kbd>{done}</Kbd></Button>
-        <p className="hint num" role="status">{`New prompt pressed ${pressed.add} times, Done ${pressed.done} times`}</p>
-      </div>
-    </section>
-  );
-}
-
-const head = "font-semibold text-[17px] leading-[1.35]";
-/** On the Linkshell page only: whether the live connection is up (no real page says so). */
 export function MadeUpLive() {
   const connected = useConnected();
   return (
-    <section className="panel grid max-w-2xl gap-1 p-4" aria-label="Live connection">
-      <h2 className={head}>For testing only: live connection</h2>
+    <section className="panel grid max-w-2xl gap-2 p-4" aria-label="Live connection">
+      <h2 className="font-semibold text-[17px] leading-[1.35]">For testing only: live connection</h2>
       <p className="hint" role="status">{connected ? "Connected to the server" : "Not connected. Trying again every 3 seconds"}</p>
-    </section>
-  );
-}
-
-/** On the Linkshell page only. */
-export function MadeUpToasts() {
-  const b = (name: string, show: () => void) => <Button variant="outline" onClick={show}>{name}</Button>;
-  return (
-    <section className="panel grid max-w-2xl gap-4 p-4" aria-label="Messages">
-      <div>
-        <h2 className={head}>For testing only: messages</h2>
-        <p className="hint">Nothing is really saved, moved or created.</p>
-      </div>
-      <div className="flex flex-wrap gap-2">
-        {b("Worked", () => toast({ message: "Saved" }))}
-        {b("Failed", () => toast({ message: "Couldn't save. Check that FlowlyStack is running.", kind: "failed" }))}
-        {b("With a page to open", () => toast({ message: `“${NAMES["ps-tag"]}” created`, action: "Open in Studio", onAction: () => go("#/linkshell/ps-1") }))}
-        {b("A long one", () => toast({ message: `${LONG}. ${LONG}. ${LONG.slice(0, 80)}`, kind: "info", action: "Undo" }))}
-        {b("In 3 seconds", () => setTimeout(() => toast({ message: "Couldn't save. This one came 3 seconds later.", kind: "failed" }), 3000))}
-      </div>
-      <p className="hint">Use the last one to open ⌘K or a question first: the message then lies in front of it.</p>
+      <Textarea aria-label="Unsaved text" placeholder="Type here, then stop the server" />
     </section>
   );
 }

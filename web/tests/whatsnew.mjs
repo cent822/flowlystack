@@ -1,5 +1,5 @@
 // The What's new page, and the keys that scroll every page (W5). The numbers are the lines of the agreed list for stage 1.
-import { BACKEND, PASSWORD, TEST_URL, URL_, USER, browser, check, noisy, press, same, signedIn, signedInTest } from "./setup.mjs";
+import { BACKEND, PASSWORD, URL_, USER, browser, check, noisy, press, same, signedIn } from "./setup.mjs";
 
 const ADDRESS = "**/api/about/changelog", wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const cards = (p) => p.locator("main article"), title = (p) => p.getByRole("heading", { level: 1, name: "What's new", exact: true });
@@ -139,7 +139,7 @@ await check("W5 nothing scrolls behind a menu, ⌘K or a question", async () => 
   return same(out, [0, 0, 0]);
 });
 await check("W5 a field keeps its keys: Space and the arrows write and move in it, the page stays", async () => {
-  const p = await signedInTest("#/linkshell/ls-1"), field = p.locator("main input:not([type]), main input[type=text]").first(); await field.fill("ab"); await field.evaluate((e) => e.scrollIntoView({ block: "center" })); const from = await rest(p), out = [];
+  const p = await signedIn("#/prompts"), field = p.getByRole("searchbox", { name: "Search prompts" }); await field.fill("ab"); await field.evaluate((e) => e.scrollIntoView({ block: "center" })); const from = await rest(p), out = [];
   for (const k of ["Space", "ArrowUp", "Space", "ArrowDown"]) await p.keyboard.press(k);
   out.push(await field.inputValue(), await rest(p) === from);
   return same(out, [" ab ", true]);
@@ -155,7 +155,7 @@ await check("W5 with reduced motion the page jumps, without sliding", async () =
   const p = await signedIn("", { reducedMotion: "reduce" }); await open(p); const [h] = await high(p); await p.keyboard.press("PageDown");
   return near(await y(p), h * 0.875) || await y(p);
 });
-await check("W5 scrolls every page: a long one that is not rebuilt", async () => {
-  const p = await signedInTest("#/linkshell/ls-1"); await p.goto(TEST_URL + "#/linkshell/ls-1"); await p.reload(); await p.getByRole("heading", { level: 1 }).waitFor(); await wait(300);
+await check("W5 scrolls every page: a long one", async () => {
+  const p = await signedIn("#/"); await p.goto(URL_ + "#/"); await p.reload(); await p.getByRole("heading", { level: 1 }).waitFor(); await wait(300);
   return near(await key(p, "PageDown"), (await high(p))[0] * 0.875) || await y(p);
 });

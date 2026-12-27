@@ -5,7 +5,7 @@ import { TEST_URL, URL_, check, same, signedIn, signedInTest } from "./setup.mjs
 const PAGES = { dashboard: "Dashboard", prompts: "Prompt Library", studio: "Prompt Studio", linkshell: "Linkshell", trash: "Trash", collections: "Collections", gallery: "Gallery", lattice: "Lattice", settings: "Settings", whatsnew: "What's new" };
 const all = (folder) => readdirSync(folder, { recursive: true, withFileTypes: true }).filter((f) => f.isFile() && /\.(js|css|html)$/.test(f.name)).map((f) => readFileSync(`${f.parentPath}/${f.name}`, "utf8")).join("\n");
 /** Texts and names of tests/app/ that would show up in built files. */
-const WORDS = ["For testing only", "Only in the test build", "Garden calendar", "paper boat", "Paper boat", "ps-slow", "A name that came late", "Load again", "Unsaved text", "Łukasz"];
+const WORDS = ["For testing only", "Connected to the server", "Not connected", "Unsaved text"];
 const found = (text) => WORDS.filter((w) => text.includes(w));
 
 await check("the real build holds no word of the test parts, the test build holds them all", () => same([found(all("dist")), found(all("dist-test"))], [[], WORDS]));
@@ -20,7 +20,7 @@ await check("the test build: a real project id has the real canvas and none of t
       out.push(await p.getByRole("heading", { level: 2, name: /^For testing only/ }).count(), await p.getByText("This page is not rebuilt yet. Use the released app for it.").count(), await p.locator("[data-stage]").count(), await p.getByRole("heading", { level: 1 }).innerText());
     }
   } finally { await api("linkshell/" + id, { method: "DELETE" }); await api("trash/" + id, { method: "DELETE" }); }
-  return same(out, [6, 0, 0, 1, "Test build plan", 0, 0, 0, "Test build plan", 0, 0, 0, "Test build plan"]);
+  return same(out, [1, 0, 0, 1, "Test build plan", 0, 0, 0, "Test build plan", 0, 0, 0, "Test build plan"]);
 });
 await check("the real build: every page that is not rebuilt shows its name, says so, and nothing else; a rebuilt one does not say it", async () => {
   const p = await signedIn(), out = [];
@@ -32,8 +32,8 @@ await check("the real build: every page that is not rebuilt shows its name, says
   }
   return same(out, []);
 });
-await check("the test build has its test parts on Linkshell", async () => {
+await check("the test build has only the live connection line on a made-up Linkshell address", async () => {
   const p = await signedInTest("#/linkshell/ls-1");
   await p.getByRole("heading", { level: 2, name: /^For testing only/ }).first().waitFor();   // the page is loaded when it is first opened
-  return same(await p.getByRole("heading", { level: 2, name: /^For testing only/ }).count(), 6);
+  return same(await p.getByRole("heading", { level: 2, name: /^For testing only/ }).count(), 1);
 });

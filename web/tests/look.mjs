@@ -1,8 +1,7 @@
 // The look: day and night, fonts, sizes, window sizes. Signed in, so the page itself is on screen.
-import { URL_, browser, check, press, same, signedIn, signedInTest } from "./setup.mjs";
+import { URL_, aMade, aStudioPrompt, browser, check, noMade, press, same, signedIn } from "./setup.mjs";
 
 const open = (query = "", options) => signedIn(query + "#/settings", options);
-const openTest = () => signedInTest("#/linkshell/ls-1");   // the samples of tests/app/samples.tsx are there
 const pageColour = (p) => p.evaluate(() => getComputedStyle(document.body).backgroundColor);
 const DAY = "rgb(246, 247, 247)", NIGHT = "rgb(25, 27, 28)";
 
@@ -34,16 +33,23 @@ await check("night is set before the app's code runs (no flash)", async () => {
   return same(await pageColour(p), NIGHT);
 });
 await check("our own fonts are used, accented letters included", async () => {
-  const p = await openTest();
-  await p.evaluate(() => document.fonts.ready);
-  const loaded = await p.evaluate(() => [...document.fonts].filter((f) => f.status === "loaded").map((f) => `${f.family.replaceAll('"', "")} ${f.unicodeRange.startsWith("U+0-") || f.unicodeRange.startsWith("U+0000-") ? "basic" : "accented"}`).sort());
-  return same(loaded, ["Figtree accented", "Figtree basic", "JetBrains Mono basic"]);
+  const p = await signedIn("#/studio"), id = await aMade(p, { title: "Łukasz, Zoë, Đorđe, Çağla", text: "Accented names: Łukasz, Zoë, Đorđe, Çağla.", tags: [] });
+  try {
+    await p.reload(); await p.getByText("Łukasz, Zoë").first().waitFor(); await p.goto(URL_ + "#/settings/mcp"); await p.locator("code").first().waitFor();   // the setup lines are in the code font
+    await p.evaluate(() => document.fonts.ready);
+    const loaded = await p.evaluate(() => [...document.fonts].filter((f) => f.status === "loaded").map((f) => `${f.family.replaceAll('"', "")} ${f.unicodeRange.startsWith("U+0-") || f.unicodeRange.startsWith("U+0000-") ? "basic" : "accented"}`).sort());
+    return same(loaded, ["Figtree accented", "Figtree basic", "JetBrains Mono basic"]);
+  } finally { await noMade(p, id); }
 });
 await check("sizes: button 32px, field 38px with 15px text, chip 22px; no text under 12px; normal smoothing", async () => {
-  const p = await openTest(), h = (l) => l.evaluate((e) => e.getBoundingClientRect().height);
+  const p = await signedIn("#/studio"), h = (l) => l.evaluate((e) => e.getBoundingClientRect().height);
+  await p.locator("[data-slot=badge]").first().waitFor();
   const small = await p.evaluate(() => [...document.querySelectorAll("body *")].filter((e) => e.childNodes.length && [...e.childNodes].some((n) => n.nodeType === 3 && n.data.trim()) && parseFloat(getComputedStyle(e).fontSize) < 12).length);
   const smoothing = await p.evaluate(() => getComputedStyle(document.body).webkitFontSmoothing);
-  return same([await h(p.getByRole("button", { name: "Main", exact: true })), await h(p.locator("[data-slot=input-control]").first()), await p.getByLabel("A field").evaluate((e) => getComputedStyle(e).fontSize), await h(p.locator("[data-slot=badge]").first()), small, smoothing], [32, 38, "15px", 22, 0, "auto"]);
+  const button = await h(p.getByRole("button", { name: "Starred", exact: true })), chip = await h(p.locator("[data-slot=badge]").first());
+  await p.goto(URL_ + await aStudioPrompt(p)); await p.getByRole("button", { name: /^Notes & pictures/ }).click();   // the notes dialog holds form fields (size lg)
+  const field = p.locator("#notes-link"); await field.waitFor(); await p.waitForFunction(() => document.getAnimations().every((a) => a.playState !== "running"));
+  return same([button, await h(field.locator("xpath=ancestor::*[@data-slot='input-control'][1]")), await field.evaluate((e) => getComputedStyle(e).fontSize), chip, small, smoothing], [32, 38, "15px", 22, 0, "auto"]);
 });
 await check("keyboard: Tab moves to the next choice with a visible ring, Space picks it", async () => {
   const p = await open();

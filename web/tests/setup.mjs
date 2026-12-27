@@ -50,7 +50,7 @@ export async function window_(options = {}) {
   context.on("page", (page) => {
     page.on("console", (m) => { if (["error", "warning"].includes(m.type())) problems.push(m.text() + (m.location().url ? ` (${m.location().url})` : "")); });
     page.on("pageerror", (e) => problems.push(String(e)));
-    page.on("request", (r) => { if (!/^http:\/\/127\.0\.0\.1:(518[1-9]|519[0-9]|5200)\//.test(r.url()) && !/^(data|blob):/.test(r.url())) outside.push(r.url()); });
+    page.on("request", (r) => { if (!/^http:\/\/127\.0\.0\.1:(518[1-9]|519[0-9]|520[01])\//.test(r.url()) && !/^(data|blob):/.test(r.url())) outside.push(r.url()); });
   });
   return context;
 }
@@ -83,6 +83,26 @@ export async function aShelf(p) {
 export async function noShelf(p, shelf) {
   const api = new URL("api/", p.url()).href, headers = { Origin: new URL(p.url()).origin };
   for (const path of ["collections/" + shelf.id, "trash/" + shelf.id]) { const r = await p.context().request.delete(api + path, { headers }); if (!r.ok()) throw new Error(path + " " + r.status()); }
+}
+/** A Studio prompt made through the API, for a check that needs one with certain words (a long name, accented letters, `<b>`); noMade() takes it away again, out of the Trash too. */
+export async function aMade(p, body) {
+  const api = new URL("api/", p.url()).href, headers = { Origin: new URL(p.url()).origin }, r = await p.context().request.post(api + "studio", { data: body, headers });
+  if (!r.ok()) throw new Error("studio " + r.status());
+  return (await r.json()).id;
+}
+export async function noMade(p, id) {
+  const api = new URL("api/", p.url()).href, headers = { Origin: new URL(p.url()).origin };
+  for (const path of ["studio/" + id, "trash/" + id]) { const r = await p.context().request.delete(api + path, { headers }); if (!r.ok()) throw new Error(path + " " + r.status()); }
+}
+/** A Linkshell project made through the API (a check that needs a real project address); noProject() removes it, out of the Trash too. */
+export async function aProject(p, name = "Made-up plan") {
+  const api = new URL("api/", p.url()).href, headers = { Origin: new URL(p.url()).origin }, r = await p.context().request.post(api + "linkshell", { data: { name }, headers });
+  if (!r.ok()) throw new Error("linkshell " + r.status());
+  return (await r.json()).project.id;
+}
+export async function noProject(p, id) {
+  const api = new URL("api/", p.url()).href, headers = { Origin: new URL(p.url()).origin };
+  for (const path of ["linkshell/" + id, "trash/" + id]) { const r = await p.context().request.delete(api + path, { headers }); if (!r.ok()) throw new Error(path + " " + r.status()); }
 }
 export const promptText = (p) => p.locator('textarea[aria-label="Prompt text"]');
 /** Opens that prompt and types into it; says where that was and what the text had been. */

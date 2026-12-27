@@ -1,6 +1,6 @@
 // ⌘K, the Search button, the shortcuts, Esc and Back to main page. The numbers are the lines of the agreed list for this step.
-// All on the test build: the test buttons are in tests/app/made-up.tsx, until real pages have them; the search field is the Library's.
-import { TEST_URL as URL_, check, press, problems, same, signedInTest as signedIn, aPrompt, aShelf, aStudioPrompt, noShelf, edited, promptText as text } from "./setup.mjs";
+// On the real build: the keys press real buttons (Studio's New prompt, the Linkshell panel's Done), the unsaved text is a real prompt's.
+import { URL_, aProject, check, noProject, press, problems, same, signedIn, aPrompt, aShelf, aStudioPrompt, noShelf, edited, promptText as text } from "./setup.mjs";
 
 const PAGES = ["Dashboard", "Prompt Library", "Prompt Studio", "Linkshell", "Trash", "Collections", "Gallery", "Lattice"];
 const ACTIONS = ["Tags", "Tags", "Sign out", "Add sample content", "Switch to night mode", "Settings", "Studio Assistant settings", "Knowledge settings", "Keyboard shortcuts", "MCP settings", "Connection settings", "What's new", "About FlowlyStack", "Capture setup", "Ask the assistant", "New prompt", "Find a Studio prompt", "Notes & pictures", "Edit prompt properties", "New collection", "Set up the embedding model", "New Linkshell project", "Pin sidebar open", "Gallery: Pulse", "Gallery: Vocabulary", "Gallery: Structure", "Gallery: Repeats", "Gallery: Craft", "Gallery: Lifecycle", "Gallery: Documents", "Refresh Gallery"];
@@ -27,10 +27,10 @@ const until = (p, want) => p.waitForFunction((h) => location.hash === h, want);
 const go = async (p, to) => { await p.goto(URL_ + to); };
 const question = (p) => p.getByRole("alertdialog");
 const answer = async (p, name) => { await question(p).getByRole("button", { name, exact: true }).click(); await question(p).waitFor({ state: "detached" }); };
-const unsaved = (p) => p.getByRole("textbox", { name: "Unsaved text", exact: true });
+const newLink = (p) => p.locator("[data-hotkey=new]");   // Studio's New prompt: a real button that carries a key
+const studioFind = (p) => p.getByRole("searchbox", { name: "Search Studio prompts" });
 const find = (p) => p.getByRole("searchbox", { name: "Search prompts" });
-const badge = (p) => p.getByRole("region", { name: "Filters" }).locator("kbd").first(), badges = (p) => p.getByRole("region", { name: "Shortcuts" }).locator("kbd").allInnerTexts();
-const pressed = (p) => p.locator("section[aria-label=Shortcuts] [role=status]").innerText();   // also while a dialog hides the page from screen readers
+const badge = (p) => p.getByRole("region", { name: "Filters" }).locator("kbd").first(), badges = (p) => newLink(p).locator("kbd").allInnerTexts();
 const active = (p) => p.evaluate(() => { const e = document.activeElement; return e === document.body ? "nothing" : e.getAttribute("aria-label") ?? e.textContent; });
 const dark = (p) => p.evaluate(() => document.documentElement.classList.contains("dark"));
 const FAR = [1200, 400];
@@ -65,9 +65,9 @@ await check("7.3 T3 the button shows ⌘K on a Mac, Ctrl+K on Windows and Linux,
   return same(out, ["⌘K", "⌘K", true, "Ctrl+K", "Ctrl+K", true, "Ctrl+K", "Ctrl+K", true]);
 });
 await check("7.4 7.5 ⌘K and Ctrl+K open and close it, from a page and from a field, on a Mac and elsewhere; ⌘⇧K and ⌘⌥K do not", async () => {
-  const out = [];
-  for (const p of [await signedIn("#/linkshell/ls-1"), await elsewhere("Win32", "#/linkshell/ls-1")]) for (const field of [false, true]) {
-    if (field) await unsaved(p).click();
+  const out = [], at = await aPrompt(await signedIn());
+  for (const p of [await signedIn(at), await elsewhere("Win32", at)]) for (const field of [false, true]) {
+    if (field) await text(p).click();
     for (const key of ["Meta+k", "Control+k"]) { await show(p, key); await p.keyboard.press(key); await closed(p); }
     for (const key of ["Meta+Shift+k", "Meta+Alt+k", "Control+Shift+k", "Control+Alt+k"]) await p.keyboard.press(key);
     await p.waitForTimeout(150); out.push(await cp(p).count());
@@ -232,19 +232,18 @@ await check("7.26 a pinned sidebar stays pinned; in a narrow window Enter leaves
   return same(out, ["pinned", "pinned", "pinned", "strip", "pinned", "pinned"]);
 });
 await check("T2 it does not open over a question: unsaved changes, sign out", async () => {
-  const p = await signedIn("#/linkshell/ls-1"), out = []; await unsaved(p).fill("x");
-  await press(p, "Go to Trash by code"); await question(p).waitFor(); for (const key of ["Meta+k", "Control+k"]) await p.keyboard.press(key); await p.waitForTimeout(200); out.push(await cp(p).count(), await question(p).count()); await answer(p, "Cancel");
+  const p = await signedIn(), out = []; await edited(p);
+  await side(p).getByRole("link", { name: "Trash" }).click(); await question(p).waitFor(); for (const key of ["Meta+k", "Control+k"]) await p.keyboard.press(key); await p.waitForTimeout(200); out.push(await cp(p).count(), await question(p).count()); await answer(p, "Cancel");
   await press(p, "Sign out"); await question(p).waitFor(); await p.keyboard.press("Meta+k"); await p.waitForTimeout(200); out.push(await cp(p).count()); await answer(p, "Cancel");
   await show(p);
   return same(out, [0, 1, 0]);
 });
-
 // ---- shortcuts
 await check("7.28 the defaults count when Settings cannot be read", async () => {
-  const p = await signedIn("#/linkshell/ls-1"); await p.route("**/api/settings", (r) => r.fulfill({ status: 500, json: {} })); await p.reload(); await p.getByRole("region", { name: "Shortcuts" }).waitFor();
+  const p = await signedIn("#/studio"); await p.route("**/api/settings", (r) => r.fulfill({ status: 500, json: {} })); await p.reload(); await newLink(p).waitFor();
   const keys = await badges(p); await go(p, "#/prompts"); await find(p).waitFor(); await p.keyboard.press("Meta+Shift+s"); const out = [await active(p), await badge(p).innerText(), keys];
   const i = problems.findIndex((m) => m.includes("status of 500")); if (i < 0) return "the failure was not seen"; problems.splice(i, 1);
-  return same(out, ["Search prompts", "⌘⇧S", ["⌘⌥N", "⌘⌥O"]]);
+  return same(out, ["Search prompts", "⌘⇧S", ["⌘⌥N"]]);
 });
 await check("7.28 a key changed in the released app counts here after a reload, also on the badges, not before", async () => {
   const p = await signedIn("#/prompts"), out = []; await find(p).waitFor();
@@ -256,27 +255,27 @@ await check("7.28 a key changed in the released app counts here after a reload, 
   return same(out, ["nothing", "⌘⇧S", "nothing", "Search prompts"]);
 });
 await check("7.29 it looks at the place of the key: Option's characters and another keyboard layout change nothing", async () => {
-  const p = await signedIn("#/linkshell/ls-1"), key = (key, code, more) => send(p, { key, code, metaKey: true, ...more });
-  const out = [await key("˜", "KeyN", { altKey: true }), await key("s", "KeyD", { shiftKey: true }), await key("ø", "NumpadEnter"), await pressed(p)];
+  const p = await signedIn("#/studio"), key = (key, code, more) => send(p, { key, code, metaKey: true, ...more }); await newLink(p).waitFor();
+  const out = [await key("s", "KeyD", { shiftKey: true }), await key("ø", "NumpadEnter"), hash(p)];
+  out.push(await key("˜", "KeyN", { altKey: true })); await until(p, "#/studio/new"); out.push(hash(p));
   await go(p, "#/prompts"); await find(p).waitFor(); out.push(await key("ы", "KeyS", { shiftKey: true }), await active(p));
-  return same(out, [true, false, false, "New prompt pressed 1 times, Done 0 times", true, "Search prompts"]);
+  return same(out, [false, false, "#/studio", true, "#/studio/new", true, "Search prompts"]);
 });
 await check("7.30 7.31 on a Mac only ⌘ counts, elsewhere only Ctrl; shown as ⌘⇧S or Ctrl+Shift+S, on buttons and in fields", async () => {
   const out = [];
-  for (const p of [await signedIn("#/linkshell/ls-1"), await elsewhere("Win32", "#/linkshell/ls-1")]) {
-    await p.getByRole("region", { name: "Shortcuts" }).waitFor(); const keys = await badges(p); await go(p, "#/prompts"); await find(p).waitFor();
+  for (const p of [await signedIn("#/studio"), await elsewhere("Win32", "#/studio")]) {
+    await newLink(p).waitFor(); const keys = await badges(p); await go(p, "#/prompts"); await find(p).waitFor();
     for (const key of ["Control+Shift+s", "Meta+Shift+s", "Control+Meta+Shift+s"]) { await p.keyboard.press(key); out.push(await active(p) === "Search prompts"); await p.evaluate(() => document.activeElement.blur()); }
     out.push(await find(p).getAttribute("title"), await badge(p).innerText(), keys);
   }
-  return same(out, [false, true, false, "Search (⌘⇧S)", "⌘⇧S", ["⌘⌥N", "⌘⌥O"], true, false, false, "Search (Ctrl+Shift+S)", "Ctrl+Shift+S", ["Ctrl+Alt+N", "Ctrl+Alt+O"]]);
+  return same(out, [false, true, false, "Search (⌘⇧S)", "⌘⇧S", ["⌘⌥N"], true, false, false, "Search (Ctrl+Shift+S)", "Ctrl+Shift+S", ["Ctrl+Alt+N"]]);
 });
 await check("7.32 they do nothing while a question or ⌘K is open, and do work while typing in a field", async () => {
-  const p = await signedIn("#/linkshell/ls-1"), out = [], all = async () => { for (const key of ["Meta+Alt+n", "Meta+Shift+b"]) await p.keyboard.press(key); await p.waitForTimeout(100); out.push(await pressed(p), hash(p)); };
-  await show(p); await all(); await p.keyboard.press("Escape"); await closed(p);
+  const p = await signedIn("#/studio"), out = [], all = async () => { for (const key of ["Meta+Alt+n", "Meta+Shift+b"]) await p.keyboard.press(key); await p.waitForTimeout(100); out.push(hash(p)); };
+  await newLink(p).waitFor(); await show(p); await all(); await p.keyboard.press("Escape"); await closed(p);
   await press(p, "Sign out"); await question(p).waitFor(); await all(); await answer(p, "Cancel");
-  await unsaved(p).click(); await p.keyboard.press("Meta+Alt+n"); out.push(await pressed(p), await unsaved(p).inputValue());
-  const none = "New prompt pressed 0 times, Done 0 times";
-  return same(out, [none, "#/linkshell/ls-1", none, "#/linkshell/ls-1", "New prompt pressed 1 times, Done 0 times", ""]);
+  await studioFind(p).click(); await p.keyboard.press("Meta+Alt+n"); await until(p, "#/studio/new"); out.push(hash(p));
+  return same(out, ["#/studio", "#/studio", "#/studio/new"]);
 });
 await check("7.33 the Search key puts the cursor in the page's search field and selects its text; nothing on a page without one", async () => {
   const p = await signedIn("#/prompts?q=koi%20pond"), out = []; await find(p).waitFor();
@@ -285,23 +284,21 @@ await check("7.33 the Search key puts the cursor in the page's search field and 
   return same(out, [[true, "koi pond"], "nothing", "#/trash"]);
 });
 await check("7.34 the button keys press the visible button; nothing when it is turned off, hidden or not there", async () => {
-  const p = await signedIn("#/linkshell/ls-1"), out = [], both = async () => { await p.keyboard.press("Meta+Alt+n"); await p.keyboard.press("Meta+Alt+o"); out.push(await pressed(p)); };
-  const set = (f) => p.locator("[data-hotkey]").evaluateAll((l, code) => l.forEach((b) => new Function("b", code)(b)), f);
-  await both(); await set("b.disabled = true"); await both(); await set("b.disabled = false; b.style.display = 'none'"); await both(); await set("b.style.display = ''"); await both();
-  await set("if (b.dataset.hotkey === 'new') b.dataset.hotkey = 'note'"); await p.keyboard.press("Meta+Shift+e"); out.push(await pressed(p));   // + Note
-  await set("if (b.dataset.hotkey === 'note') b.dataset.hotkey = 'lsdone'"); await p.keyboard.press("Meta+Enter"); out.push(await pressed(p));   // Mark done
-  await set("if (b.dataset.hotkey === 'lsdone') b.dataset.hotkey = 'lscopy'"); await p.keyboard.press("Meta+Shift+c"); out.push(await pressed(p));   // Copy prompt
-  await go(p, "#/trash"); await p.keyboard.press("Meta+Alt+n");
-  const n = (a, b) => `New prompt pressed ${a} times, Done ${b} times`;
-  return same(out, [n(1, 1), n(1, 1), n(1, 1), n(2, 2), n(3, 2), n(4, 2), n(5, 2)]);
+  const p = await signedIn("#/studio"), out = [], fresh = async () => { await go(p, "#/studio"); await p.reload(); await newLink(p).waitFor(); }, set = (f) => newLink(p).evaluate((b, code) => new Function("b", code)(b), f);
+  const tryKey = async (key) => { await p.keyboard.press(key); await p.waitForTimeout(200); out.push(hash(p)); };
+  await fresh(); await tryKey("Meta+Alt+n");
+  await fresh(); await set("b.setAttribute('aria-disabled', 'true')"); await tryKey("Meta+Alt+n");
+  await fresh(); await set("b.style.display = 'none'"); await tryKey("Meta+Alt+n");
+  await fresh(); await set("b.dataset.hotkey = 'note'"); await tryKey("Meta+Alt+n"); await tryKey("Meta+Shift+e");   // renamed: its old key finds nothing, the new one finds it
+  await go(p, "#/trash"); await p.keyboard.press("Meta+Alt+n"); out.push(hash(p));
+  return same(out, ["#/studio/new", "#/studio", "#/studio", "#/studio", "#/studio/new", "#/trash"]);
 });
-
 // ---- Esc
 await check("7.35 Esc lets go of a focused field or button; in a search field Chrome also clears the text", async () => {
-  const p = await signedIn("#/linkshell/ls-1"), out = [];
-  await unsaved(p).fill("stays"); await p.keyboard.press("Escape"); out.push(await active(p), await unsaved(p).inputValue());
-  await p.getByRole("button", { name: "Standard", exact: true }).focus(); await p.keyboard.press("Escape"); out.push(await active(p));
-  await unsaved(p).fill(""); await go(p, "#/prompts"); await find(p).fill("koi"); await p.keyboard.press("Escape"); out.push(await active(p), await find(p).inputValue());
+  const p = await signedIn(), out = []; await edited(p, "stays");
+  await p.keyboard.press("Escape"); out.push(await active(p), await text(p).inputValue());
+  await p.getByRole("button", { name: "Save", exact: false }).first().focus(); await p.keyboard.press("Escape"); out.push(await active(p));
+  const q = await signedIn("#/prompts"); await find(q).fill("koi"); await q.keyboard.press("Escape"); out.push(await active(q), await find(q).inputValue());
   return same(out, ["nothing", "stays", "nothing", "nothing", ""]);
 });
 await check("7.36 C15 in the sidebar: after Tab, Esc lets go of the link and the sidebar closes", async () => {
@@ -333,14 +330,14 @@ await check("⌘K over an open menu, as in the released app: the account menu cl
 // ---- Back to main page
 const back = (p) => p.keyboard.press("Meta+Shift+b");
 await check("7.38 7.39 from any depth to the main page, never one level up; on a main page, also with filters, nothing, and the browser does not get the key", async () => {
-  const p = await signedIn(), out = [], shelf = await aShelf(p), at = "#/collections/" + shelf.id;   // the cases of scripts/check_backhome.mjs
-  const deep = { "#/studio/new": "#/studio", [at + "/chat"]: "#/collections", [at + "/documents"]: "#/collections", [`${at}/documents/${shelf.doc}`]: "#/collections", "#/linkshell/ls-42": "#/linkshell", "#/linkshell/ls-42/follow": "#/linkshell", "#/linkshell/ls-42/outline": "#/linkshell", "#/gallery/pulse?source=documents": "#/gallery" };
+  const p = await signedIn(), out = [], shelf = await aShelf(p), project = await aProject(p), at = "#/collections/" + shelf.id;   // the cases of scripts/check_backhome.mjs
+  const deep = { "#/studio/new": "#/studio", [at + "/chat"]: "#/collections", [at + "/documents"]: "#/collections", [`${at}/documents/${shelf.doc}`]: "#/collections", [`#/linkshell/${project}`]: "#/linkshell", [`#/linkshell/${project}/follow`]: "#/linkshell", [`#/linkshell/${project}/outline`]: "#/linkshell", "#/gallery/pulse?source=documents": "#/gallery" };
   deep[await aPrompt(p)] = "#/prompts"; deep[await aStudioPrompt(p)] = "#/studio";
   for (const [from, to] of Object.entries(deep)) { await go(p, from); await back(p); await p.waitForTimeout(40); if (hash(p) !== to) out.push([from, hash(p)]); }
   for (const h of [...PAGES.keys()].map((i) => "#/" + ["dashboard", "prompts", "studio", "linkshell", "trash", "collections", "gallery", "lattice"][i]).concat("#/studio?q=video&status=draft&page=2", "#/prompts?tag=deploy", "#/linkshell?q=plan", "#/dashboard?source=codex", "#/gallery?source=documents", "#/studio/")) {
     await go(p, h); const n = await p.evaluate(() => history.length), taken = await send(p, { key: "b", code: "KeyB", metaKey: true, shiftKey: true }); await p.waitForTimeout(20); if (hash(p) !== h || !taken || await p.evaluate(() => history.length) !== n) out.push([h, hash(p), taken]);
   }
-  await noShelf(p, shelf);
+  await noShelf(p, shelf); await noProject(p, project);
   return same(out, []);
 });
 await check("7.40 from Settings to the main page of the feature you came from, also from a deeper page; after a fresh start the Dashboard", async () => {
@@ -361,11 +358,11 @@ await check("7.42 unsaved text: it asks first, also while the cursor is in the t
   return same(out, [true, "words to keep"]);
 });
 await check("7.43 the page name in the breadcrumb and the key give the same result on every page with something to open in it; on Settings each does its own", async () => {
-  const p = await signedIn(), out = [], name = () => p.getByRole("navigation", { name: "Breadcrumb" }).getByRole("link").first(), shelf = await aShelf(p);
+  const p = await signedIn(), out = [], name = () => p.getByRole("navigation", { name: "Breadcrumb" }).getByRole("link").first(), shelf = await aShelf(p), project = await aProject(p);
   for (const id of ["prompts", "studio", "linkshell", "collections"]) {   // the Dashboard has nothing to open in it
-  const got = []; for (const act of [() => name().click(), () => back(p)]) { await go(p, id === "prompts" ? await aPrompt(p) : id === "studio" ? await aStudioPrompt(p) : `#/${id}/${id === "collections" ? shelf.id : "x-1"}`); await name().waitFor(); await act(); await until(p, "#/" + id); got.push(hash(p)); } if (got[0] !== got[1]) out.push(got); }
+  const got = []; for (const act of [() => name().click(), () => back(p)]) { await go(p, id === "prompts" ? await aPrompt(p) : id === "studio" ? await aStudioPrompt(p) : `#/${id}/${id === "collections" ? shelf.id : project}`); await name().waitFor(); await act(); await until(p, "#/" + id); got.push(hash(p)); } if (got[0] !== got[1]) out.push(got); }
   await go(p, "#/gallery"); await go(p, "#/settings/keyboard"); await name().click(); await until(p, "#/settings"); await go(p, "#/settings/keyboard"); await back(p); await until(p, "#/gallery");
-  await noShelf(p, shelf);
+  await noShelf(p, shelf); await noProject(p, project);
   return same(out, []);
 });
 

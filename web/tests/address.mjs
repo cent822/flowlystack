@@ -1,7 +1,7 @@
 // Addresses, the breadcrumb and the unsaved question. L1 to L20 are the lines of the agreed list for this step.
-// All on the test build. The unsaved text is that of a real prompt (edited() in setup.mjs); what only the made-up page has (its own words, going
-// by code, a link in the page, the Gallery let through, "Load again") is in tests/app/made-up.tsx.
-import { LONG_DOC, PASSWORD, TEST_URL as URL_, USER, aPrompt, aShelf, noShelf, check, edited, expected401, press, promptText as text, same, signedInTest as signedIn } from "./setup.mjs";
+// On the real build, on real prompts, projects and collections made by the checks (and removed at the end). The unsaved text is that of a real prompt (edited() in setup.mjs).
+// A page's own words are checked where the page is (linkshell-panel.mjs 4.15, collection-documents.mjs); what a page gets from its address is read from the calls it makes.
+import { LONG_DOC, PASSWORD, URL_, USER, aMade, aProject, aPrompt, aShelf, noMade, noProject, noShelf, check, noisy, edited, expected401, press, promptText as text, same, signedIn } from "./setup.mjs";
 
 const bar = (p) => p.getByRole("navigation", { name: "Breadcrumb" });
 /** The visible parts: "name" where you are, "name > address" for a link, "name v" for a menu. */
@@ -10,74 +10,80 @@ const go = async (p, hash) => { await p.goto(URL_ + hash); };
 const heading = (p, name) => p.getByRole("heading", { level: 1, name, exact: true }).waitFor();
 const hash = (p) => new URL(p.url()).hash;
 const until = (p, want) => p.waitForFunction((h) => location.hash === h, want).then(() => p.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))));   // and the page is drawn
-const got = (p) => p.getByRole("region", { name: "What this page got from its address" }).locator("dl > div").evaluateAll((l) => l.map((d) => [...d.children].map((c) => c.textContent)));
 const menu = (p) => p.getByRole("menu");
 const question = (p) => p.getByRole("alertdialog");
 const gone = (p) => question(p).waitFor({ state: "hidden" });
-const field = (p) => p.getByRole("textbox", { name: "Unsaved text", exact: true });
+const field = text;   // the unsaved text: a real Library prompt's
+const find = (p) => p.getByRole("searchbox", { name: "Search prompts" }), studioFind = (p) => p.getByRole("searchbox", { name: "Search Studio prompts" });
 const side = (p) => p.getByRole("complementary", { name: "Primary" });
 const state = (p) => p.locator("aside").getAttribute("data-state");
 const top = (p) => p.locator("main").evaluate((e) => e.scrollTop);
 const settled = (p) => p.waitForFunction(() => document.getAnimations().every((a) => a.playState !== "running"));
-const typed = async (p, at = "#/linkshell/ls-1") => { await go(p, at); await field(p).fill("words to keep"); };
+const typed = async (p, at = prompt) => { await go(p, at); await field(p).fill("words to keep"); };
 const answer = (p, name) => question(p).getByRole("button", { name, exact: true }).click();
 /** Counts the browser's own "leave this page?" warnings and answers them. */
 const warnings = (p, leave) => { const seen = []; p.on("dialog", (d) => { seen.push(d.type()); leave ? d.accept() : d.dismiss(); }); return seen; };
 
 // The breadcrumb names a real collection and its documents (made here, gone at the end)
-const first = await signedIn(), shelf = await aShelf(first), docs = `#/collections/${shelf.id}/documents`, doc = `${docs}/${shelf.doc}`, long = `${docs}/${shelf.long}`;
+const LONGT = "A very long made-up name about a paper boat that sails around the koi pond and comes back before the evening", TAGGED = "A boat with a <b>bold</b> sail", LATE = "A name that came late";
+const first = await signedIn(), prompt = await aPrompt(first), boat = await aProject(first, "Paper boat"), mk = (title) => aMade(first, { title, text: "Made up.", tags: [] });
+const garden = await mk("Garden calendar"), longId = await mk(LONGT), taggedId = await mk(TAGGED), lateId = await mk(LATE), shelf = await aShelf(first), docs = `#/collections/${shelf.id}/documents`, doc = `${docs}/${shelf.doc}`, long = `${docs}/${shelf.long}`;
 /** A document's name comes with its text. */
 const named = (p, last) => p.waitForFunction((n) => document.querySelector("nav[aria-label=Breadcrumb] [aria-current=page]")?.textContent.startsWith(n), last);
 
 // ---- addresses
-await check("L1 a page gets the rest of its address, decoded: every form, ids with / ? % and spaces, a broken %", async () => {
-  const p = await signedIn(), out = [];
-  for (const h of ["#/linkshell/ps-1?from=list", "#/linkshell/new", "#/linkshell/ls-1/follow", "#/linkshell/col-1/documents/doc-1?page=2&q=a%20b", "#/linkshell/pulse?source=documents", "#/linkshell/run-1?x=1", "#/linkshell/a%2Fb%3Fc%20100%25%20d", "#/linkshell/50%-off?q=50%", "#/linkshell/ls-1/?x=%3Cb%3E"]) { await go(p, h); await p.getByRole("region", { name: "What this page got from its address" }).waitFor(); out.push((await got(p)).map(([k, v]) => `${k}=${v}`).join("; ")); }
-  return same(out, ["Part 1=ps-1; Query from=list", "Part 1=new", "Part 1=ls-1; Part 2=follow", "Part 1=col-1; Part 2=documents; Part 3=doc-1; Query page=2; Query q=a b", "Part 1=pulse; Query source=documents", "Part 1=run-1; Query x=1", "Part 1=a/b?c 100% d", "Part 1=50%-off; Query q=50%", "Part 1=ls-1; Query x=<b>"]);
-});
+await check("L1 a page gets the rest of its address, decoded: ids with / ? % and spaces, a broken %, queries; read from the calls the real pages make", () => noisy(async () => {
+  const p = await signedIn(), out = [], seen = [];
+  p.on("request", (r) => { const u = new URL(r.url()); if (u.pathname.startsWith("/api/studio/") && !u.pathname.endsWith("/versions")) seen.push(u.pathname); });
+  for (const h of ["#/studio/ps-x?from=list", "#/studio/a%2Fb%3Fc%20100%25%20d", "#/studio/50%-off?q=50%", "#/studio/ps-x/?x=%3Cb%3E"]) { seen.length = 0; await go(p, h); await p.waitForTimeout(500); out.push(seen[0]); }
+  await go(p, "#/prompts?q=a%20b%26c"); out.push(await find(p).inputValue()); await go(p, "#/studio?q=50%25"); out.push(await studioFind(p).inputValue()); await go(p, "#/studio?q=50%"); out.push(await studioFind(p).inputValue());
+  return same(out, ["/api/studio/ps-x", "/api/studio/a%2Fb%3Fc%20100%25%20d", "/api/studio/50%25-off", "/api/studio/ps-x", "a b&c", "50%", "50%"]);
+}));
 await check("L2 a filter writes itself into the address: no Back step, no jump to the top; Back goes to the page before", async () => {
-  const p = await signedIn("#/trash", { viewport: { width: 1180, height: 400 } });
-  await go(p, "#/linkshell/ls-1"); const before = await p.evaluate(() => history.length), f = p.getByLabel("Filter, written into the address");
-  await f.click(); await f.pressSequentially("koi & a b"); const y = await top(p);
-  const out = [hash(p), await got(p), await p.evaluate(() => history.length) === before, y > 50, await f.evaluate((e) => e === document.activeElement)];
+  const p = await signedIn("#/trash", { viewport: { width: 1180, height: 300 } });
+  await go(p, "#/prompts"); await p.locator("main [role=row], main li").first().waitFor().catch(() => {}); await p.waitForTimeout(800); const before = await p.evaluate(() => history.length), f = find(p);
+  await f.waitFor(); await p.mouse.move(600, 150); await p.mouse.wheel(0, 300); await p.waitForFunction(() => document.querySelector("main").scrollTop > 50);   // scrolled down, the cursor in the field
+  await f.focus({ preventScroll: true }); await p.keyboard.type("e"); await p.waitForTimeout(500); const y = await top(p);
+  const out = [hash(p), await p.evaluate(() => history.length) === before, y > 50, await f.evaluate((e) => e === document.activeElement)];
   await p.reload(); await f.waitFor(); out.push(await f.inputValue());
   await p.goBack(); await heading(p, "Trash");
-  await p.goForward(); await heading(p, "Linkshell"); out.push(await f.inputValue());
-  return same(out, ["#/linkshell/ls-1?q=koi+%26+a+b", [["Part 1", "ls-1"], ["Query q", "koi & a b"]], true, true, true, "koi & a b", "koi & a b"]);
+  await p.goForward(); await heading(p, "Prompt Library"); out.push(await f.inputValue());
+  return same(out, ["#/prompts?q=e", true, true, true, "e", "e"]);
 });
 await check("L3 reload, Back, Forward and unknown addresses, with deeper addresses; another address starts at the top", async () => {
   const p = await signedIn(doc, { viewport: { width: 1180, height: 400 } }), out = [], at = async () => out.push((await trail(p)).at(-1));
   await named(p, "Water plants.pdf"); await at(); await p.reload(); await named(p, "Water plants.pdf"); await at();
-  await go(p, "#/linkshell/pulse?x=1"); await at(); await go(p, "#/nothing/here?x=1"); await at(); out.push(hash(p), await p.getByText("What this page got").count() + await p.locator("dl").count());
-  await p.goBack(); await at(); await p.goBack(); await named(p, "Water plants.pdf"); await at(); await p.goForward(); await at();
-  await go(p, "#/linkshell/ls-2"); await p.mouse.move(600, 300); await p.mouse.wheel(0, 300); await p.waitForFunction(() => document.querySelector("main").scrollTop > 50);
-  await go(p, "#/linkshell/ls-1"); await p.getByText("Part 1").waitFor(); out.push(await top(p));
-  return same(out, ["Water plants.pdf", "Water plants.pdf", "Pulse", "Dashboard", "#/nothing/here?x=1", 0, "Pulse", "Water plants.pdf", "Pulse", 0]);
+  await go(p, `#/studio/${garden}?x=1`); await named(p, "Garden calendar"); await at(); await go(p, "#/nothing/here?x=1"); await at(); out.push(hash(p));
+  await p.goBack(); await named(p, "Garden calendar"); await at(); await p.goBack(); await named(p, "Water plants.pdf"); await at(); await p.goForward(); await named(p, "Garden calendar"); await at();
+  await go(p, "#/dashboard"); await p.mouse.move(600, 300); await p.mouse.wheel(0, 300); await p.waitForFunction(() => document.querySelector("main").scrollTop > 50);
+  await go(p, "#/prompts"); await find(p).waitFor(); out.push(await top(p));
+  return same(out, ["Water plants.pdf", "Water plants.pdf", "Garden calendar", "Dashboard", "#/nothing/here?x=1", "Garden calendar", "Water plants.pdf", "Garden calendar", 0]);
 });
-
 // ---- breadcrumb
-await check("L5 every kind of page: the right parts with their addresses, the last one is never a link", async () => {
+await check("L5 every kind of page: the right parts with their addresses, the last one is never a link", () => noisy(async () => {
   const p = await signedIn(), out = {};
   const want = {
     "#/dashboard": ["Overview", "Dashboard"], "#/studio": ["Workspace v", "Prompt Studio"], "#/trash?x=1": ["Workspace v", "Trash"],
     [`#/collections/${shelf.id}`]: ["Knowledge v", "Collections > #/collections", "Pond notes"], [docs]: ["Knowledge v", "Collections > #/collections", "Pond notes"],
     [doc]: ["Knowledge v", "Collections > #/collections", `Pond notes > ${docs}`, "Water plants.pdf"],
-    "#/linkshell/ls-1": ["Workspace v", "Linkshell > #/linkshell", "Paper boat"],
-    "#/linkshell/ls-1/follow": ["Workspace v", "Linkshell > #/linkshell", "Paper boat > #/linkshell/ls-1", "Follow"],
-    "#/linkshell/ls-1/outline": ["Workspace v", "Linkshell > #/linkshell", "Paper boat > #/linkshell/ls-1", "Outline"],
-    "#/linkshell/pulse": ["Workspace v", "Linkshell > #/linkshell", "Pulse"], "#/settings/keyboard": ["Account v", "Settings > #/settings", "Keyboard"], "#/whatsnew": ["Account v", "What's new"],
+    [`#/studio/${garden}`]: ["Workspace v", "Prompt Studio > #/studio", "Garden calendar"],
+    [`#/linkshell/${boat}`]: ["Workspace v", "Linkshell > #/linkshell", "Paper boat"],
+    [`#/linkshell/${boat}/follow`]: ["Workspace v", "Linkshell > #/linkshell", `Paper boat > #/linkshell/${boat}`, "Follow"],
+    [`#/linkshell/${boat}/outline`]: ["Workspace v", "Linkshell > #/linkshell", `Paper boat > #/linkshell/${boat}`, "Outline"],
+    "#/settings/keyboard": ["Account v", "Settings > #/settings", "Keyboard"], "#/whatsnew": ["Account v", "What's new"],
   };
   for (const h of Object.keys(want)) {
     await go(p, h);
     await p.waitForFunction((last) => document.querySelector("nav[aria-label=Breadcrumb] [aria-current=page]")?.textContent === last, want[h].at(-1), { timeout: 3000 }).catch(() => {});   // a page that loads first (Settings) names itself a moment later
     out[h] = await trail(p);
   }
-  await go(p, "#/linkshell/ps-slow"); out.unnamed = await trail(p);
+  await go(p, "#/studio/ps-nothing"); await p.waitForTimeout(600); out.unnamed = await trail(p);
   const at = await aPrompt(p), name = (await (await p.context().request.get(URL_ + "api/prompts/" + at.split("/")[2])).json()).title;
   await go(p, at); await p.getByRole("textbox", { name: "Title" }).waitFor(); const library = await trail(p);
   if (library.slice(0, 2).join() !== "Workspace v,Prompt Library > #/prompts" || !name.startsWith(library[2].replace("…", ""))) return library;
-  return same(out, { ...want, unnamed: ["Workspace v", "Linkshell"] });
-});
+  const wanted = { ...want, unnamed: ["Workspace v", "Prompt Studio"] }, off = Object.keys(wanted).filter((k) => JSON.stringify(out[k]) !== JSON.stringify(wanted[k])).map((k) => [k, out[k]]);
+  return same(off, []);
+}));
 await check("L6 the group menu holds its pages with the same names and order as the sidebar, the current one is marked; Overview has none", async () => {
   const p = await signedIn(), out = [];
   for (const [h, group] of [["#/studio", "Workspace"], ["#/gallery", "Knowledge"], ["#/whatsnew", "Account"]]) {
@@ -108,23 +114,24 @@ await check("L7 touch: a tap opens the menu and chooses; every part answers to 4
   return same([tall.length, tall.every((h) => h >= 44)], [3, true]) === true || tall;
 });
 await check("L8 the page name goes to the page's main view; Settings is a plain link", async () => {
-  const p = await signedIn("#/linkshell/ls-1/follow"), out = [];
+  const p = await signedIn(`#/linkshell/${boat}/follow`), out = [];
   await bar(p).getByRole("link", { name: "Linkshell" }).click(); await until(p, "#/linkshell"); out.push(await trail(p));
   await go(p, "#/settings/keyboard"); await bar(p).getByRole("link", { name: "Settings" }).click(); await until(p, "#/settings"); out.push(await trail(p));
   return same(out, [["Workspace v", "Linkshell"], ["Account v", "Settings > #/settings", "General"]]);
 });
 await check("L9 a name that comes late names its own page only: not another page, not another item of the same page", async () => {
-  const p = await signedIn("#/linkshell/ps-slow"), out = [];
-  await bar(p).getByText("A name that came late").waitFor(); out.push(await trail(p));
-  for (const next of ["#/trash", "#/linkshell/ps-1"]) { await go(p, "#/dashboard"); await go(p, "#/linkshell/ps-slow"); await go(p, next); await p.waitForTimeout(2300); out.push(await trail(p)); }
-  return same(out, [["Workspace v", "Linkshell > #/linkshell", "A name that came late"], ["Workspace v", "Trash"], ["Workspace v", "Linkshell > #/linkshell", "Garden calendar"]]);
+  const p = await signedIn(), out = [];
+  await p.route(`**/api/studio/${lateId}`, async (r) => { await new Promise((x) => setTimeout(x, 2000)); await r.continue().catch(() => {}); });   // this prompt answers 2 seconds late
+  await go(p, `#/studio/${lateId}`); await bar(p).getByText(LATE).waitFor(); out.push(await trail(p));
+  for (const next of ["#/trash", `#/studio/${garden}`]) { await go(p, "#/dashboard"); await go(p, `#/studio/${lateId}`); await go(p, next); await p.waitForTimeout(2300); out.push(await trail(p)); }
+  return same(out, [["Workspace v", "Prompt Studio > #/studio", LATE], ["Workspace v", "Trash"], ["Workspace v", "Prompt Studio > #/studio", "Garden calendar"]]);
 });
 await check("L10 names over 48 characters are cut, over 24 have a tooltip; at 400 wide the rest shortens, the page name never", async () => {
-  const p = await signedIn("#/linkshell/ps-long"), last = () => bar(p).locator("[aria-current=page]"), out = [];
+  const p = await signedIn(`#/studio/${longId}`), last = () => bar(p).locator("[aria-current=page]"), out = []; await named(p, "A very long");
   const text = await last().innerText(), full = await last().getAttribute("title"); out.push(text.length, text.endsWith("…"), full.length > 100, full.startsWith(text.slice(0, 48)));
-  await go(p, "#/linkshell/ps-1"); out.push(await last().getAttribute("title"));
+  await go(p, `#/studio/${garden}`); out.push(await last().getAttribute("title"));
   await p.setViewportSize({ width: 400, height: 850 });
-  for (const [h, last] of [["#/linkshell/ps-long", "A very long"], [long, LONG_DOC.slice(0, 20)]]) {
+  for (const [h, last] of [[`#/studio/${longId}`, "A very long"], [long, LONG_DOC.slice(0, 20)]]) {
     await go(p, h); await named(p, last);
     out.push(await bar(p).evaluate((n) => { const name = n.querySelector("a .truncate"), end = n.querySelector("[aria-current] .truncate"), box = n.getBoundingClientRect(); return [name.scrollWidth <= name.clientWidth, end.scrollWidth > end.clientWidth, end.clientWidth > 20, end.getBoundingClientRect().right <= box.right + 1, document.documentElement.scrollWidth <= innerWidth]; }));
   }
@@ -138,19 +145,18 @@ await check("L11 the group is hidden at 480 wide and shown at 481", async () => 
   return same(out, [["Workspace v", "Prompt Studio"], ["Prompt Studio"], "Prompt Studio"]);
 });
 await check("L12 a name with <b> in it is shown as text", async () => {
-  const p = await signedIn("#/linkshell/ps-tag");
+  const p = await signedIn(`#/studio/${taggedId}`); await named(p, "A boat with");
   return same([await bar(p).locator("[aria-current=page]").innerText(), await bar(p).locator("b").count()], ["A boat with a <b>bold</b> sail", 0]);
 });
 
 // ---- the unsaved question
-await check("L13 the question, and a page's own words; nothing unsaved asks nothing", async () => {
-  const p = await signedIn("#/linkshell/ls-1"), words = async () => [await question(p).getByRole("heading").innerText(), await question(p).locator("[data-slot=dialog-description]").innerText(), ...await question(p).getByRole("button").allInnerTexts()];
-  await press(p, "Go to Trash by code"); await until(p, "#/trash");
-  await typed(p); await press(p, "Go to Trash by code"); const out = [await words()]; await answer(p, "Cancel"); await gone(p);
-  await press(p, "Use the page's own words"); await press(p, "Go to Trash by code"); out.push(await words());
-  return same(out, [["Unsaved changes", "Discard your unsaved changes?", "Cancel", "Discard"], ["Leave this block?", "A block has text that is not saved. Leave and discard it?", "Cancel", "Discard"]]);
+await check("L13 the question, and nothing unsaved asks nothing (a page's own words are checked on those pages)", async () => {
+  const p = await signedIn(prompt), words = async () => [await question(p).getByRole("heading").innerText(), await question(p).locator("[data-slot=dialog-description]").innerText(), ...await question(p).getByRole("button").allInnerTexts()];
+  await text(p).waitFor(); await side(p).getByRole("link", { name: "Trash" }).click(); await until(p, "#/trash");
+  await typed(p); await side(p).getByRole("link", { name: "Trash" }).click(); const out = [await words()]; await answer(p, "Cancel"); await gone(p);
+  return same(out, [["Unsaved changes", "Discard your unsaved changes?", "Cancel", "Discard"]]);
 });
-await check("L14 L16 it asks for every link in the app and for code; Cancel keeps text and address, Discard goes there", async () => {
+await check("L14 L16 it asks for every link in the app and for a typed address; Cancel keeps text and address, Discard goes there", async () => {
   const p = await signedIn(), out = [];
   const account = async (name) => { await p.getByRole("button", { name: /account and settings/i }).click(); await menu(p).getByRole("menuitem", { name }).click(); };
   const ways = {
@@ -158,17 +164,16 @@ await check("L14 L16 it asks for every link in the app and for code; Cancel keep
     "account menu": [() => account("What's new"), "#/whatsnew"],
     "version line": [() => account(/^FlowlyStack v/), "#/settings/about"],
     "breadcrumb menu": [async () => { await bar(p).getByRole("button").click(); await menu(p).getByRole("menuitem", { name: "Trash" }).click(); }, "#/trash"],
-    "breadcrumb page name": [() => bar(p).getByRole("link", { name: "Linkshell" }).click(), "#/linkshell", "#/linkshell/ls-1"],
-    "link in the page": [() => p.getByRole("link", { name: "A Studio prompt", exact: true }).click(), "#/linkshell/ps-1?from=list"],
-    code: [() => press(p, "Go to Trash by code"), "#/trash"],
+    "breadcrumb page name": [() => bar(p).getByRole("link", { name: "Prompt Library" }).click(), "#/prompts"],
+    "a typed address": [() => p.evaluate(() => { location.hash = "#/trash"; }), "#/trash"],
   };
-  for (const [name, [leave, to, from = "#/linkshell/ls-1"]] of Object.entries(ways)) {
+  for (const [name, [leave, to, from = prompt]] of Object.entries(ways)) {
     await go(p, "#/dashboard"); await typed(p, from);
     await leave(); await question(p).waitFor(); const asked = hash(p);
     await answer(p, "Cancel"); await gone(p); const kept = await field(p).inputValue(), stayed = hash(p);
     await leave(); await answer(p, "Discard"); await until(p, to); await gone(p);
     const left = await field(p).count() ? await field(p).inputValue() : "";
-    if (asked !== from || stayed !== from || kept !== "words to keep" || left !== "" || await menu(p).count()) out.push([name, asked, stayed, kept, left]);
+    if ((name === "a typed address" ? hash(p) !== to : asked !== from) || stayed !== from || kept !== "words to keep" || left !== "" || await menu(p).count()) out.push([name, asked, stayed, kept, left]);
     await p.mouse.move(1200, 500);
   }
   return same(out, []);
@@ -192,8 +197,9 @@ await check("L16 S2 Esc and a click outside keep the text; Enter means Discard, 
   await go(p, at); out.push(await text(p).inputValue() === was);
   return same(out, ["rgb(191, 46, 33)", true, "words to keep", true, "words to keep", true]);
 });
-await check("L17 the page decides by target: the Gallery is let through; a page that is gone asks nothing", async () => {
+await check("L17 a page that is gone asks nothing: after Discard the guard went with the page", async () => {
   const p = await signedIn(); await typed(p);
+  await side(p).getByRole("link", { name: "Trash" }).click(); await answer(p, "Discard"); await until(p, "#/trash");
   await side(p).getByRole("link", { name: "Gallery" }).click(); await until(p, "#/gallery");
   await side(p).getByRole("link", { name: "Trash" }).click(); await until(p, "#/trash");
   return same(await question(p).count(), 0);
@@ -229,22 +235,21 @@ for (const leaves of [false, true]) await check(`L20 sign out with unsaved text:
 for (const leaves of [false, true]) await check(`L20 the session ended elsewhere, with unsaved text: the browser's warning; ${leaves ? "Leave goes to the login page" : "Stay keeps the page and the text"}`, async () => {
   const p = await signedIn("?static"), seen = warnings(p, leaves); await typed(p);
   await p.context().request.post(URL_ + "api/auth/logout");
-  await press(p, "Load again");
-  if (leaves) await p.waitForURL((u) => u.pathname === "/login"); else await p.getByText("Couldn't load your prompts").waitFor();
-  await p.waitForTimeout(300); expected401(2);
+  await p.getByRole("button", { name: /^Save/ }).click(); await p.getByPlaceholder("What did you change and why?").press("Enter");   // the next call: the save
+  if (leaves) await p.waitForURL((u) => u.pathname === "/login"); else await p.waitForTimeout(800);
+  await p.waitForTimeout(300); expected401(1);
   return same([seen, leaves || await field(p).inputValue()], [["beforeunload"], leaves || "words to keep"]);
 });
 await check("L4 after login, back to the same deeper address with its query", async () => {
-  const p = await signedIn(), to = "#/linkshell/a%2Fb/documents/50%25?page=2&q=a+b";
+  const p = await signedIn(), to = `#/studio/${garden}?page=2&q=a+b`;
   await p.context().clearCookies(); await p.goto(URL_ + "?x=1" + to); await p.waitForURL((u) => u.pathname === "/login");
-  await p.getByLabel("Username").fill(USER); await p.getByLabel("Password", { exact: true }).fill(PASSWORD); await p.getByRole("button", { name: "Log in", exact: true }).click(); await bar(p).waitFor();
-  return same([p.url(), (await got(p)).map((r) => r[1])], [URL_ + "?x=1" + to, ["a/b", "documents", "50%", "2", "a b"]]);
+  await p.getByLabel("Username").fill(USER); await p.getByLabel("Password", { exact: true }).fill(PASSWORD); await p.getByRole("button", { name: "Log in", exact: true }).click(); await bar(p).waitFor(); await named(p, "Garden calendar");
+  return same(p.url(), URL_ + "?x=1" + to);
 });
-
 if (process.env.SHOTS) for (const [width, height] of [[1600, 900], [1180, 560], [400, 850]]) for (const colorScheme of ["light", "dark"]) {
   const p = await signedIn(long, { viewport: { width, height }, colorScheme }), shot = (name) => p.screenshot({ path: `${process.env.SHOTS}/address-${width}-${colorScheme}-${name}.png` });
   await shot("deep");
   if (width > 480) { await bar(p).getByRole("button").click(); await menu(p).waitFor(); await settled(p); await shot("menu"); await p.keyboard.press("Escape"); }
-  await typed(p); await shot("tests"); await press(p, "Go to Trash by code"); await question(p).waitFor(); await settled(p); await shot("question");
+  await typed(p); await shot("tests"); await side(p).getByRole("link", { name: "Trash" }).click(); await question(p).waitFor(); await settled(p); await shot("question");
 }
-await noShelf(await signedIn(), shelf);
+{ const p = await signedIn(); await noShelf(p, shelf); await noProject(p, boat); for (const id of [garden, longId, taggedId, lateId]) await noMade(p, id); }
