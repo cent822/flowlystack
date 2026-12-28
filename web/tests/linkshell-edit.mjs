@@ -318,6 +318,20 @@ export async function linkshellEditChecks({ APP, server }) {
     return same(out, [["Brief", "Edit text and settings"], 1, ["a", "Edit text and settings", "Duplicate", "Delete"], true, 30, true, "todo", "The text of a", 1, "The text of a", 3, "Block removed", 4, ["n", "Edit note", "Duplicate", "Delete"], 0]);
   });
 
+  // ---- the three ⌘K actions of a canvas (L9-R17): each presses the real button
+  await check("L9-R17 ⌘K on a canvas: Add prompt block adds one Prompt block (Undo takes it away); Tidy up canvas arranges like the button, or says \"Nothing to tidy yet.\"; Project settings opens its dialog and Esc closes it", async () => {
+    const out = [], pal = async (p, words) => { await p.keyboard.press("Meta+k"); const d = p.getByRole("dialog", { name: "Command palette" }); await d.getByRole("combobox").fill(words); await wait(200); await p.keyboard.press("Enter"); await d.waitFor({ state: "detached" }); await wait(300); };
+    const p = await open({ blocks: [blk("a", "prompt", 260, 400), blk("b", "prompt", 560, 60)], links: [lnk("l1", "a", "b")] }), n0 = await count(p);
+    await pal(p, "add prompt block"); out.push(await count(p) - n0, await p.locator("[data-block]").last().isVisible());
+    await key(p, "Meta+z"); await wait(200); out.push(await count(p) === n0);
+    const before = [await at(p, "a"), await at(p, "b")].join();
+    await pal(p, "tidy up canvas"); await wait(500); out.push([await at(p, "a"), await at(p, "b")].join() !== before, await says(p));
+    const q = await open(); await pal(q, "tidy up canvas"); out.push(await says(q));
+    await pal(p, "project settings"); const dlg = p.getByRole("dialog", { name: "Project settings" }); await dlg.waitFor(); out.push(await dlg.count());
+    await p.keyboard.press("Escape"); await dlg.waitFor({ state: "detached" }); out.push(await dlg.count());
+    return same(out, [1, true, true, true, ["Blocks arranged", "Undo"], ["Nothing to tidy yet."], 1, 0]);
+  });
+
   // ---- Tidy up
   await check("3.19 Tidy up: the button and ⌘⌥L arrange the blocks left to right, clear the link sides and fit the view, with \"Blocks arranged\" and Undo; with fewer than two blocks \"Nothing to tidy yet.\"", async () => {
     const p = await open({ blocks: [blk("a", "prompt", 260, 400), blk("b", "prompt", 560, 60), blk("c", "prompt", 100, 200)], links: [lnk("l1", "a", "b", { fs: "b", ts: "t" }), lnk("l2", "b", "c")] }), out = [];

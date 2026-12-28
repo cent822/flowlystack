@@ -340,6 +340,19 @@ await check("7.38 7.39 from any depth to the main page, never one level up; on a
   await noShelf(p, shelf); await noProject(p, project);
   return same(out, []);
 });
+await check("L9-R17 a Linkshell canvas also offers Add prompt block, Tidy up canvas and Project settings, in today's order and with today's words; Follow, Outline and other pages do not", async () => {
+  const p = await signedIn(), project = await aProject(p), out = [], FOUR = ["Add prompt block", "Fit canvas to screen", "Tidy up canvas", "Project settings"];
+  const four = async () => { await show(p); const n = await names(p); await p.keyboard.press("Escape"); await closed(p); return n.filter((x) => FOUR.includes(x)); };
+  const finds = async (words) => { await show(p); await type(p, words); const n = await names(p); await p.keyboard.press("Escape"); await closed(p); return n; };
+  try {
+    await go(p, "#/linkshell/" + project); await p.locator("[data-block]").first().waitFor();
+    out.push(await four(), await finds("tidy"), await finds("arrange"), await finds("rename"), (await finds("step")).includes("Add prompt block"));
+    await go(p, `#/linkshell/${project}/follow`); await p.locator("[data-follow]").waitFor(); out.push(await four());
+    await go(p, `#/linkshell/${project}/outline`); await p.waitForTimeout(300); out.push(await four());
+    await go(p, "#/dashboard"); await p.waitForTimeout(300); out.push(await four());
+    return same(out, [FOUR, ["Tidy up canvas"], ["Tidy up canvas"], ["Project settings"], true, [], [], []]);
+  } finally { await noProject(p, project); }
+});
 await check("7.40 from Settings to the main page of the feature you came from, also from a deeper page; after a fresh start the Dashboard", async () => {
   const out = [];
   for (const [from, to] of [["#/gallery", "#/settings"], ["a Studio prompt", "#/settings/keyboard"], ["#/whatsnew", "#/settings"], [null, "#/settings/keyboard"], [null, "#/settings"]]) {

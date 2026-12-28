@@ -88,7 +88,9 @@ const linkshellEntries = (): Entry[] => [
   { label: "New Linkshell project", where: "Linkshell", keywords: "new create plan canvas project", kind: "Action", icon: <PlusIcon />, to: "#/linkshell", run: newProject },
   ...projects.map((p) => link(p.name, "Linkshell project", projectHref(p.id), "open canvas plan " + p.tags.join(" "), <SearchIcon />)),
 ];
-/** On a project's page (its canvas, Follow or Outline): the other two views and, on the canvas, Fit. Adding blocks, Tidy up and Project settings come with later steps. */
+/** Presses the page's own button, found by its mark, so the palette holds no second copy of what the button does (a locked plan, a refused edit, the toast words). A turned-off button does nothing. */
+const press = (selector: string) => () => document.querySelector<HTMLElement>(selector)?.click();
+/** On a project's page (its canvas, Follow or Outline): the other two views and, on the canvas, Add prompt block, Fit, Tidy up and Project settings (L9-R17). */
 const openProject = (): Entry[] => {
   const m = /^#\/linkshell\/([^/?]+)(?:\/(follow|outline))?(?=[?]|$)/.exec(location.hash);
   if (!m) return [];
@@ -96,7 +98,12 @@ const openProject = (): Entry[] => {
   return [
     ...([["canvas", "Go to Canvas", ""], ["follow", "Go to Follow", "/follow"], ["outline", "Go to Outline", "/outline"]] as const).filter(([v]) => v !== now)
       .map(([, label, tail]) => link(label, "Linkshell", `#/linkshell/${id}${tail}`, "follow outline list steps walk canvas view", <SearchIcon />)),
-    ...(now === "canvas" ? [{ label: "Fit canvas to screen", where: "Linkshell canvas", keywords: "zoom fit view", kind: "Action", icon: <SearchIcon />, run: () => document.querySelector<HTMLElement>("[data-fit]")?.click() } satisfies Entry] : []),
+    ...(now === "canvas" ? [
+      { label: "Add prompt block", where: "Linkshell canvas", keywords: "new step block canvas", kind: "Action", icon: <PlusIcon />, run: press('[data-add="prompt"]') },
+      { label: "Fit canvas to screen", where: "Linkshell canvas", keywords: "zoom fit view", kind: "Action", icon: <SearchIcon />, run: press("[data-fit]") },
+      { label: "Tidy up canvas", where: "Linkshell canvas", keywords: "arrange layout organise align", kind: "Action", icon: <SearchIcon />, run: press("[data-tidy]") },
+      { label: "Project settings", where: "Linkshell canvas", keywords: "properties metadata default agent rename project", kind: "Action", icon: <SettingsIcon />, run: press("[data-project-settings]") },
+    ] satisfies Entry[] : []),
   ];
 };
 /** On a collection's page. */
