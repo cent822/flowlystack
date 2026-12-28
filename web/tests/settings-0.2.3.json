@@ -1,0 +1,257 @@
+{
+ "note": "The name and the words of every row of the ten Settings sections the React app rebuilds, in the released app's order (tag v0.2.3, frontend/js/settings.js: every `label: \"...\", desc: \"...\"` pair, with the id of the section before it; the developer note of the Done button is left out). Made once on 2026-12-28 by extracting the file with `git show v0.2.3:frontend/js/settings.js`; tests/settings.mjs 1.6 compares the page with it.",
+ "sections": {
+  "general": [
+   [
+    "Theme",
+    "Day or night colours for the whole app. It applies right away; System follows your computer."
+   ],
+   [
+    "Sample content",
+    "A few example prompts, a project plan and short documents to try the app. They are tagged Sample and work offline. Adding them sends nothing anywhere (indexing the documents for search sends their text to your embedding model, like any document). Remove them in one step any time; they go to the Trash."
+   ]
+  ],
+  "account": [
+   [
+    "Profile picture",
+    "Shown in the sidebar and the account menu. It is cropped to a square, shrunk in your browser, and stays on this computer: it is never sent anywhere and agents never see it."
+   ],
+   [
+    "Name",
+    "The name you log in with. Changing it asks for your password; you stay signed in."
+   ],
+   [
+    "Password",
+    "Change the password you log in with. Every other browser that is signed in is signed out."
+   ],
+   [
+    "Two-step login",
+    "After the password, ask for a 6-digit code from an authenticator app (Google Authenticator, Microsoft Authenticator, 1Password, Authy). You scan a QR code once to set it up, and get backup codes in case you lose the phone."
+   ],
+   [
+    "Sign out",
+    "End the session in this browser. You log in again with your username and password."
+   ]
+  ],
+  "about": [
+   [
+    "Version",
+    "The version of FlowlyStack you are running. Release notes are bundled with the app, so they open without a connection."
+   ],
+   [
+    "Credits",
+    "The letters of the FlowlyStack name in the logo are outlines of Inter Display SemiBold (SIL Open Font License 1.1). Inter is not loaded as a font anywhere in the app."
+   ]
+  ],
+  "updates": [
+   [
+    "Tell me about new versions",
+    "When you are online, FlowlyStack asks GitHub for the latest release, at most once every 6 hours, and tells you after login if a newer one exists. The request carries nothing about you or your data. Switch it off and no request is ever made. It never updates the app by itself: you run the update commands. Docker can also turn it off with FLOWLYSTACK_UPDATE_CHECK=off."
+   ],
+   [
+    "Show what's new after an update",
+    "The first time you log in after FlowlyStack was updated, a window shows what is new in that version. It appears once per version and works offline: the notes come with the app and nothing is sent anywhere. You can read all of them any time under What's new in the account menu."
+   ]
+  ],
+  "keyboard": [
+   [
+    "About shortcuts",
+    "A shortcut is Cmd (Ctrl on Windows and Linux) plus one letter or digit. You can bind Cmd+Option or Cmd+Shift+Option with a letter or digit, as well as Cmd+Shift. Press a shortcut's button, then the keys you want; Esc cancels. Editor shortcuts work from any field of a prompt page while you edit, so your cursor can stay in the text. Cmd+K (the command palette) and the keys the browser or text editing already use, such as Cmd+N or Cmd+C, are not available."
+   ],
+   [
+    "Search",
+    "Moves the cursor to the search box on any page that has one (Prompt Library, Prompt Studio, Linkshell)."
+   ],
+   [
+    "New prompt",
+    "Opens a new Prompt Studio prompt, or the New project dialog on the Linkshell list: on any page that has a New button."
+   ],
+   [
+    "Tags",
+    "Puts the cursor in the Tags box of an open prompt or the new-prompt page, ready for the next tag. On a list page it opens the Tags filter menu. In the command palette there is one Tags entry for the Prompt Library and one for Prompt Studio."
+   ],
+   [
+    "Back to main page",
+    "Goes to the main page of the feature you are in, from any depth: a prompt to its Library or Studio list, a collection or document to Collections, a Linkshell canvas or Follow to the project list. From Settings, to the main page of the feature you came from. Browser Back (Cmd+[) still goes to the previous page."
+   ],
+   [
+    "Done",
+    "Presses the Done button of whatever panel is open, on any page (today the Reference block panel in Linkshell)."
+   ],
+   [
+    "Save prompt",
+    "Saves the open Studio prompt. When the text changed, it asks what changed first."
+   ],
+   [
+    "Save quick prompt",
+    "In the quick-add box above the Prompt Studio cards: saves what you wrote as a new prompt, without pressing Save."
+   ],
+   [
+    "+ Note",
+    "Opens the note of the open prompt: the + Note button of a Library prompt, or Notes & pictures (note, pictures and link) of a Studio prompt."
+   ],
+   [
+    "Properties",
+    "Opens the properties (your own key and value pairs, like purpose or target) of the open Studio prompt."
+   ],
+   [
+    "Add prompt block",
+    "Adds a Prompt block at the centre of the open Linkshell canvas."
+   ],
+   [
+    "Add reference block",
+    "Adds a Reference block (files and web links) at the centre of the open Linkshell canvas."
+   ],
+   [
+    "Add sticky note",
+    "Adds a sticky note at the centre of the open Linkshell canvas."
+   ],
+   [
+    "Add frame",
+    "Adds a frame (a phase that groups blocks) at the centre of the open Linkshell canvas."
+   ],
+   [
+    "Tidy up",
+    "Arranges the blocks of the open Linkshell canvas into phases, left to right. Undo brings the old layout back."
+   ],
+   [
+    "Copy prompt",
+    "Copies the current prompt with its context, in the Follow view and in the block panel."
+   ],
+   [
+    "Mark done",
+    "Marks the current prompt of the Follow view Done and moves to the next Ready prompt (on a finished prompt it reopens it)."
+   ],
+   [
+    "Focus the question box",
+    "Puts the cursor in the question box of an open collection's chat."
+   ],
+   [
+    "Send question",
+    "Sends the question in the chat of an open collection."
+   ],
+   [
+    "New chat",
+    "Starts a new conversation in the open collection."
+   ],
+   [
+    "Show or hide Sources",
+    "Opens or closes the Sources panel that lists the passages behind an answer."
+   ],
+   [
+    "Go to Documents",
+    "Opens the Documents tab of the open collection, where you add and remove files."
+   ],
+   [
+    "Assistant",
+    "Opens or closes the Assistant panel of the open Studio prompt."
+   ]
+  ],
+  "connections": [
+   [
+    "Ollama address",
+    "Where Ollama is listening. An address that is not on this computer is marked Remote in the Assistant."
+   ],
+   [
+    "Ollama connection",
+    "Checks the Ollama address that is saved (save a change first)."
+   ],
+   [
+    "Other runtimes",
+    "LM Studio, llama.cpp, vLLM, Jan, LocalAI, or any server that speaks the OpenAI API (a service you host, Hugging Face, OpenAI and others, using your own address and key). Each connection is added and saved here at once, and its models then appear in the Assistant and the Collections chat. Opening those pages asks each connection for its model list (with its key, never your text); text is sent only when you press Send."
+   ]
+  ],
+  "mcp": [
+   [
+    "Let agents use FlowlyStack",
+    "MCP lets an AI agent (Claude Code, Claude Desktop, Cursor and others) that holds one of your tokens search and read your prompts, collections, Linkshell plans and Gallery. Off until you switch it on. FlowlyStack sends nothing anywhere: the agent's own model reads what its tools return, so only connect agents you trust with that."
+   ],
+   [
+    "Share hidden Lattice runs",
+    "On the Lattice page you can hide a run of entities an agent added. Off (the default), agents cannot see hidden runs, as if they were not there. Switch it on to let agents read them too. Undone runs are never shown."
+   ],
+   [
+    "Address",
+    "Where an agent connects. It follows the address this page was opened on."
+   ],
+   [
+    "Tokens",
+    "An agent needs a token to connect. Press New token and copy it: it is shown only once. A new token can only read; Allow writing lets that agent save new prompts and Linkshell projects. Lost it? Regen gives that agent a fresh token (the old one stops working). Revoke cuts an agent off."
+   ],
+   [
+    "Connect a client",
+    "Pick your app and copy its setup. The text has this computer's address already; it has your token only right after you make or regenerate one."
+   ],
+   [
+    "Recent agent activity",
+    "What agents saved through a write token, newest first. Undo moves a new prompt or project to the Trash, or puts a prompt's previous text back as its current version. For entities and links an agent added to Lattice, Undo hides the whole run everywhere without deleting it (restore it on the Lattice page). Agents can never delete anything. You can clear this list."
+   ]
+  ],
+  "knowledge": [
+   [
+    "Embedding model",
+    "The model that turns your documents and prompts into searchable vectors. Until one is chosen, documents wait and search uses keywords only. Changing it later means every document is indexed again."
+   ],
+   [
+    "Index automatically",
+    "Index new and changed documents as soon as they arrive. When off, press Index now on the Collections page."
+   ],
+   [
+    "Save conversations",
+    "Keep each collection chat so you can come back to it. When off, a conversation lives only in the open page."
+   ],
+   [
+    "Passages per answer",
+    "How many passages from your documents go to the model with each question."
+   ],
+   [
+    "Relevance cutoff",
+    "Scale: 0 to 1 (not 0 to 100). 0 is off: the best matches are always sent. Closer to 1 is stricter: a passage is sent only if its meaning score is at least this number, so there is less noise, but a real question may find nothing. Typical values are 0.5 to 0.7, and they depend on your embedding model. Only used when Search before answering is Auto."
+   ],
+   [
+    "Context size",
+    "Tokens the model may use (Ollama num_ctx). Passages need room, so this is larger than the Assistant's."
+   ],
+   [
+    "Gallery: words to ignore",
+    "Words the Gallery leaves out of its word charts (the word cloud, the words that go together and the phrases), for example your own name or a project's codename. Separate them with commas or spaces; capital letters do not matter. The charts follow the next time you open the Gallery."
+   ],
+   [
+    "Your instructions",
+    "The system message for collection chats. Leave it empty to use the built-in text."
+   ]
+  ],
+  "assistant": [
+   [
+    "Default model",
+    "The model the Assistant panel starts with. The list shows the models of Ollama and of your other connections."
+   ],
+   [
+    "Your instructions",
+    "The system message: how the Assistant should talk to you and what it should know about how you work. Leave it empty to use the built-in text."
+   ],
+   [
+    "Earlier exchanges sent",
+    "How many of the last exchanges go to the model with each message. 0 sends only the new message."
+   ],
+   [
+    "Context size",
+    "Tokens the model may use (Ollama num_ctx). It also sets how much text one message may carry."
+   ],
+   [
+    "Temperature",
+    "Lower answers more steadily, higher more freely. Between 0 and 2."
+   ],
+   [
+    "Save conversations",
+    "Keep each prompt's conversation with the prompt. You can also switch it off for a single prompt in the Assistant panel."
+   ]
+  ],
+  "studio": [
+   [
+    "Link previews",
+    "On a Studio prompt, the Fetch preview button asks the web page of its reference link, once, for its title and picture. It happens only when you press the button: never when you open, save or paste, and never on a timer. The page's server learns the address of this computer; nothing about you or your prompt is sent. Addresses on this computer or your own network are never fetched. Switch it off and the button is gone and nothing is ever requested. Docker can also turn it off with FLOWLYSTACK_LINK_PREVIEW=off."
+   ]
+  ]
+ }
+}

@@ -39,16 +39,8 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const DEFAULT_KEYS = { search: "mod+shift+s", new: "mod+alt+n", tags: "mod+alt+t", back: "mod+shift+b", paneldone: "mod+alt+o", save: "mod+s", studioquick: "mod+enter", note: "mod+shift+e", details: "mod+shift+d", lsadd: "mod+alt+p", lsref: "mod+alt+r", lsnote: "mod+alt+s", lsframe: "mod+alt+f", lstidy: "mod+alt+l", lscopy: "mod+shift+c", lsdone: "mod+enter", cofocus: "mod+alt+k", cosend: "mod+alt+e", conewchat: "mod+alt+h", cosources: "mod+alt+g", codocs: "mod+alt+d", assistant: "mod+shift+a" };
 const resetKeys = (p) => put(p, "hotkeys", Object.fromEntries(Object.keys(DEFAULT_KEYS).map((k) => [k, null])));
 
-/** Today's names and words of the sections that are rebuilt, read from the released app (C5: the developer note of Done is left out). */
-function today() {
-  const js = readFileSync("../frontend/js/settings.js", "utf8"), out = {};
-  const heads = [...js.matchAll(/\{ group: "[^"]+", id: "(\w+)"/g)].map((m) => [m.index, m[1]]);
-  for (const m of js.matchAll(/label: "((?:[^"\\]|\\.)*)", desc: "((?:[^"\\]|\\.)*)"/g)) {
-    const id = heads.filter(([i]) => i < m.index).at(-1)[1];
-    if (BUILT.includes(id)) (out[id] ??= []).push([JSON.parse(`"${m[1]}"`), JSON.parse(`"${m[2]}"`).replace(' Any new Done button only needs data-hotkey="paneldone".', "")]);
-  }
-  return out;
-}
+/** The names and words of the sections that are rebuilt, as the released app had them (tests/settings-0.2.3.json, made once from tag v0.2.3; C5: the developer note of Done is left out). */
+function today() { return JSON.parse(readFileSync("tests/settings-0.2.3.json", "utf8")).sections; }
 
 // ---- the frame
 await check("1.1 1.4 ten sections in three groups, in today's order, with icons; the page title is Settings, the section's name its heading", async () => {

@@ -2,11 +2,11 @@
 // own throwaway server (8393, the app on 5194), because it saves and deletes versions. Real build. Each check takes a prompt of its own:
 // open(n) is the n-th of the list, given two more versions first.
 import { readFile } from "node:fs/promises";
-import { browser, check, noisy, PASSWORD, same, serveApp, serveBackend, signedIn, USER } from "./setup.mjs";
+import { check, noisy, same, serveApp, serveBackend, signedIn } from "./setup.mjs";
 
-await serveBackend(8393, false, false, true, false, false, true);   // the last true: this backend serves the old app, the "released page" some checks compare with
+await serveBackend(8393, false, false, true);
 await serveApp(8393, 5194, false);
-const APP = "http://127.0.0.1:5194/", API = APP + "api/", OLD = "http://127.0.0.1:8393/", ORIGIN = { Origin: APP.slice(0, -1) };
+const APP = "http://127.0.0.1:5194/", API = APP + "api/", ORIGIN = { Origin: APP.slice(0, -1) };
 const json = async (r) => { const a = await r; if (!a.ok()) throw new Error(`${a.url()}: ${a.status()}`); return a.json(); };
 const get = (p, path) => json(p.context().request.get(API + path)), send = (p, method, path, data) => json(p.context().request.fetch(API + path, { method, data, headers: ORIGIN }));
 const saved = (p) => get(p, "prompts/" + p.id);
@@ -135,32 +135,29 @@ await check("3.5 deleting the version on screen brings back the editor; one that
 
 // Chrome's Save dialog, faked: what was asked for and written is kept on the page
 const fakePicker = () => { window.saved = []; window.showSaveFilePicker = async (o) => { if (window.refuse) throw new DOMException("no", window.refuse); const f = { name: o.suggestedName, types: o.types, body: "" }; window.saved.push(f); return { createWritable: async () => ({ write: async (b) => { f.body += b; }, close: async () => {} }) }; }; };
-const FORMATS = [["JSON (.json)", '[data-export="json"]'], ["Plain text (.txt)", '[data-export="txt"]'], ["Markdown (.md)", '[data-export="md"]']];
-/** The released page on the same server, signed in. */
-async function released(id) {
-  const context = await browser.newContext({ viewport: { width: 1600, height: 900 } });
-  await context.request.post(OLD + "api/auth/login", { data: { username: USER, password: PASSWORD } });
-  await context.addInitScript(() => sessionStorage.setItem("flowlystack-tab", "1"));
-  await context.addInitScript(fakePicker);
-  const p = await context.newPage();
-  await p.goto(OLD + "?static#/prompts/" + id);
-  await p.locator("#pr-text").waitFor();
-  return p;
+const FORMATS = ["JSON (.json)", "Plain text (.txt)", "Markdown (.md)"];
+const exportAll = async (p) => { for (const name of FORMATS) { await more(p, name); await wait(150); } return p.evaluate(() => window.saved.splice(0)); };
+/** The three files as the released app wrote them (tag v0.2.3, frontend/js/editor.js `exportBody`, written out here by hand: the old page can no longer be run). `shown` is what is on the screen: title, tags and text, saved or not. */
+function files(d, shown, version) {
+  const slug = d.title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60) || "prompt", note = d.meta.note, { title, tags, text } = shown;
+  const front = ["---", `title: ${JSON.stringify(title)}`, ...(tags.length ? [`tags: ${JSON.stringify(tags)}`] : []), ...(note ? [`note: ${JSON.stringify(note)}`] : []), `project: ${JSON.stringify(d.project || "")}`, "---", ""].join("\n");
+  const kinds = [["JSON", { "application/json": [".json"] }, ".json"], ["Plain text", { "text/plain": [".txt"] }, ".txt"], ["Markdown", { "text/markdown": [".md"] }, ".md"]];
+  const bodies = [JSON.stringify({ id: d.id, title, text, tags, note, starred: d.meta.starred, project: d.project || "", source: d.source, captured: new Date(d.ts * 1000).toISOString(), version }, null, 2) + "\n", text, front + "\n" + text + (text.endsWith("\n") ? "" : "\n")];
+  return kinds.map(([label, accept, ext], i) => ({ name: slug + ext, types: [{ description: label, accept }], body: bodies[i] }));
 }
-const exportNew = async (p) => { for (const [name] of FORMATS) { await more(p, name); await wait(150); } return p.evaluate(() => window.saved.splice(0)); };
-const exportOld = async (p) => { for (const [, item] of FORMATS) { await p.locator("#pr-more > summary").click(); await p.locator(item).click(); await wait(150); } return p.evaluate(() => window.saved.splice(0)); };
+const onScreen = async (p) => ({ title: (await title(p).inputValue()).trim(), tags: [...new Set((await p.locator("input[data-tags]").inputValue()).split(",").map((t) => t.trim()).filter(Boolean))], text: (await text(p).count()) ? await text(p).inputValue() : await old(p).innerText() });
 
-await check("3.6 export: the three files are byte for byte those of the released page: as saved, with unsaved edits, and of an older version", async () => {
+await check("3.6 export: the three files are those the released app wrote (as saved, with unsaved edits, and of an older version): names, types, and every byte of the text", async () => {
+  // Until step 3 of stage 11 this was compared with the released page running on the same server; the old app is gone, so the expected files are written out from its code (tag v0.2.3).
   const p = await open(11), out = [];
   await send(p, "PATCH", "prompts/" + p.id, { title: "Quiet “pond” colours: 5 & more!", tags: ["colour", "a b"], note: "Line one\nline two", starred: true });
   await p.evaluate(fakePicker); await p.reload(); await text(p).waitFor(); await p.evaluate(fakePicker);
-  const q = await released(p.id), both = async () => { const a = await exportNew(p), b = await exportOld(q); return a.length === 3 && same(a, b); };
-  out.push(await both());
-  for (const x of [p, q]) { await title(x).fill("  Typed, not saved  "); await x.locator('[aria-label="Prompt text"]').fill("typed\ntext\n"); await x.locator("input[data-tags]").fill("one, two ,one"); }
-  out.push(await both());
-  await show(p, 1); await q.locator("#pr-vers > summary").click(); await q.locator(`[data-rev="${p.revs[1].hash}"]`).click(); await q.locator(".pr-view").waitFor();
-  out.push(await both());
-  await q.context().close();
+  const both = async (version, d = null) => { d ??= await saved(p); return same(await exportAll(p), files(d, await onScreen(p), version)); };
+  const d = await saved(p), version = d.revisions[0].short;
+  out.push(await both(version, d));
+  await title(p).fill("  Typed, not saved  "); await text(p).fill("typed\ntext\n"); await p.locator("input[data-tags]").fill("one, two ,one");
+  out.push(await both(version, d));
+  await show(p, 1); out.push(await both(p.revs[1].short, d));
   return same(out, [true, true, true]);
 });
 await check("3.6 a message after export; closing the Save dialog says nothing; another failure says so; without the dialog, a download with the same text", async () => {

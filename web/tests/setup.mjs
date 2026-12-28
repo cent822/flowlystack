@@ -10,9 +10,9 @@ export const USER = "tester", PASSWORD = "koi-pond-test";
 const children = [], byPort = new Map();
 process.on("exit", () => children.forEach((c) => c.kill()));   // the test server deletes its data when it is stopped
 
-/** One throwaway server. `rich`: more usage, for the Dashboard (test_server.py --rich). `library`: many more prompts (--library). `documents`: about 30 made-up documents in three collections and two saved chats (--documents). `oldApp`: the backend serves the old app (frontend/) at its own address, for a check that compares a React page with the released one. `openSettings`: Settings may change what the environment locks otherwise (test_server.py --open-settings). */
-export async function serveBackend(backendPort, openSettings = false, rich = false, library = false, documents = false, empty = false, oldApp = false) {
-  const backend = spawn("../.venv/bin/python", ["-u", "../scripts/test_server.py", "--port", String(backendPort), ...(openSettings ? ["--open-settings"] : []), ...(rich ? ["--rich"] : []), ...(library ? ["--library"] : []), ...(documents ? ["--documents"] : []), ...(empty ? ["--empty"] : []), ...(oldApp ? ["--old-frontend"] : [])], { stdio: ["ignore", "pipe", "inherit"] });
+/** One throwaway server. `rich`: more usage, for the Dashboard (test_server.py --rich). `library`: many more prompts (--library). `documents`: about 30 made-up documents in three collections and two saved chats (--documents). `openSettings`: Settings may change what the environment locks otherwise (test_server.py --open-settings). */
+export async function serveBackend(backendPort, openSettings = false, rich = false, library = false, documents = false, empty = false) {
+  const backend = spawn("../.venv/bin/python", ["-u", "../scripts/test_server.py", "--port", String(backendPort), ...(openSettings ? ["--open-settings"] : []), ...(rich ? ["--rich"] : []), ...(library ? ["--library"] : []), ...(documents ? ["--documents"] : []), ...(empty ? ["--empty"] : [])], { stdio: ["ignore", "pipe", "inherit"] });
   children.push(backend); byPort.set(backendPort, backend);
   await new Promise((ready, fail) => {
     let text = "";

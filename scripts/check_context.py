@@ -8,7 +8,6 @@ Everything runs on synthetic transcripts in a temp folder; your real transcripts
 """
 import json
 import os
-import re
 import sqlite3
 import sys
 import tempfile
@@ -151,14 +150,5 @@ assert d["series"] == [[1, 1, 101], [2, 2, 201], [3, 3, 301]] and d["report"] is
 assert codex_queries.sessions(cx)[0]["ctx_window_source"] == "recorded"
 assert ollama_context("x")["na"]
 step("Codex answers the same shape without a breakdown; Ollama answers N/A")
-
-# ---- text from an agent's files never enters the Dashboard's HTML strings unescaped
-JS = Path(__file__).resolve().parent.parent / "frontend" / "js"
-dash = {f.name: f.read_text(encoding="utf-8") for f in [JS / "main.js", *(JS / "charts").glob("*.js")]}
-raw = re.compile(r"<[a-z][^`\n]*\$\{\s*(?:[a-z]\.(?:title|project|name|reason)\b|clean\(|shortModel\()")
-found = [f"{n}: {line.strip()[:80]}" for n, text in dash.items() for line in text.splitlines() if raw.search(line)]
-assert not found, found
-assert "${esc(d.title)}" in dash["main.js"] and "${esc(d.project)}" in dash["lollipop.js"]
-step("titles, project, model and tool names are escaped wherever the Dashboard builds HTML")
 
 print("\nall context checks passed")

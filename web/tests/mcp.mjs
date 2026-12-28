@@ -59,11 +59,13 @@ async function to(p, section) { await p.evaluate((h) => { location.hash = h; }, 
 /** Presses New token, checks nothing, and closes the dialog. */
 async function fresh(p) { await press(p, "New token"); await dialog(p).waitFor(); const t = await dialog(p).locator("code").innerText(); await press(dialog(p), "I saved it"); await gone(dialog(p)); return t; }
 
-/** Today's explanations and setup texts, made by today's own code. */
-const js = readFileSync("../frontend/js/settings.js", "utf8");
-const plain = (html) => html.replace(/<[^>]+>/g, "").replaceAll("&gt;", ">").replaceAll("&lt;", "<").replaceAll("&amp;", "&");
-const todayNotes = Object.fromEntries(Object.entries(new Function(`${/const notes = \{[\s\S]*?\n  \};/.exec(js)[0]} return notes;`)()).map(([k, v]) => [k, plain(v)]));
-const todaySetup = (client, token, info) => new Function("mcpUrl", "S", `${/function mcpSnippet[\s\S]*?\n\}/.exec(js)[0]} return mcpSnippet(${JSON.stringify(client)});`)(() => APP + "mcp", { mcp: { fresh: token && { token }, info } });
+/** The released app's explanations and setup texts (tests/mcp-0.2.3.json, made once from tag v0.2.3). The setup texts are templates: @URL@, @TOKEN@, @PYTHON@ and @BRIDGE@ are filled in here, as JSON text inside the JSON clients. */
+const FROZEN = JSON.parse(readFileSync("tests/mcp-0.2.3.json", "utf8")).clients;
+const todayNotes = Object.fromEntries(Object.entries(FROZEN).map(([k, v]) => [k, v.note]));
+const todaySetup = (client, token, info = {}) => {
+  const json = client !== "code", put = (v) => (json ? JSON.stringify(v).slice(1, -1) : v), c = FROZEN[client];
+  return (token ? c.setup : c.withoutToken).replaceAll("@URL@", put(APP + "mcp")).replaceAll("@TOKEN@", put(token ?? "")).replaceAll("@PYTHON@", put(info?.python || "python3")).replaceAll("@BRIDGE@", put(info?.bridge || "backend/mcp_stdio.py"));
+};
 const CLIENTS = [["code", "Claude Code"], ["desktop", "Claude Desktop"], ["other", "Other apps"]];
 
 // ---- 4.1 the switches

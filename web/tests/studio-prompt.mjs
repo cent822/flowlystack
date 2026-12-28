@@ -1,10 +1,10 @@
 // One Studio prompt and a new one. The numbers are the lines of the agreed list for stage 5 (S5-R4: its repair). It has its own throwaway
 // server (8395, the app on 5196), because it makes and saves prompts. Real build. Each check makes the prompt it writes to.
-import { browser, check, noisy, PASSWORD, same, serveApp, serveBackend, signedIn, USER } from "./setup.mjs";
+import { check, noisy, same, serveApp, serveBackend, signedIn } from "./setup.mjs";
 
-await serveBackend(8395, false, false, true, false, false, true);   // the last true: this backend serves the old app, the "released page" some checks compare with
+await serveBackend(8395, false, false, true);
 await serveApp(8395, 5196, false);
-const APP = "http://127.0.0.1:5196/", API = APP + "api/", OLD = "http://127.0.0.1:8395/", ORIGIN = { Origin: APP.slice(0, -1) };
+const APP = "http://127.0.0.1:5196/", API = APP + "api/", ORIGIN = { Origin: APP.slice(0, -1) };
 const json = async (r) => { const a = await r; if (!a.ok()) throw new Error(`${a.url()}: ${a.status()}`); return a.json(); };
 const get = (p, path) => json(p.context().request.get(API + path)), send = (p, method, path, data) => json(p.context().request.fetch(API + path, { method, data, headers: ORIGIN }));
 const saved = (p) => get(p, "studio/" + p.id);
@@ -123,27 +123,31 @@ await check("2.10 versions work on a Studio prompt: older, compare, delete, edit
 
 // Chrome's Save dialog, faked: what was asked for and written is kept on the page
 const fakePicker = () => { window.saved = []; window.showSaveFilePicker = async (o) => { const f = { name: o.suggestedName, types: o.types, body: "" }; window.saved.push(f); return { createWritable: async () => ({ write: async (b) => { f.body += b; }, close: async () => {} }) }; }; };
-/** The released page on the same server, signed in. */
-async function released(id) {
-  const context = await browser.newContext({ viewport: { width: 1600, height: 900 } });
-  await context.request.post(OLD + "api/auth/login", { data: { username: USER, password: PASSWORD } });
-  await context.addInitScript(() => sessionStorage.setItem("flowlystack-tab", "1"));
-  await context.addInitScript(fakePicker);
-  const p = await context.newPage();
-  await p.goto(OLD + "?static#/studio/" + id);
-  await p.locator("#st-detail-view #pr-text").waitFor();
-  return p;
+const exportAll = async (p) => { for (const name of ["JSON (.json)", "Plain text (.txt)", "Markdown (.md)"]) { await button(p, "More actions").click(); await p.getByRole("menuitem", { name }).click(); await wait(150); } return p.evaluate(() => window.saved.splice(0)); };
+/** One header line as the released app wrote it (tag v0.2.3, frontend/js/studio.js `yamlField`): a single line is a quoted string, several lines a YAML block. */
+function yamlField(key, value) {
+  const k = /^[A-Za-z_][\w-]*$/.test(key) ? key : JSON.stringify(key), v = value.replace(/\r\n/g, "\n").replace(/\n+$/, "");
+  if (!v.includes("\n") || /^\s/.test(v)) return `${k}: ${JSON.stringify(v)}`;
+  return `${k}: |-\n` + v.split("\n").map((l) => (l ? "  " + l : "")).join("\n");
 }
-const exportNew = async (p) => { for (const name of ["JSON (.json)", "Plain text (.txt)", "Markdown (.md)"]) { await button(p, "More actions").click(); await p.getByRole("menuitem", { name }).click(); await wait(150); } return p.evaluate(() => window.saved.splice(0)); };
-const exportOld = async (p) => { for (const kind of ["json", "txt", "md"]) { await p.locator("#st-detail-view #pr-more > summary").click(); await p.locator(`#st-detail-view [data-export="${kind}"]`).click(); await wait(150); } return p.evaluate(() => window.saved.splice(0)); };
-await check("2.11 export: the three files are byte for byte those of the released page: as saved, with unsaved edits, with a status not yet saved", async () => {
+/** The three files as the released app wrote them (tag v0.2.3, frontend/js/editor.js `exportBody` with the Studio's `exportFront` and `exportJson`, written out here by hand: the old page can no longer be run). `shown` is what is on the screen: title, tags, text and status, saved or not. */
+function files(d, shown) {
+  const { title, tags, text, status } = shown, props = d.meta.properties, id = (k) => k.trim().toLowerCase().replace(/[\s-]+/g, "_").replace(/^when_to_use(_it)?$/, "use_when"), field = (k) => props.find((x) => id(x.key) === k)?.value ?? "";
+  const slug = d.title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60) || "prompt", version = d.revisions[0]?.short ?? "original";
+  const front = ["---", `title: ${JSON.stringify(title)}`, ...(tags.length ? [`tags: ${JSON.stringify(tags)}`] : []), `status: ${JSON.stringify(status)}`, ...props.filter((x) => x.value.trim()).map((x) => yamlField(x.key, x.value)), "---", ""].join("\n");
+  const json = JSON.stringify({ id: d.id, title, text, tags, note: d.meta.note, starred: d.meta.starred, status, purpose: field("purpose"), use_when: field("use_when"), target: field("target"), example: field("example"),
+    properties: Object.fromEntries(props.map((x) => [x.key, x.value])), variables: d.variables, derived_from: d.derived_from ?? null, created: new Date(d.ts * 1000).toISOString(), version }, null, 2) + "\n";
+  const kinds = [["JSON", { "application/json": [".json"] }, ".json"], ["Plain text", { "text/plain": [".txt"] }, ".txt"], ["Markdown", { "text/markdown": [".md"] }, ".md"]], bodies = [json, text, front + "\n" + text + (text.endsWith("\n") ? "" : "\n")];
+  return kinds.map(([label, accept, ext], i) => ({ name: slug + ext, types: [{ description: label, accept }], body: bodies[i] }));
+}
+const onScreen = async (p) => ({ title: (await title(p).inputValue()).trim(), tags: [...new Set((await tags(p).inputValue()).split(",").map((t) => t.trim()).filter(Boolean))], text: await text(p).inputValue(), status: (await chosen(p)).toLowerCase() });
+await check("2.11 export: the three files are those the released app wrote (as saved, with unsaved edits, with a status not yet saved): names, types, and every byte of the text", async () => {
+  // Until step 3 of stage 11 this was compared with the released page running on the same server; the old app is gone, so the expected files are written out from its code (tag v0.2.3).
   const p = await open({ status: "refined", starred: true, properties: [{ key: "purpose", value: "Name colours: 5 & more" }, { key: "When to use", value: "Mornings.\nAnd evenings.\n\n" }, { key: "note", value: "  indented\nnext" }, { key: "my key: odd", value: "\"quoted\"" }, { key: "empty", value: "" }] }, {}, { title: "Quiet “pond” colours!" });
   await p.evaluate(fakePicker);
-  const q = await released(p.id), both = async () => { const a = await exportNew(p), b = await exportOld(q); return a.length === 3 && same(a, b); }, out = [await both()];
-  for (const x of [p, q]) { await x.locator('[aria-label="Title"]:visible').fill("  Typed, not saved  "); await x.locator('textarea[aria-label="Prompt text"]:visible').fill("typed\ntext\n"); await x.locator("input[data-tags]:visible").fill("one, two ,one"); }
-  out.push(await both());
-  await pick(p, "Final"); await q.locator('#st-statusseg [data-v="final"]').click(); out.push(await both());
-  await q.context().close();
+  const d = await saved(p), both = async () => same(await exportAll(p), files(d, await onScreen(p))), out = [await both()];
+  await title(p).fill("  Typed, not saved  "); await text(p).fill("typed\ntext\n"); await tags(p).fill("one, two ,one"); out.push(await both());
+  await pick(p, "Final"); out.push(await both());
   return same(out, [true, true, true]);
 });
 

@@ -1,8 +1,8 @@
 // The Dashboard, stage 3 step 2: Context windows. The numbers are the lines of the agreed list (react-stage3-checklist.md).
 // Its own throwaway server (8389, test_server.py --rich) and the real build on 5191.
 import { execFile } from "node:child_process";
-import { readFileSync } from "node:fs";
 import { promisify } from "node:util";
+import * as format from "../src/lib/format.ts";
 import { check, noisy, same, serveApp, serveBackend, signedIn } from "./setup.mjs";
 
 await serveBackend(8389, false, true);
@@ -10,8 +10,7 @@ await serveApp(8389, 5191, false);
 const APP = "http://127.0.0.1:5191/";
 const server = (...words) => promisify(execFile)("../.venv/bin/python", ["../scripts/test_server.py", ...words, "--port", "8389"]);
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-globalThis.d3 ??= { format: () => (v) => v.toLocaleString("en-US") };
-const today = await import("data:text/javascript," + encodeURIComponent(readFileSync("../frontend/js/util.js", "utf8")));
+const today = { fmt: { compact: format.compact, n: format.count, pct: format.pct, usd: format.usd, ago: format.shortAge }, shortModel: format.shortModel };   // the same words as the released app: dashboard.mjs 1.12 compares format.ts with tests/format-0.2.3.json
 
 const card = (p) => p.locator("main section").filter({ has: p.getByRole("heading", { level: 2, name: "Context windows", exact: true }) });
 const rows = (p) => card(p).locator("button[data-id]");

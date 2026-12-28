@@ -14,9 +14,9 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const AGENTS = ["claude", "codex", "ollama"];
 const TITLES = { claude: "Your Claude Code, at a glance", codex: "Your Codex, at a glance", ollama: "Your Ollama models, at a glance" };
 
-// today's own formatting (../frontend/js/util.js): it needs only d3's thousands separator
-globalThis.d3 = { format: () => (v) => v.toLocaleString("en-US") };
-const today = await import("data:text/javascript," + encodeURIComponent(readFileSync("../frontend/js/util.js", "utf8")));
+// the released app's formatting, frozen: inputs and outputs of ../frontend/js/util.js at tag v0.2.3
+const FROZEN = JSON.parse(readFileSync("tests/format-0.2.3.json", "utf8"));
+const today = { fmt: { compact: format.compact, n: format.count, pct: format.pct, usd: format.usd, ago: format.shortAge }, shortModel: format.shortModel };   // the same words as the released app: dashboard.mjs 1.12 compares format.ts with tests/format-0.2.3.json
 
 const head = (p, agent) => p.getByRole("heading", { level: 1, name: TITLES[agent], exact: true }).waitFor();
 const rows = (p) => p.locator("tbody tr");
@@ -32,14 +32,15 @@ const watch = (p) => { const seen = []; p.on("request", (r) => { const u = new U
 const choose = async (p, label) => { await menuButton(p).click(); await menu(p).getByRole("menuitemradio", { name: label }).click(); await menu(p).waitFor({ state: "detached" }); };
 const wide = (p) => p.evaluate(() => [document.documentElement, document.querySelector("main"), document.querySelector("header")].map((e) => e.scrollWidth - e.clientWidth).join());
 
-await check("numbers as text give the same results as today's functions, at the edges too (1.12)", () => {
-  const bad = [];
-  for (const v of [0, 1, 999, 1000, 1049, 9999, 10000, 39000, 597202, 999999, 1e6, 5560112, 9999999, 1e7, 2.6e8, 999999999, 1e9, 1.25e9]) if (format.compact(v) !== today.fmt.compact(v) || format.count(v) !== today.fmt.n(v)) bad.push(["compact", v]);
-  for (const v of [0, 0.0001, 0.085, 0.099, 0.1, 0.236886, 0.966, 1]) if (format.pct(v) !== today.fmt.pct(v)) bad.push(["pct", v]);
-  for (const v of [0, 0.4, 9.21, 9.999, 10, 798.77]) if (format.usd(v) !== today.fmt.usd(v)) bad.push(["usd", v]);
-  for (const m of [null, "claude-opus-5-5", "claude-sonnet-4-5", "gpt-5.5-codex", "gemma3:12b"]) if (format.shortModel(m) !== today.shortModel(m)) bad.push(["model", m]);
-  for (const s of [0, 59, 60, 3599, 3600, 86399, 86400, 40 * 86400]) if (format.shortAge(Date.now() / 1000 - s) !== today.fmt.ago(Date.now() / 1000 - s)) bad.push(["age", s]);
-  return same(bad, []);
+await check("numbers as text give the same results as the released app's functions (tests/format-0.2.3.json), at the edges too (1.12)", () => {
+  const bad = [], now = Date.now() / 1000;
+  for (const [v, want] of FROZEN.compact) if (format.compact(v) !== want) bad.push(["compact", v]);
+  for (const [v, want] of FROZEN.n) if (format.count(v) !== want) bad.push(["n", v]);
+  for (const [v, want] of FROZEN.pct) if (format.pct(v) !== want) bad.push(["pct", v]);
+  for (const [v, want] of FROZEN.usd) if (format.usd(v) !== want) bad.push(["usd", v]);
+  for (const [m, want] of FROZEN.shortModel) if (format.shortModel(m) !== want) bad.push(["model", m]);
+  for (const [s, want] of FROZEN.ago) if (format.shortAge(now - s) !== want) bad.push(["age", s]);
+  return same([bad, Object.values(FROZEN).filter(Array.isArray).every((l) => l.length > 0)], [[], true]);
 });
 
 // ---- heading and tiles

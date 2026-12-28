@@ -1,0 +1,20 @@
+{
+ "note": "The explanation and the setup text of the three MCP clients as the released app wrote them (tag v0.2.3, frontend/js/settings.js: the `notes` object with its tags removed, and mcpSnippet()). The setup texts are templates: @URL@ is the /mcp address, @TOKEN@ the token, @PYTHON@ and @BRIDGE@ the paths from /api/mcp/info; `withoutToken` is the same with no token made yet (the text says YOUR_TOKEN instead). In the JSON texts the values are escaped as JSON. Made once on 2026-12-28 by extracting the file with `git show v0.2.3:frontend/js/settings.js` and running those two pieces of code in node; tests/mcp.mjs 4.5 fills the templates and compares.",
+ "clients": {
+  "code": {
+   "note": "For Claude Code in a terminal and the Code tab of the Claude desktop app (they share one setup). Run this in a terminal, then start a new session and type /context to see the flowlystack tools (in a terminal /mcp works too). --scope user makes it available in every project. After Regen, or if it says the server already exists, run claude mcp remove flowlystack -s user first, then this command again.",
+   "setup": "claude mcp add --scope user --transport http flowlystack @URL@ --header \"Authorization: Bearer @TOKEN@\"",
+   "withoutToken": "claude mcp add --scope user --transport http flowlystack @URL@ --header \"Authorization: Bearer YOUR_TOKEN\""
+  },
+  "desktop": {
+   "note": "Adds a flowlystack switch to the Connectors list of the Claude desktop app (+ > Connectors), so you can turn FlowlyStack on or off there. The Code tab already works without it through Claude Code above; use this one when you want the switch. The app cannot take an address, so it starts a small bridge program instead. Quit the app completely (Cmd+Q) before you edit its config file: the app rewrites that file when it closes and would delete your entry. Add the flowlystack entry inside \"mcpServers\" (keep any servers already there, with a comma between them), save, then open the app again. The file is ~/Library/Application Support/Claude/claude_desktop_config.json on a Mac (put the path in quotes in a terminal: it has a space) and %APPDATA%\\Claude\\claude_desktop_config.json on Windows. Not Connectors → Add custom connector: that one only takes a public https address. Confirmed on a Mac; the app changes often.",
+   "setup": "{\n  \"mcpServers\": {\n    \"flowlystack\": {\n      \"command\": \"@PYTHON@\",\n      \"args\": [\n        \"@BRIDGE@\"\n      ],\n      \"env\": {\n        \"FLOWLYSTACK_MCP_URL\": \"@URL@\",\n        \"FLOWLYSTACK_MCP_TOKEN\": \"@TOKEN@\"\n      }\n    }\n  }\n}",
+   "withoutToken": "{\n  \"mcpServers\": {\n    \"flowlystack\": {\n      \"command\": \"@PYTHON@\",\n      \"args\": [\n        \"@BRIDGE@\"\n      ],\n      \"env\": {\n        \"FLOWLYSTACK_MCP_URL\": \"@URL@\",\n        \"FLOWLYSTACK_MCP_TOKEN\": \"YOUR_TOKEN\"\n      }\n    }\n  }\n}"
+  },
+  "other": {
+   "note": "For apps that take an address (Cursor, Windsurf, Cline and others). They all need the address and an Authorization: Bearer header; the field names differ a little. VS Code keeps the same entry under \"servers\" instead of \"mcpServers\", and Windsurf calls the address serverUrl.",
+   "setup": "{\n  \"mcpServers\": {\n    \"flowlystack\": {\n      \"type\": \"http\",\n      \"url\": \"@URL@\",\n      \"headers\": {\n        \"Authorization\": \"Bearer @TOKEN@\"\n      }\n    }\n  }\n}",
+   "withoutToken": "{\n  \"mcpServers\": {\n    \"flowlystack\": {\n      \"type\": \"http\",\n      \"url\": \"@URL@\",\n      \"headers\": {\n        \"Authorization\": \"Bearer YOUR_TOKEN\"\n      }\n    }\n  }\n}"
+  }
+ }
+}

@@ -1,5 +1,5 @@
 {
- "note": "Input plans of the four --linkshell test projects (scripts/test_server.py) as the server held them, and where the released app's layout.js (vendored dagre, frontend/vendor/dagre.min.js) put every block and frame after Tidy up. Made once on 2026-12-25; tests/linkshell-edit-pure.mjs compares layout.ts (@dagrejs/dagre 3.1.5) with it.",
+ "note": "Input plans of the four --linkshell test projects (scripts/test_server.py) as the server held them, and where the released app's layout.js (vendored dagre, in tag v0.2.3: frontend/vendor/dagre.min.js) put every block and frame after Tidy up. Made once on 2026-12-25; tests/linkshell-edit-pure.mjs compares layout.ts (@dagrejs/dagre 3.1.5) with it.",
  "projects": [
   {
    "name": "Recipe app",
