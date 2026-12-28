@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { api } from "@/lib/api";
 import { go } from "@/lib/leave";
 import { usePending, useUpdate } from "@/lib/notices";
-import { next, toastDue, toastWords, windowDue } from "@/lib/notices-rules";
+import { next, toastDue, toastWords, watching, windowDue } from "@/lib/notices-rules";
 import { toast } from "@/lib/toast";
 import { UpdateBody } from "./update-toast";
 import { WhatsNewDialog } from "./whatsnew-dialog";
@@ -18,15 +18,17 @@ export function Notices() {
   const [open, setOpen] = useState(false), [gone, setGone] = useState(false), [shown, setShown] = useState({ window: false, toast: false });
   const [dialogOpen, setDialogOpen] = useState(anyDialog);
   const fired = useRef({ window: false, toast: false });
-  useEffect(() => {   // another dialog (the sign-out question, a Library question) holds the toast back until it has closed
-    const look = () => setDialogOpen(anyDialog());
-    const watch = new MutationObserver(look);
-    watch.observe(document.body, { childList: true, subtree: true });
-    return () => watch.disconnect();
-  }, []);
   const ready = !update.isPending && !pending.isPending;
   const win = windowDue(pending.data), due = toastDue(update.data);
   const act = next({ ready, window: win, windowShown: shown.window, windowGone: gone, toast: due, toastShown: shown.toast, dialogOpen });
+  const watch = watching(act);
+  useEffect(() => {   // another dialog (the sign-out question, a Library question) holds the toast back until it has closed; once nothing is left to wait for the watcher is gone (L10-R5)
+    if (!watch) return;
+    setDialogOpen(anyDialog());
+    const observer = new MutationObserver(() => setDialogOpen(anyDialog()));
+    observer.observe(document.body, { childList: true, subtree: true });
+    return () => observer.disconnect();
+  }, [watch]);
   useEffect(() => {
     if (act === "window" && !fired.current.window) {
       fired.current.window = true;

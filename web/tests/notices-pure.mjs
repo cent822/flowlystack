@@ -1,7 +1,7 @@
 // Node-only checks of the notices' rules (src/lib/notices-rules.ts): when each notice shows, the words, the two command pairs and the order
 // (the repair L10-R4). Plain asserts:   node tests/notices-pure.mjs     (Node 22.18 or later runs the .ts files as they are)
 import assert from "node:assert/strict";
-import { badge, next, tells, toastDue, toastWords, windowDue, windowTitle } from "../src/lib/notices-rules.ts";
+import { badge, next, tells, toastDue, toastWords, watching, windowDue, windowTitle } from "../src/lib/notices-rules.ts";
 
 const step = (m) => console.log("ok  ", m);
 const u = (more = {}) => ({ enabled: true, current: "0.2.3", latest: "9.9.9", newer: true, url: "x", in_docker: false, dismissed: false, ...more });
@@ -46,4 +46,16 @@ assert.equal(next(s({ toast: true, dialogOpen: true })), "wait");
 assert.equal(next(s({ toast: true, dialogOpen: false })), "toast");
 assert.equal(next(s({ window: true, dialogOpen: true })), "window");
 step("window first; the toast only after it has gone and while no dialog is open; nothing runs twice");
+
+// ---- the watcher (repair L10-R5): on while something can still wait, off once "done"
+for (const a of ["wait", "window", "toast"]) assert.equal(watching(a), true, a);
+assert.equal(watching("done"), false);
+const bools = [false, true]; let grid = 0;
+for (const ready of bools) for (const window of bools) for (const windowShown of bools) for (const windowGone of bools) for (const toast of bools) for (const toastShown of bools) for (const dialogOpen of bools) {
+  const st = { ready, window, windowShown, windowGone, toast, toastShown, dialogOpen };
+  assert.equal(watching(next(st)), next(st) !== "done", JSON.stringify(st)); grid++;
+}
+assert.equal(watching(next(s())), false);   // nothing due: never watched
+assert.equal(watching(next(s({ toast: true, toastShown: true }))), false);   // told: watched no more
+step(`the watcher runs only while something can wait (${grid} stage combinations)`);
 console.log("all ok");

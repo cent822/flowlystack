@@ -47,3 +47,5 @@ export function next(s: Stage): "wait" | "window" | "toast" | "done" {
   if (s.toast && !s.toastShown) return s.dialogOpen ? "wait" : "toast";
   return "done";
 }
+/** The watcher of open dialogs runs only while something can still wait for it; after "done" it is off for the rest of the session (repair L10-R5). */
+export const watching = (act: ReturnType<typeof next>) => act !== "done";

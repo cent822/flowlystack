@@ -128,6 +128,24 @@ await check("Q-Q the toast does not start while another dialog is open; it start
   await p.getByRole("button", { name: "Cancel" }).click(); await toast(p).waitFor();
   return same([during, p.posts.map((x) => x[0])], [[0, 0], ["update/dismiss"]]);
 });
+// L10-R5: counts the shell's look for an open dialog (no hook in src/: the page's own querySelector is wrapped before the page loads). 200 separate changes, one task each.
+const looks = (p) => p.evaluate(() => window.__looks);
+const churn = (p, n = 200) => p.evaluate(async (n) => { for (let i = 0; i < n; i++) { const e = document.createElement("div"); document.body.append(e); await new Promise((r) => setTimeout(r, 0)); e.remove(); await new Promise((r) => setTimeout(r, 0)); } }, n);
+const counting = async (p) => { await p.context().addInitScript(() => { window.__looks = 0; const q = Document.prototype.querySelector; Document.prototype.querySelector = function (s) { if (typeof s === "string" && s.includes("dialog-popup")) window.__looks++; return q.call(this, s); }; }); await p.reload(); await p.locator("nav[aria-label=Breadcrumb]").waitFor({ state: "attached" }); };
+await check("L10-R5 the watcher stops: with nothing to show, 200 page changes make no look for a dialog", async () => {
+  const p = await opened({ update: upd({ newer: false }), whatsnew: news([]) }); await counting(p); await wait(1200);
+  const before = await looks(p); await churn(p); await wait(300);
+  return same([typeof before, (await looks(p)) - before], ["number", 0]);
+});
+await check("L10-R5 the watcher runs while the toast waits for a dialog, and stops once the toast has shown", async () => {
+  let release; const gate = new Promise((r) => { release = r; });
+  const p = await opened({ update: async () => { await gate; return upd(); } }); await counting(p);
+  await p.getByRole("button", { name: "tester: account and settings" }).click(); await p.getByRole("menuitem", { name: "Sign out" }).click(); await p.getByRole("alertdialog").waitFor();
+  release(); await wait(1200); const a = await looks(p); await churn(p, 20); const waiting = (await looks(p)) - a;
+  await p.getByRole("button", { name: "Cancel" }).click(); await toast(p).waitFor(); await wait(500);
+  const b = await looks(p); await churn(p); await wait(300);
+  return same([waiting >= 20, (await looks(p)) - b], [true, 0]);
+});
 await check("2.15 the login page calls neither", async () => {
   const seen = [], q = await (await window_()).newPage(); q.on("request", (r) => { if (/api\/(update|about\/whatsnew)/.test(r.url())) seen.push(r.url()); });
   await q.goto(URL_ + "login"); await q.getByRole("heading", { name: "Log in" }).waitFor(); await wait(800);
