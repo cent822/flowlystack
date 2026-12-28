@@ -24,4 +24,7 @@ DESIGN.md
 docker-compose*.yml
 Dockerfile
 .dockerignore
-web
+web/node_modules
+web/dist
+web/dist-test
+web/tests
