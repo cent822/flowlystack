@@ -109,9 +109,12 @@ FlowlyStack is a FastAPI backend (Python 3.12) with a SQLite cache, plain JavaSc
 
 ## Licence and credits
 
-MIT licence, see LICENSE. The letters of the FlowlyStack logo are outlines of Inter Display SemiBold (SIL Open Font License 1.1, copy in `frontend/fonts/Inter-LICENSE.txt`; no Inter font file is shipped).
+MIT licence, see LICENSE. The letters of the FlowlyStack logo are outlines of Inter Display SemiBold (SIL Open Font License 1.1, copy in `web/licenses/Inter-LICENSE.txt`; no Inter font file is shipped).
 
 Bundled third-party pieces keep their own licences, with a copy next to each:
 
-- Fonts in `frontend/fonts/` (Google Sans Flex, JetBrains Mono, Roboto Condensed): SIL Open Font License 1.1, with a `*-LICENSE.txt` copy for each.
-- In `frontend/vendor/`: D3 (ISC, `d3.NOTICE.txt`), dagre (MIT, `dagre.NOTICE.txt`) and qrcode-generator (MIT, `qrcode.NOTICE.txt`).
+All the copies are in `web/licenses/`, and the Docker image carries them in `/app/licenses`.
+
+- Fonts: Figtree and JetBrains Mono, SIL Open Font License 1.1 (`Figtree-OFL.txt`, `JetBrainsMono-OFL.txt`).
+- Components: CossUI, MIT (`CossUI-MIT.txt`).
+- Libraries drawn into the app: D3 (ISC, `d3.NOTICE.txt`), dagre (MIT, `dagre.NOTICE.txt`) and qrcode-generator (MIT, `qrcode.NOTICE.txt`).

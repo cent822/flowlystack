@@ -25,9 +25,9 @@ The app reads and writes your real prompts folder. When you are trying changes, 
 
 ## Ground rules for code
 
-- **Frontend:** plain JavaScript modules loaded from `index.html`. No build step, no bundler, no framework. D3 is bundled in `frontend/vendor/`, and fonts are self-hosted (no requests to outside servers; please keep it that way).
+- **Frontend:** React and TypeScript in `web/`, built with Vite. The components in `web/src/components/ui/` are CossUI exactly as installed and are never edited. Packages are pinned to exact versions, and a new one needs a good reason. Fonts are self-hosted (no requests to outside servers; please keep it that way).
 - **Backend:** Python with FastAPI. Several modules are deliberately standard-library only; if a file has no third-party imports today, do not add one.
-- **Day and night mode:** every screen must work in both. Colours come from the CSS variables in `frontend/css/tokens.css` (see `DESIGN.md`); do not hard-code colours.
+- **Day and night mode:** every screen must work in both. Colours come from the role names in `web/src/theme/theme02.css`; components use those names and never hex values.
 - **Look and feel:** reuse what exists. New buttons use the Glow button style, Copy buttons use the shared copy helper, and dialogs must fit the window at any zoom. `DESIGN.md` describes each pattern.
 - **Privacy:** nothing is sent anywhere or to any model unless the user presses a button that says so and the app shows what goes. Do not read other tools' credentials. Do not add analytics or tracking of any kind.
 - **Keep changes small and focused.** One topic per change is much easier to review.
