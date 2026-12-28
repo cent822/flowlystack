@@ -17,7 +17,9 @@ FlowlyStack is a private workspace on your own computer: it keeps your AI prompt
 ./run.sh
 ```
 
-This creates a Python environment on the first run and starts the app at <http://127.0.0.1:8372>. To use another port: `PORT=9000 ./run.sh`. The backend reloads when you change a file in `backend/`; for the frontend, refresh the browser.
+This creates a Python environment on the first run and starts the app at <http://127.0.0.1:8372>. To use another port: `PORT=9000 ./run.sh`. The backend reloads when you change a file in `backend/`.
+
+The web app in `web/` is built by `./run.sh` itself when Node.js 22.12 or later is installed (the first start downloads its packages, which takes a few minutes; later starts build only what changed). Without Node.js the server still starts, but the page tells you the web app is not built: install Node.js, or use Docker. `WEB_BUILD=0 ./run.sh` skips the build.
 
 The app reads and writes your real prompts folder. When you are trying changes, **use a throwaway prompts folder** so your own data is never touched (see the next section).
 
