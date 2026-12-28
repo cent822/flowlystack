@@ -4,7 +4,7 @@ import os
 import threading
 
 from fastapi import FastAPI, HTTPException, Query
-from fastapi.responses import FileResponse, StreamingResponse
+from fastapi.responses import FileResponse, HTMLResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 
 from pydantic import BaseModel
@@ -447,10 +447,27 @@ async def revalidate_frontend(request, call_next):
 app.middleware("http")(auth_api.gate)   # no session: /api answers 401, pages redirect to /login (FLOWLYSTACK_AUTH=off turns it off)
 
 
+NOT_BUILT_PAGE = """<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FlowlyStack: not built yet</title>
+<style>body{font:16px/1.5 system-ui,sans-serif;max-width:34rem;margin:12vh auto;padding:0 1.5rem;color:#222}code{background:#eee;padding:.1em .35em;border-radius:4px}</style></head>
+<body><h1>FlowlyStack&rsquo;s web files are not built yet.</h1>
+<p>The server is running, but the app&rsquo;s pages have to be built once. Two ways:</p>
+<ul><li>Install Node.js (version 22.12 or later), then run <code>./run.sh</code> again.</li>
+<li>Or use Docker, which comes with the built files.</li></ul></body></html>
+"""
+
+
+def _page(name: str):
+    """A built page, or (when `web/dist` has not been built) one plain page that says what to do: 503, so a monitor sees the app is not ready."""
+    f = FRONTEND_DIR / name
+    return FileResponse(f) if f.is_file() else HTMLResponse(NOT_BUILT_PAGE, status_code=503)
+
+
 @app.get("/login")
-def login_page(): return FileResponse(FRONTEND_DIR / "login.html")
+def login_page(): return _page("login.html")
 
 
 @app.get("/")
-def index(): return FileResponse(FRONTEND_DIR / "index.html")
-app.mount("/", StaticFiles(directory=FRONTEND_DIR), name="static")
+def index(): return _page("index.html")
+app.mount("/", StaticFiles(directory=FRONTEND_DIR, check_dir=False), name="static")   # check_dir=False: starts without a build, serves the files once there are some

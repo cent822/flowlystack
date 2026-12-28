@@ -823,6 +823,7 @@ def main() -> None:
     ap.add_argument("--linkshell", action="store_true", help="four made-up Linkshell projects for its list: finished, in progress, not started, empty")
     ap.add_argument("--linkshell-big", action="store_true", help="one more Linkshell project, the Big plan (301 blocks, 378 links, 5 frames), to time the canvas")
     ap.add_argument("--entities", action="store_true", help="the Lattice's entity layer: four runs written through the backend's own validator (needs --lattice)")
+    ap.add_argument("--old-frontend", action="store_true", help="serve the old app (frontend/) instead of the built React app (web/dist): for the checks that compare a React page with the released one, until step 3 of stage 11 takes frontend/ away")
     ap.add_argument("--open-settings", action="store_true", help="leave the Ollama address, the update check and link previews to Settings instead of locking them through the environment; the update check and Ollama still point where nothing answers")
     a = ap.parse_args()
     if a.port not in PORTS:
@@ -845,7 +846,7 @@ def main() -> None:
     try:
         for d in ("home", "prompts", "settings", "cache", "alias"):
             (tmp / d).mkdir()
-        env, base = server_env(tmp, a.open_settings), "http://127.0.0.1:%d" % a.port
+        env, base = server_env(tmp, a.open_settings, **({"FLOWLYSTACK_WEB_DIR": str(ROOT / "frontend")} if a.old_frontend else {})), "http://127.0.0.1:%d" % a.port
         guard(tmp, env)
         if a.open_settings:
             open_settings(tmp)

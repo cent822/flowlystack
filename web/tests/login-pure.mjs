@@ -1,9 +1,12 @@
 // Node-only checks of the login page's rules (src/login/login-rules.ts): the words, the page's own checks and their order, the return address, the
 // sentences for refused calls (the repair L10-R1 for a backup code), and that the first-paint script of login.html is the one of index.html. After a
-// build it also lists the files dist/login.html asks for (the stage 11 switch makes exactly these public) and checks they exist. Plain asserts:
+// build it also lists the files the page loads (its HTML files, the fonts its CSS names, the chunks they import: the stage 11 gate makes exactly these public, tests/login-files.mjs) and checks they exist. Plain asserts:
 //   node tests/login-pure.mjs     (Node 22.18 or later runs the .ts files as they are)
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, statSync } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { loginFiles, sizeOf } from "./login-files.mjs";
 import { BACKUP_FAILED, WORDS, badFields, checkCode, checkForm, codeRefused, refused, safeNext } from "../src/login/login-rules.ts";
 
 const step = (m) => console.log("ok  ", m);
@@ -72,23 +75,20 @@ const script = (file) => {
 assert.equal(script("../login.html"), script("../index.html"), "login.html and index.html must paint day or night the same way");
 step("login.html has the same first-paint script as index.html");
 
-// ---- the built page
+// ---- the built page: the files it loads, worked out like a browser does (HTML, CSS url(), static imports; tests/login-files.mjs)
 const dist = new URL("../dist/", import.meta.url);
 if (existsSync(new URL("login.html", dist))) {
-  const html = readFileSync(new URL("login.html", dist), "utf8");
-  const files = [...html.matchAll(/(?:src|href)="([^"]+)"/g)].map((m) => m[1]).filter((u) => !/^(data:|https?:)/.test(u));
-  assert.ok(files.length >= 2, "the built page asks for its script and style");
-  let bytes = 0;
-  for (const f of files) {
-    assert.ok(f.startsWith("/"), "a file must be asked for by its full path: " + f);
-    const path = new URL("." + f, dist);
-    assert.ok(existsSync(path), "dist has no " + f);
-    bytes += statSync(path).size;
-  }
+  const html = readFileSync(new URL("login.html", dist), "utf8"), root = fileURLToPath(dist);
+  const files = loginFiles(root);
   assert.ok(!html.includes("https://") && !html.includes("http://"), "no outside address in the built page");
-  assert.ok(bytes < 600_000, `the login page loads ${bytes} bytes: it has pulled in more than it needs`);
-  console.log("     the built login.html asks for:", files.join(", "), `(${Math.round(bytes / 1000)} KB)`);
-  step("the built login.html asks only for files that exist, with no outside address, and stays small");
+  for (const f of [...html.matchAll(/(?:src|href)="([^"]+)"/g)].map((m) => m[1]).filter((u) => !/^(data:|https?:)/.test(u))) assert.ok(files.includes(f), "the page asks for " + f);
+  assert.ok(files.some((f) => f.endsWith(".css")) && files.filter((f) => f.endsWith(".woff2")).length >= 1 && files.some((f) => /^\/assets\/login-.*\.js$/.test(f)), "the closure holds the script, the style and the fonts the style names");
+  assert.ok(!files.some((f) => f === "/index.html" || /\/assets\/(main|dashboard|library|studio)-/.test(f)), "no app page file is among them");
+  for (const f of files) assert.ok(statSync(join(root, f)).isFile(), "dist has no " + f);
+  const bytes = sizeOf(root, files);
+  assert.ok(bytes < 650_000, `the login page loads ${bytes} bytes: it has pulled in more than it needs`);
+  console.log("     the built login page loads:", files.join(", "), `(${Math.round(bytes / 1000)} KB)`);
+  step("the built login page loads only files that exist (its HTML files, the fonts its CSS names, the chunks they import), no outside address, and stays small");
 } else console.log("     (no dist/login.html yet: run npm run build to check the built page)");
 // ---- the tab icon (stage 10 step 3): one static file, linked from both entries, nothing outside, no script
 const icon = readFileSync(new URL("../public/favicon.svg", import.meta.url), "utf8");

@@ -10,9 +10,9 @@ export const USER = "tester", PASSWORD = "koi-pond-test";
 const children = [], byPort = new Map();
 process.on("exit", () => children.forEach((c) => c.kill()));   // the test server deletes its data when it is stopped
 
-/** One throwaway server. `rich`: more usage, for the Dashboard (test_server.py --rich). `library`: many more prompts (--library). `documents`: about 30 made-up documents in three collections and two saved chats (--documents). `openSettings`: Settings may change what the environment locks otherwise (test_server.py --open-settings). */
-export async function serveBackend(backendPort, openSettings = false, rich = false, library = false, documents = false, empty = false) {
-  const backend = spawn("../.venv/bin/python", ["-u", "../scripts/test_server.py", "--port", String(backendPort), ...(openSettings ? ["--open-settings"] : []), ...(rich ? ["--rich"] : []), ...(library ? ["--library"] : []), ...(documents ? ["--documents"] : []), ...(empty ? ["--empty"] : [])], { stdio: ["ignore", "pipe", "inherit"] });
+/** One throwaway server. `rich`: more usage, for the Dashboard (test_server.py --rich). `library`: many more prompts (--library). `documents`: about 30 made-up documents in three collections and two saved chats (--documents). `oldApp`: the backend serves the old app (frontend/) at its own address, for a check that compares a React page with the released one. `openSettings`: Settings may change what the environment locks otherwise (test_server.py --open-settings). */
+export async function serveBackend(backendPort, openSettings = false, rich = false, library = false, documents = false, empty = false, oldApp = false) {
+  const backend = spawn("../.venv/bin/python", ["-u", "../scripts/test_server.py", "--port", String(backendPort), ...(openSettings ? ["--open-settings"] : []), ...(rich ? ["--rich"] : []), ...(library ? ["--library"] : []), ...(documents ? ["--documents"] : []), ...(empty ? ["--empty"] : []), ...(oldApp ? ["--old-frontend"] : [])], { stdio: ["ignore", "pipe", "inherit"] });
   children.push(backend); byPort.set(backendPort, backend);
   await new Promise((ready, fail) => {
     let text = "";
@@ -41,6 +41,8 @@ export async function release(port) {
 }
 export const browser = await chromium.launch();
 export const problems = [], outside = [];
+/** Addresses (like "http://127.0.0.1:8381") a check opens on purpose, the backend itself and not a build in front of it (stage 11: the backend serves the app). A check adds its address, and takes it away when it is finished, so a stray request to a backend stays an outside request. */
+export const direct = new Set();
 export const count = { ok: 0, bad: 0 };
 
 /** A new browser window (its own cookies), not signed in. */
@@ -50,7 +52,7 @@ export async function window_(options = {}) {
   context.on("page", (page) => {
     page.on("console", (m) => { if (["error", "warning"].includes(m.type())) problems.push(m.text() + (m.location().url ? ` (${m.location().url})` : "")); });
     page.on("pageerror", (e) => problems.push(String(e)));
-    page.on("request", (r) => { if (!/^http:\/\/127\.0\.0\.1:(518[1-9]|519[0-9]|520[01])\//.test(r.url()) && !/^(data|blob):/.test(r.url())) outside.push(r.url()); });
+    page.on("request", (r) => { if (!/^http:\/\/127\.0\.0\.1:(518[1-9]|519[0-9]|520[01])\//.test(r.url()) && !/^(data|blob):/.test(r.url()) && !direct.has(new URL(r.url()).origin)) outside.push(r.url()); });
   });
   return context;
 }

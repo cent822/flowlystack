@@ -2,7 +2,7 @@
 // server (8395, the app on 5196), because it makes and saves prompts. Real build. Each check makes the prompt it writes to.
 import { browser, check, noisy, PASSWORD, same, serveApp, serveBackend, signedIn, USER } from "./setup.mjs";
 
-await serveBackend(8395, false, false, true);
+await serveBackend(8395, false, false, true, false, false, true);   // the last true: this backend serves the old app, the "released page" some checks compare with
 await serveApp(8395, 5196, false);
 const APP = "http://127.0.0.1:5196/", API = APP + "api/", OLD = "http://127.0.0.1:8395/", ORIGIN = { Origin: APP.slice(0, -1) };
 const json = async (r) => { const a = await r; if (!a.ok()) throw new Error(`${a.url()}: ${a.status()}`); return a.json(); };

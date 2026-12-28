@@ -1,5 +1,5 @@
 // The What's new page, and the keys that scroll every page (W5). The numbers are the lines of the agreed list for stage 1.
-import { BACKEND, PASSWORD, URL_, USER, browser, check, noisy, press, same, signedIn } from "./setup.mjs";
+import { PASSWORD, URL_, USER, browser, check, noisy, press, release as freePort, same, serveBackend, signedIn } from "./setup.mjs";
 
 const ADDRESS = "**/api/about/changelog", wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const cards = (p) => p.locator("main article"), title = (p) => p.getByRole("heading", { level: 1, name: "What's new", exact: true });
@@ -17,14 +17,17 @@ await check("2.1 W6 the sentence names the version; without a known one it leave
   return same([/^\d+\.\d+\.\d+/.test(version), out], [true, [`You are on version ${version}. ${rest}`, rest, 0]]);
 });
 await check("2.2 2.3 2.4 2.5 every release is the same as on today's page: number, order, version, date, mark, texts, headings, bold and code", async () => {
-  const old = await (await browser.newContext()).newPage();   // today's page, on the same throwaway server
-  if (!(await old.context().request.post(BACKEND + "/api/auth/login", { data: { username: USER, password: PASSWORD } })).ok()) return "sign in failed";
-  await old.addInitScript(() => { if (location.protocol === "http:") sessionStorage.setItem("flowlystack-tab", "1"); }); await old.goto(BACKEND + "/?static#/whatsnew"); await old.locator(".wn-rel").first().waitFor();
+  const OLD = "http://127.0.0.1:8399";   // the backend now serves the React app: today's page comes from a second throwaway server that serves the old one (the notes come from the same CHANGELOG). Port 8399 is borrowed until the check ends; collections.mjs takes it afterwards
+  await freePort(8399); await serveBackend(8399, false, false, false, false, false, true);
+  const old = await (await browser.newContext()).newPage();
+  if (!(await old.context().request.post(OLD + "/api/auth/login", { data: { username: USER, password: PASSWORD } })).ok()) return "sign in failed";
+  await old.addInitScript(() => { if (location.protocol === "http:") sessionStorage.setItem("flowlystack-tab", "1"); }); await old.goto(OLD + "/?static#/whatsnew"); await old.locator(".wn-rel").first().waitFor();
   const read = (cards) => cards.map((c) => {
     const t = (l) => [...l].map((e) => e.textContent);
     return { version: c.querySelector("h2").textContent, meta: t(c.querySelectorAll(".wn-meta > *, h2 + div > *")), parts: t(c.querySelectorAll("h3, li")), intro: t([...c.querySelectorAll("p")]), bold: t(c.querySelectorAll("strong")), code: t(c.querySelectorAll("code")), links: t(c.querySelectorAll("a")) };
   });
-  const was = await old.locator(".wn-rel").evaluateAll(read), p = await signedIn(); await open(p); const is = await cards(p).evaluateAll(read);
+  const was = await old.locator(".wn-rel").evaluateAll(read); await old.context().close(); await freePort(8399);
+  const p = await signedIn(); await open(p); const is = await cards(p).evaluateAll(read);
   const { version, releases } = await server(p), marked = is.filter((r) => r.meta.includes("You are here")).map((r) => r.version);
   for (let i = 0; i < Math.max(was.length, is.length); i++) if (same(is[i], was[i]) !== true) return { new: is[i], old: was[i] };
   return same([is.map((r) => r.version), marked, is.some((r) => r.bold.length), is.some((r) => r.code.length)], [releases.map((r) => "v" + r.version), ["v" + version], true, true]);

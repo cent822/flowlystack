@@ -5,12 +5,13 @@
 import { execFile } from "node:child_process";
 import { createHmac } from "node:crypto";
 import { promisify } from "node:util";
-import { BACKEND, PASSWORD, URL_, USER, check, expected401, noisy, outside, same, release, serveApp, serveBackend, window_ } from "./setup.mjs";
+import { BACKEND, PASSWORD, URL_, USER, check, direct, expected401, noisy, outside, same, release, serveApp, serveBackend, window_ } from "./setup.mjs";
 
 await release(8393); await release(5194);
 await serveBackend(8393, false, false, false, false, true);
 await serveApp(8393, 5194);
 const EMPTY = "http://127.0.0.1:5194/", TWO = EMPTY, OWNER = "koi", OWNER_PW = "long-enough";
+const OWN = "http://127.0.0.1:8393/";   // the same first-visit server's own address: the backend serves the built app itself (stage 11 step 1, line 1.12)
 
 const user = (p) => p.getByLabel("Username"), pw = (p) => p.getByLabel("Password", { exact: true }), logInButton = (p) => p.getByRole("button", { name: "Log in", exact: true });
 const line = (p) => p.locator("[role=alert]"), heading = (p, name) => p.getByRole("heading", { level: 2, name });
@@ -164,15 +165,25 @@ await check("1.7 the server's own sentences on sign-up: a bad name, and a sign-u
 });
 await check("1.18 Create your account needs no scrolling at 1600 x 900 and 1440 x 700 (a 560 high window may scroll a little: three fields and a hint)", async () =>
   same(await fits(EMPTY, [[1600, 900], [1440, 700]], (p) => heading(p, "Create your account")), [true, true]));
-await check("1.2 1.9 signing up signs in: the app opens, then Log in is what /login shows once the account exists and the tab has no mark", async () => {   // last on this server: it creates the account
-  const c = await window_(), p = await c.newPage(); await p.goto(EMPTY + "login?next=%2F%23%2Fstudio"); await heading(p, "Create your account").waitFor();
+direct.add(OWN.slice(0, -1));
+await check("1.12 (stage 11) the first visit on the backend's own address: /login is Create your account with its fonts, and no request is refused or redirected", async () => {
+  const c = await window_(), p = await c.newPage(), seen = [];
+  p.on("response", (r) => { if (r.url().startsWith(OWN) && !r.url().includes("/api/")) seen.push([r.status(), r.request().redirectedFrom() !== null]); });
+  await p.goto(OWN + "login"); await heading(p, "Create your account").waitFor(); await p.evaluate(() => document.fonts.ready);
+  const fonts = await p.evaluate(() => [...document.fonts].filter((f) => f.status === "loaded").map((f) => f.family));
+  const home = await c.request.get(OWN, { maxRedirects: 0, failOnStatusCode: false });   // no account yet: the app's page is closed, and the page of the gate says where to go
+  return same([await p.title(), seen.length >= 8, seen.filter(([s, r]) => s >= 300 || r), fonts.some((f) => f.includes("Figtree")), home.status(), home.headers().location], ["FlowlyStack: create your account", true, [], true, 302, "/login"]);
+});
+await check("1.2 1.9 signing up signs in (on the backend's own address: the backend serves the app): the app opens, then Log in is what /login shows once the account exists and the tab has no mark", async () => {   // last on this server: it creates the account
+  const c = await window_(), p = await c.newPage(); await p.goto(OWN + "login?next=%2F%23%2Fstudio"); await heading(p, "Create your account").waitFor();
   await user(p).fill("koi"); await p.getByLabel("Create password").fill("long-enough"); await p.getByLabel("Repeat password").fill("long-enough");
-  await p.getByRole("button", { name: "Create account", exact: true }).click(); await p.waitForURL(EMPTY + "#/studio");
+  await p.getByRole("button", { name: "Create account", exact: true }).click(); await p.waitForURL(OWN + "#/studio");
   await p.getByRole("button", { name: "koi: account and settings" }).waitFor();
   const mark = await p.evaluate(() => sessionStorage.getItem("flowlystack-tab"));
-  const other = await c.newPage(); await other.goto(EMPTY + "login"); await heading(other, "Log in").waitFor();
+  const other = await c.newPage(); await other.goto(OWN + "login"); await heading(other, "Log in").waitFor();
   return same([mark, await other.getByText("This is the only account").count()], ["1", 0]);
 });
+direct.delete(OWN.slice(0, -1));
 
 // ---- two-step and the lockout (the same server, now with its owner)
 function totp(key, ahead = 0) {
