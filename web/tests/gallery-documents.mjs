@@ -196,7 +196,7 @@ export async function documentsChecks({ APP, text, drag }) {
     const g = s.repeats.findIndex((x) => x.n === 2); await p.locator(`[data-select="${g}"]`).click(); await p.locator("[data-clear=sel]").waitFor(); out.push(await text(p, "[data-clear=sel]"), await p.locator("[data-bulk]").count(), await p.locator("[data-groups] [data-on]").count());
     await p.locator(`[data-select="${g}"]`).click(); await p.waitForFunction(() => !document.querySelector("[data-clear=sel]"));
     await fake(p, (x) => { x.snapshot.rows.forEach((r) => { r.t = x.snapshot.rows[0].t + (r.i % 3) * 864e5; }); x.snapshot.repeats.forEach((r) => { r.first = x.snapshot.rows[0].t / 1000; r.last = r.first + 2 * 864e5; }); return x; }); await ready(p);
-    const ticks = await texts(p, "[data-card=repeats] svg > g:first-child text"); out.push(ticks.length >= 3 && ticks.every((t) => /^[A-Z][a-z]{2} \d+$|^[A-Z][a-z]{2}$|^\d+$/.test(t)));
+    const ticks = await texts(p, "[data-card=repeats] svg > g:first-child text"); out.push(ticks.length >= 3 && ticks.every((t) => /^[A-Z][a-z]{2} \d+$|^[A-Z][a-z]{2,8}$|^\d+$/.test(t)));   // a month start is the whole month name (d3's own format), a year start the year
     await fake(p, (x) => { x.snapshot.repeats = []; return x; }); await ready(p); out.push(await text(p, "[data-card=repeats] .hint"));
     return same(out, [s.repeats.length, s.repeats.length, ["Select"], 0, "2 similar documents", 0, 1, true, "No two documents say nearly the same thing yet."]);
   });
