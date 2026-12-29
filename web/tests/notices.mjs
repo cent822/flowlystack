@@ -54,7 +54,7 @@ await check("2.2 2.3 2.5 the toast: its sentence, hint, the two commands, Copy a
   const t = toast(p), words = await t.locator("[data-slot=toast-title]").innerText(), hint = await t.locator(".hint").innerText(), cmd = await t.locator("[data-update-commands]").innerText();
   const buttons = await t.getByRole("button").evaluateAll((l) => l.map((b) => b.textContent.trim()));
   const item = await menu(p), badge = await item.innerText(), title = await item.getAttribute("title"), href = await item.getAttribute("href");
-  return same([words, hint, cmd, buttons, p.posts, badge.replace(/\s+/g, " "), title, href, await t.getAttribute("role")], ["Update available: FlowlyStack 9.9.9 (you have 0.2.3).", "In a terminal, in the FlowlyStack folder, run", "git pull\n./run.sh", ["Copy", "What's new"], [["update/dismiss", { version: "9.9.9" }]], "FlowlyStack v" + badge.match(/v([\d.]+) ·/)[1] + " · v9.9.9 available", "FlowlyStack v9.9.9 is available", "#/settings/about", "group"]);
+  return same([words, hint, cmd, buttons, p.posts, badge.replace(/\s+/g, " "), title, href, await t.getAttribute("role")], ["Update available: FlowlyStack 9.9.9 (you have 0.2.3).", "In a terminal, in the FlowlyStack folder, run", "git pull\n./run.sh", ["Copy", "What's new"], [["update/dismiss", { version: "9.9.9" }]], "FlowlyStack v" + badge.match(/v([\d.]+(?:-[\w.]+)?) ·/)[1] + " · v9.9.9 available", "FlowlyStack v9.9.9 is available", "#/settings/about", "group"]);
 });
 await check("2.3 Copy puts both lines on the clipboard and shows the tick; the toast stays; What's new goes to the page and closes it", async () => {
   const p = await opened({ update: upd() }); await toast(p).waitFor();

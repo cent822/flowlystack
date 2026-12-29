@@ -19,6 +19,9 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 from backend import appinfo, settings, updatecheck as uc  # noqa: E402
 
+# The check tests the notice's logic for a plain release version: the branch's own version may be a pre-release (0.3.0-rc1),
+# for which the notice is silent by design (asserted below), so the version the code sees is pinned.
+appinfo.version = lambda root=None: "0.3.0"
 CUR = appinfo.version()
 REPLY = {"code": 200, "body": {"tag_name": "v99.0.0", "html_url": "https://github.com/cent822/flowlystack/releases/tag/v99.0.0", "draft": False, "prerelease": False}, "delay": 0}
 SEEN = []   # (path, headers) of every request the fake got
@@ -71,6 +74,7 @@ assert uc.parse("v0.1.10") == (0, 1, 10) and uc.parse("0.1.2") == (0, 1, 2)
 assert uc.parse("1.0.0-rc1") is None and uc.parse("latest") is None and uc.parse(None) is None and uc.parse("1.2") is None
 assert uc.is_newer("0.1.10", "0.1.9") and not uc.is_newer("0.1.9", "0.1.10")   # a real compare, not text
 assert not uc.is_newer("0.1.2", "0.1.2") and not uc.is_newer("0.1.1", "0.1.2") and not uc.is_newer("1.0.0-rc1", "0.1.2") and not uc.is_newer("0.2.0", "unknown")
+assert not uc.is_newer("99.0.0", "0.3.0-rc1") and not uc.is_newer("0.2.3", "0.3.0-rc1")   # an rc install is never told about a release
 step("version compare: 0.1.10 > 0.1.9, same or older or odd tags are never newer")
 
 # --- a newer release is found, asked for once, and remembered ---
