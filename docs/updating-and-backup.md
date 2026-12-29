@@ -53,7 +53,20 @@ git pull
 ./run.sh
 ```
 
-`run.sh` installs any new dependencies by itself, then starts the app.
+`run.sh` installs any new dependencies by itself, rebuilds the web app when its files changed (this needs Node.js 22.12 or later), then starts the app.
+
+## Updating to 0.3.0
+
+Version 0.3.0 gives FlowlyStack a new look: new colours, type and buttons, in day and night as before. **Your data is not touched.** Your prompts, settings, login, projects and documents are read as they are, and the shortcuts and settings are where they were.
+
+1. **Back up your prompts folder first**, as before any update (see [Back up](#back-up)).
+2. Update with the commands above.
+
+If you run from source, 0.3.0 needs [Node.js](https://nodejs.org/) 22.12 or later, because `./run.sh` now builds the web app. The Docker image needs nothing extra.
+
+**If you want to go back to 0.2.3** (the last version with the old look), stop the app, set the image in your `.env` file to `FLOWLYSTACK_IMAGE=ghcr.io/cent822/flowlystack:0.2.3`, then run `docker compose pull` and `docker compose up -d` in your `flowlystack` folder. It starts on the same data. From source, run `git checkout v0.2.3` and `./run.sh`.
+
+*To confirm in step 5: this way back is written but not yet tested on a copy of the data. Do not publish this section before it is.*
 
 ## Back up
 
