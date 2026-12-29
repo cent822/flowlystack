@@ -2,7 +2,7 @@
 
 What changed in each release, newest first. The app shows this page under **What's new**.
 
-## [0.3.0-rc1] - 2026-12-29
+## [0.3.0] - 2026-12-29
 FlowlyStack has a new look. Update with the steps in [Updating and backup](docs/updating-and-backup.md).
 
 ### Heads up
