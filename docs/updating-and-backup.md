@@ -57,7 +57,7 @@ git pull
 
 ## Updating to 0.3.0
 
-Version 0.3.0 gives FlowlyStack a new look: new colours, type and buttons, in day and night as before. **Your data is not touched.** Your prompts, settings, login, projects and documents are read as they are, and the shortcuts and settings are where they were.
+Version 0.3.0 gives FlowlyStack a new look: new type, spacing and buttons, with the same mint and navy colours, in day and night as before. **Your data is not touched.** Your prompts, settings, login, projects and documents are read as they are, and the shortcuts and settings are where they were.
 
 1. **Back up your prompts folder first**, as before any update (see [Back up](#back-up)).
 2. Update with the commands above.

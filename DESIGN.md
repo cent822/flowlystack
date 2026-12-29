@@ -1,20 +1,20 @@
 # **FlowlyStack DESIGN.md**
-**Version:** 3.0
-**Name:** FlowlyStack Theme 02, "Koi pond"
-**Description:** A calm, modern, neutral look for FlowlyStack. White and grey surfaces, dark ink text and buttons, one small orange accent, and Figtree for all interface text. Day and night are both required. The app is built with React and CossUI; this file is the look, and it is the single source of truth for colours, type, spacing, components and the rules that apply to every screen.
+**Version:** 3.1
+**Name:** FlowlyStack Theme 02
+**Description:** A calm, modern look for FlowlyStack. Light grey and white surfaces by day, navy by night, mint buttons and a deeper teal for small marks and controls, a logo in colour, and Figtree for all interface text. Day and night are both required. The app is built with React and CossUI; this file is the look, and it is the single source of truth for colours, type, spacing, components and the rules that apply to every screen.
 
 ## 📌 **How to use this document**
 
-- **One theme.** Every value here is in the app today. The earlier look (0.2.x and before) is in git history and in the tag `v0.2.3`; do not copy values from it.
+- **One theme.** Every value here is in the app today. The earlier look (0.2.x and before) is in git history and in the tag `v0.2.3`. Its palette lives on here (mint and navy); do not copy any other value from it.
 - **The values live in one place in the code:** `web/src/theme/theme02.css` applies them to CossUI without changing CossUI's own component files (`web/src/components/ui/`, never edited). Components use role names and never a hex value. The table "Role names in the code" says which variable is which role.
 - **Rules that apply to every screen** are in their own sections: lines are solid, dialogs fit the window at any zoom, responsive and mobile, and the Linkshell canvas.
 - **Parts marked "Rule to start from"** are written down but have no long history yet. They follow the same rules; look at them by eye when you first build on them.
 - Change this file only when the project owner asks for it. A changed colour is checked again for contrast; a changed chart colour also for colour blindness.
 
 ### **The five principles**
-1. **Nothing futuristic.** No glow, neon, grid background, light spots, gradients, see-through panels or blue "space" night mode.
+1. **Nothing futuristic.** No glow, neon, grid background, light spots, see-through panels or glowing "space" night mode. The only gradient is the logo's.
 2. **About 90% neutral.** Colour appears only where it means something.
-3. **Dark ink does the work, orange points.** Ink is for main buttons and switches. Orange shows where you are.
+3. **Mint does the work, teal points.** The main button is mint (laguna by night); switches and checkboxes are deeper teal; the same teal shows where you are. Navy ink is for lines, meters and text emphasis.
 4. **Comfortable text, compact controls.** Never small text beside a large button.
 5. **Small text must be sharp** on ordinary screens, not only on Retina ones.
 
@@ -30,28 +30,38 @@ Components use role names only, never a hex value. Both modes define the same ro
 ```yaml
 colors-light:
   # Surfaces
-  page: "#F6F7F7"          # behind everything
+  page: "#F9FAFB"          # behind everything
   card: "#FFFFFF"          # cards, sidebar, top bar, fields, menus, dialogs
-  sunken: "#ECEFF0"        # segmented control track, plain chips, meter track, disabled
-  hover: "#EEF1F1"
-  selected: "#E4E9EA"      # current page, selected row, pressed button
-  line: "#DFE3E4"          # card edges, dividers
-  line-strong: "#C3CBCE"   # button and field edges
+  sunken: "#E6E9EC"        # segmented control track, plain chips, meter track, disabled
+  hover: "#EEF1F3"
+  selected: "#DDE3E6"      # current page, selected row, pressed button
+  line: "#D9D9D9"          # card edges, dividers
+  line-strong: "#C3C3C3"   # button and field edges
 
   # Text
-  text: "#1C2B31"
-  muted: "#3A4C58"         # descriptions, hints, labels, quiet icons
-  placeholder: "#5A6D79"   # placeholder text only
-  link: "#B93E10"
-  link-bg: "#FDEBE4"
+  text: "#2F2F2F"
+  muted: "#3F3F3F"         # descriptions, hints, labels, quiet icons
+  placeholder: "#4F4F4F"   # placeholder text only
+  link: "#00203F"          # navy
+  link-bg: "#DFF8F6"
 
-  # Action and accent
-  ink: "#243840"           # main button, checked box, switch on
-  ink-hover: "#314A54"
+  # Action and marks
+  button: "#36ECDE"        # main button fill (mint); never text, never a line on white (1.5:1)
+  button-hover: "#7DE2DF"
+  on-button: "#2F2F2F"
+  control: "#0B7A8C"       # checked box, switch on, slider, radio dot (deeper teal)
+  on-control: "#FFFFFF"
+  mark: "#0B7A8C"          # current page icon, selected tab line, selected block, citation chips
+  ink: "#00203F"           # lines, meters and emphasis in charts and canvases (navy)
+  ink-hover: "#0A3558"
   on-ink: "#FFFFFF"
-  accent: "#F25F29"        # current page icon, selected tab line, selected block
-  focus: "#243840"
+  focus: "#00203F"
   star: "#E08A2E"
+
+  # Logo
+  logo-a: "#0891B2"        # gradient start
+  logo-b: "#059669"        # gradient end
+  logo-ink: "#2F2F2F"      # the name
 
   # Status
   ok: "#1F7A4D"
@@ -69,28 +79,38 @@ colors-light:
 ```yaml
 colors-dark:
   # Surfaces
-  page: "#191B1C"
-  card: "#222526"
-  sunken: "#151718"
-  hover: "#2A2E30"
-  selected: "#313638"
-  line: "#363A3C"
-  line-strong: "#4B5154"
+  page: "#12141F"
+  card: "#1A1D2E"
+  sunken: "#0E1019"
+  hover: "#22263A"
+  selected: "#2B3050"
+  line: "#2A2D3C"
+  line-strong: "#3A3D4E"
 
   # Text
-  text: "#F1F3F3"
-  muted: "#BEC7CC"
-  placeholder: "#9BA7AD"
-  link: "#F29C50"
-  link-bg: "#41271C"
+  text: "#F9FAFB"
+  muted: "#BCC1D3"
+  placeholder: "#A3A9BD"
+  link: "#7DE2DF"          # cold blue
+  link-bg: "#17323A"
 
-  # Action and accent
-  ink: "#F1F3F3"
-  ink-hover: "#D9DEDF"
-  on-ink: "#1C2B31"
-  accent: "#F25F29"
-  focus: "#F1F3F3"
+  # Action and marks
+  button: "#35ACBE"        # main button fill (laguna)
+  button-hover: "#7DE2DF"
+  on-button: "#1A1D2E"
+  control: "#35ACBE"
+  on-control: "#1A1D2E"
+  mark: "#7DE2DF"
+  ink: "#F9FAFB"
+  ink-hover: "#E0E4EE"
+  on-ink: "#1A1D2E"
+  focus: "#7DE2DF"
   star: "#F29C50"
+
+  # Logo
+  logo-a: "#22D3EE"
+  logo-b: "#34D399"
+  logo-ink: "#FFFFFF"
 
   # Status
   ok: "#6CC995"
@@ -105,19 +125,24 @@ colors-dark:
 ```
 
 ### **Colour rules**
-- **Orange (`accent`) is small and rare:** the current page's sidebar icon, the line under the selected tab, the outline of a selected canvas block. Never a button fill, never text: white on orange is only 3.26:1. For orange text use `link`.
-- **Red means error or delete, nothing else.** It sits close to the orange, so always add a word or an icon.
+- **Mint (`button`) is a fill, nothing else.** It is the main button, with dark text (9.1:1 by day). Never mint text, and never mint as a line, a switch or a checkbox on white (1.5:1): those use `control` (deeper teal, 5.0:1).
+- **Teal (`mark`) is small:** the current page's sidebar icon, the line under the selected tab, the outline of a selected canvas block, the citation chips.
+- **Navy ink (`ink`) is for graphics and emphasis:** meter fills, chart lines, a selected link between blocks, a drop outline. Not for buttons.
+- **Red means error or delete, nothing else.** Always add a word or an icon.
 - **Status is never colour alone.** A chip has a word, a message has an icon and a sentence.
 - **Plain chips and meter tracks** use `sunken` by day and `selected` by night, so they stay visible on a dark card.
-- **Logo:** one flat colour, `text`, in both modes. No gradient.
+- **Logo:** the mark is a gradient from `logo-a` to `logo-b`, the name is `logo-ink`, in both modes. It is the only gradient in the app. The favicon is the same mark in two fixed teal-to-green colours.
 
 ### **Role names in the code**
-The roles above are the names in this file. In `web/src/theme/theme02.css` four of them have a shorter name; every other role keeps its name with two hyphens in front (`--page`, `--card`, `--line-strong`, `--ink`, `--ok`, `--focus`).
+The roles above are the names in this file. In `web/src/theme/theme02.css` some of them have a shorter name; every other role keeps its name with two hyphens in front (`--page`, `--card`, `--line-strong`, `--ink`, `--ok`, `--focus`).
 
 | Role in this file | Variable in `theme02.css` |
 |---|---|
 | `muted` | `--soft` |
-| `accent` | `--koi` |
+| `button`, `button-hover`, `on-button` | `--btn`, `--btn-hover`, `--on-btn` |
+| `control`, `on-control` | `--ctl`, `--on-ctl` |
+| `mark` | `--mark` |
+| `logo-a`, `logo-b`, `logo-ink` | `--logo-a`, `--logo-b`, `--logo-ink` |
 | `info`, `info-bg` | `--inf`, `--inf-bg` |
 | `danger`, `danger-bg` | `--bad`, `--bad-bg` |
 | `danger-fill` | `--destructive` |
@@ -153,7 +178,7 @@ CossUI's own variables (`--background`, `--primary`, `--muted`, `--accent` and t
 | Prompt tile | `info-bg` with `info` |
 | Note tile | plain chip colours |
 | Order link between blocks | `muted`, solid, 1.5px |
-| Selected block | 2px `accent` outline, 1px away from the block |
+| Selected block | 2px `mark` outline, 1px away from the block |
 | Lattice background | `card` |
 | Lattice lines | `muted`, solid, no halo (**lines made by an agent, `mentions` and `related`, are `ink`**, `related` thicker, its name at the middle of the line in 12px `ink` with a `card` halo while a node is chosen); told apart by weight and opacity, never by a dash or a new colour: explicit 1.5px at 55%, Session order 1.2px at 38%, Same text 2.2px at 70%, Shared references 1.2px at 50%, Similar 1px at 26% (score 0.6 or more), 17% (0.4 to 0.6) and 10% (under 0.4), the thinnest and faintest of all (`line-strong` is too pale for the Similar lines to stay visible) |
 | Lattice dots | chart colours (or a neutral) with a 2px `card` ring, kept off specks under about 5px across. Library prompt `chart-1`, Studio prompt `chart-5`, Document `chart-3` (the three circles), Collection `chart-4` (square), Tag `chart-6` (diamond), Project `chart-2` (hexagon), Reference `placeholder` (pentagon), Linkshell project `ink` (cross); entities keep the user's kind colours (a triangle, 2px `card` ring; the colour comes from the server, one pair for day and one for night). Slots 7 and 8 stay Gallery-only. The chosen node has a 2px `accent` ring, the hovered one a thin `text` ring |
@@ -165,16 +190,16 @@ Text needs 4.5:1. Large text, icons and focus rings need 3:1. Measured:
 
 | Text | Day: on page / card / selected | Night: on page / card / selected |
 |---|---|---|
-| `text` | 13.6 / 14.6 / 11.9 | 15.5 / 13.9 / 11.0 |
-| `muted` | 8.3 / 8.9 / 7.3 | 10.1 / 9.0 / 7.1 |
-| `placeholder` | 5.0 / 5.4 / 4.4 | 7.0 / 6.3 / 5.0 |
-| `link` | 5.2 / 5.6 / 4.6 | 7.9 / 7.1 / 5.6 |
-| `danger` | 5.4 / 5.8 / 4.7 | 6.3 / 5.6 / 4.4 |
+| `text` | 12.8 / 13.4 / 10.3 | 17.5 / 16.0 / 12.2 |
+| `muted` | 10.1 / 10.5 / 8.1 | 10.2 / 9.3 / 7.1 |
+| `placeholder` | 7.8 / 8.2 / 6.3 | 7.8 / 7.1 / 5.5 |
+| `link` | 15.7 / 16.4 / 12.7 | 12.1 / 11.0 / 8.4 |
+| `danger` | 5.5 / 5.8 / 4.5 | 6.6 / 6.0 / 4.6 |
 
-- Status text on its own tint passes in both modes (lowest: `ok` by day, 4.6:1). Main button text is 12.2:1 by day and 13.1:1 by night. White on `danger-fill` is 5.8:1.
-- **Do not put** `placeholder` or `ok` text (day), or `danger` text (night), straight on a `selected` row. Use `muted` or `text`, or a chip with its own tint.
+- Status text on its own tint passes in both modes (lowest: `ok` by day, 4.6:1). Main button text is 9.1:1 by day (8.8:1 on hover) and 6.2:1 by night (11.0:1 on hover). A checked box or switch is 5.0:1 by day and 6.2:1 by night on `card`, and the small marks 5.0:1 and 11.0:1. White on `danger-fill` is 5.8:1.
+- **Do not put** `ok` text (day, 4.1:1) straight on a `selected` row, and treat `danger` text there as the limit (4.5:1 by day). Use `muted` or `text`, or a chip with its own tint.
 - **Never lighten `muted` by day or darken it by night.** It was corrected once because small grey text looked soft.
-- **Known limits, accepted for the quiet look:** button and field edges (`line-strong`) are below 3:1, so a field always has a visible label or a search icon, and the focus ring is strong. The orange sidebar icon is 2.7:1 on the selected row by day, so the darker background and the heavier name also mark the current page. The star is 2.7:1 by day, so being starred also changes it from outline to filled.
+- **Known limits, accepted for the quiet look:** button and field edges (`line-strong`) are below 3:1, so a field always has a visible label or a search icon, and the focus ring is strong. The teal sidebar icon is 3.9:1 on the selected row by day, so the darker background and the heavier name also mark the current page. The star is 2.7:1 by day, so being starred also changes it from outline to filled.
 
 ---
 
@@ -334,7 +359,7 @@ Use `:focus-visible`. Never remove the ring. Nothing important appears on hover 
 
 | Kind | Look | Use |
 |---|---|---|
-| Main | `ink` fill, `on-ink` text, hover `ink-hover` | The one main action. **One per view** |
+| Main | `button` fill, `on-button` text, hover `button-hover` | The one main action. **One per view** |
 | Standard | `card` fill, `line-strong` edge, `text` | Everything else |
 | Quiet | No fill or edge until hover | Cancel, close, icon actions |
 | Delete | Standard with `danger` text, hover `danger-bg` and `danger` edge | Move to Trash, remove |
@@ -358,9 +383,9 @@ Every control in one toolbar row is 32px high. Search filters as the user types.
 ### **Choices**
 | Part | Value |
 |---|---|
-| Checkbox, radio | 18px, 1.5px `muted` edge; chosen: `ink` fill with an `on-ink` mark |
-| Switch | 34 x 20px, 16px knob; off `muted`, on `ink` |
-| Slider (CossUI `Slider`, Lattice's Similar lines) | Track `line-strong`, filled part `ink`, thumb `card` with a 2px `ink` edge; value shown beside the name |
+| Checkbox, radio | 18px, 1.5px `muted` edge; chosen: `control` fill with an `on-control` mark |
+| Switch | 34 x 20px, 16px knob; off `muted`, on `control` |
+| Slider (CossUI `Slider`, Lattice's Similar lines) | Track `line-strong`, filled part `control`, thumb `card` with a 2px `control` edge; value shown beside the name |
 | Segmented control | `sunken` track with 2px padding, 26px parts, 13px text; chosen part on `card` with the small shadow |
 
 ### **Cards and number tiles**
@@ -400,9 +425,9 @@ Every control in one toolbar row is 32px high. Search filters as the user types.
 - **Shortcut keys** (here, in the sidebar and on buttons): 20px high, 13px text, 4px corner, `sunken` fill, or `card` fill on a tinted part. ⌘K on a Mac, Ctrl+K elsewhere.
 
 ### **Navigation**
-- **Sidebar:** `card` fill with a `line` edge on the right. Rows are 34px high, 15px text, 18px icon, 10px sides, 8px corner. Current page: `selected` background, `text` colour, weight 500, `accent` icon. Group names in `caption`.
+- **Sidebar:** `card` fill with a `line` edge on the right. Rows are 34px high, 15px text, 18px icon, 10px sides, 8px corner. Current page: `selected` background, `text` colour, weight 500, `mark` icon. Group names in `caption`.
 - **Breadcrumb:** 14px, `muted`, separated by "/". The open item is in `text`. Links underline on hover.
-- **Tabs:** 36px high, 14px, 20px apart. The selected tab is in `text` with a 2px `accent` line.
+- **Tabs:** 36px high, 14px, 20px apart. The selected tab is in `text` with a 2px `mark` line.
 
 ### **Messages**
 - **Toast:** bottom centre, 32px from the bottom edge (16px below 640px wide), one at a time, in front of dialogs. 360px wide, at least 16px free at both sides, `card` fill, 12px corner, medium shadow, 14px text in weight 500, 14px sides.
@@ -441,7 +466,7 @@ Every control in one toolbar row is 32px high. Search filters as the user types.
 
 ### **Collection sources and proposals**
 - **Sources** is closed on every visit. From 1280px it is a third column (240px, sticky, `line` edge) that narrows the thread; below that a drawer from the right (320px at most, CossUI Sheet, no backdrop, the page stays clickable).
-- **Source card:** an 8px-corner box with a standard edge; a round chip (20px, a light tint of `koi`) with the citation number (or "–" on `sunken` when not sent, the card at 60% opacity), the name, the score in `soft`, a meta line, a 260-character excerpt in `soft` and an Open link in `link`. The card a number points to lights its edge in `koi` with a soft glow for under two seconds.
+- **Source card:** an 8px-corner box with a standard edge; a round chip (20px, a light tint of `mark`) with the citation number (or "–" on `sunken` when not sent, the card at 60% opacity), the name, the score in `soft`, a meta line, a 260-character excerpt in `soft` and an Open link in `link`. The card a number points to lights its edge in `mark` with a soft glow for under two seconds.
 - **Citation number** in an answer: the same round chip as a button, `link` text, 11px.
 - **Proposed edit card** as in the Assistant panel (`line-strong` edge, 8px corner, compare at 14px, small buttons). Once Used or Dismissed it folds to one line with a badge.
 - The toggle in the top bar is an outline icon button with the count inside it.
@@ -463,7 +488,7 @@ Outline icons drawn on a 24px grid: 16px in controls, 18px in the sidebar, line 
 | Empty state | `card` with a solid `line-strong` edge, 12px corner, one large button |
 | Progress | Same shape as the context meter, filled with `ink` |
 | Code block | `sunken`, 8px corner, 14px code |
-| Login page | Plain `page` background and a dialog-style card: from 860px two columns (3:2): the logo top left, the day and night button top right, on the left the welcome heading (36px, weight 600), the intro and the three points in `soft`, vertically centred; on the right a 420px card (`card` fill, `line` edge, 12px corner, 24px padding, small shadow) with its heading in 20px weight 600, the fields as in Fields, an `ink` main button full width, and "FlowlyStack runs on your own machine." under it in 14px `soft`. Under 860px one column: a 30px welcome heading, then the card; intro and points hidden. The page must not scroll up and down at 1180 x 560 (log in, code step) or 1440 x 700 (sign-up). An error is one `role="alert"` line (14px weight 500, `bad`, a 16px circle icon) above the button and only the field it is about gets the `bad` edge. A picture panel (a drawn picture or the user's photo) can still go into the left column |
+| Login page | Plain `page` background and a dialog-style card: from 860px two columns (3:2): the logo top left, the day and night button top right, on the left the welcome heading (36px, weight 600), the intro and the three points in `soft`, vertically centred; on the right a 420px card (`card` fill, `line` edge, 12px corner, 24px padding, small shadow) with its heading in 20px weight 600, the fields as in Fields, a `button` main button full width, and "FlowlyStack runs on your own machine." under it in 14px `soft`. Under 860px one column: a 30px welcome heading, then the card; intro and points hidden. The page must not scroll up and down at 1180 x 560 (log in, code step) or 1440 x 700 (sign-up). An error is one `role="alert"` line (14px weight 500, `bad`, a 16px circle icon) above the button and only the field it is about gets the `bad` edge. A picture panel (a drawn picture or the user's photo) can still go into the left column |
 | Connection light | The current flashing dot, in `ok` or `danger`, without glow |
 
 ---
@@ -532,7 +557,7 @@ The app uses CossUI. These roles fill its variables:
 |---|---|
 | `--background`, `--foreground` | `page`, `text` |
 | `--card`, `--popover` | `card` |
-| `--primary`, `--primary-foreground` | `ink`, `on-ink` |
+| `--primary`, `--primary-foreground` | `button`, `on-button` |
 | `--secondary`, `--muted` | `sunken` |
 | `--muted-foreground` | `muted` |
 | `--accent` | `hover` |
@@ -542,7 +567,7 @@ The app uses CossUI. These roles fill its variables:
 | `--radius` | 8px |
 | `--font-sans`, `--font-mono` | Figtree, JetBrains Mono |
 
-**Watch the names:** CossUI's `--accent` is a soft hover background, not our orange, and its `--muted` is a background, not grey text. Compare these with CossUI's current documentation before building.
+**Watch the names:** CossUI's `--accent` is a soft hover background, not one of our marks, and its `--muted` is a background, not grey text. Compare these with CossUI's current documentation before building.
 
 ---
 
@@ -551,16 +576,16 @@ The app uses CossUI. These roles fill its variables:
 Do:
   - Use role names, in both day and night
   - Keep one main button per view
-  - Use orange only to show where the user is
+  - Use `mark` (teal) only to show where the user is
   - Pair every status colour with a word or an icon
   - Keep small text at weight 500 and grey text at least 4.5:1
   - Use solid lines
   - Check each new screen by day, by night, narrow, and on an ordinary display
 
 Don’t:
-  - Add glow, gradients, glass panels, grids or light spots
+  - Add glow, glass panels, grids or light spots, or a gradient anywhere but the logo
   - Use uppercase or code-style labels
-  - Put white text on orange, or use the bright orange for text
+  - Use mint as text or as a line or control on white
   - Use text smaller than 12px, or small text beside a large button
   - Use antialiased font smoothing
   - Use a dashed line, anywhere
@@ -577,4 +602,5 @@ Don’t:
 ---
 
 ## History
-- **3.0** (0.3.0): the Theme 02 look, "Koi pond", replaces the earlier look. The earlier file is in git history and in the tag `v0.2.3`.
+- **3.0** (0.3.0): the Theme 02 look replaces the earlier look. The earlier file is in git history and in the tag `v0.2.3`.
+- **3.1** (0.3.0): the colours are the earlier app's palette (mint and navy by day, laguna and cold blue on navy by night) with a deeper teal for controls and small marks; the orange accent and the flat logo are gone, the logo is in colour; new roles `button`, `control`, `mark`, `logo-*`; `ink` stays the colour of lines and meters. Everything else of 3.0 (type, spacing, corners, components) is unchanged.
