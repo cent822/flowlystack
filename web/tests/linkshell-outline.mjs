@@ -224,7 +224,7 @@ export async function linkshellOutlineChecks({ APP }) {
         return { wide: document.documentElement.scrollWidth <= innerWidth, bar: [...document.querySelectorAll("[data-outline-bar] button")].every(inView), btns: [...document.querySelectorAll("[data-outline] [data-row] button")].every(inView), title: document.querySelector('[data-row="p2"] input').getBoundingClientRect().width, small,
           bg: getComputedStyle(document.querySelector("[data-outline-bar]")).backgroundColor };
       });
-      out.push([width, scheme, r.wide, r.bar, r.btns, r.title >= 100, r.small, r.bg !== (scheme === "light" ? "rgb(25, 27, 28)" : "rgb(246, 247, 247)")]);
+      out.push([width, scheme, r.wide, r.bar, r.btns, r.title >= 100, r.small, r.bg !== (scheme === "light" ? "rgb(18, 20, 31)" : "rgb(249, 250, 251)")]);
       if (width === 1180 && scheme === "light") { await p.emulateMedia({ colorScheme: "dark" }); await wait(200); out.push(await row(p, "p2").evaluate((e) => e.__mark), await p.locator("[data-outline-bar]").evaluate((e) => getComputedStyle(e).backgroundColor !== "rgb(255, 255, 255)")); }
     }
     return same(out, [[1180, "light", true, true, true, true, 0, true], 7, true, [1180, "dark", true, true, true, true, 0, true], [400, "light", true, true, true, true, 0, true], [400, "dark", true, true, true, true, 0, true]]);

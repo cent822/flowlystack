@@ -43,7 +43,7 @@ export function contrast(a: string, b: string): number {
 }
 
 /** The two surfaces a chip sits on, as Theme 02's `card` in light and dark (L8-R22: today's `#ffffff` and `#1a1d2e` belonged to the old theme). */
-export const SURFACE = { light: "#FFFFFF", dark: "#222526" } as const;
+export const SURFACE = { light: "#FFFFFF", dark: "#1A1D2E" } as const;
 /** Under this ratio against its surface a colour gets the "Hard to see" note (today's number). */
 export const FAINT = 1.6;
 export const isFaint = (hex: string, mode: "light" | "dark") => contrast(hex, SURFACE[mode]) < FAINT;

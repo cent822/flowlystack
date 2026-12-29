@@ -48,7 +48,7 @@ function Badge({ status }: { status: Status }) {
 export function Ports({ used, frame = false }: { used?: Set<Side>; frame?: boolean }) {
   return SIDES.map((s) => (
     <span key={s} data-port={s} data-used={used?.has(s) || undefined}
-      className={cn("absolute size-2 rounded-full border-[1.5px] border-(--line-strong) bg-(--card) after:absolute after:-inset-2 after:content-[''] data-near:border-(--koi) data-near:bg-(--koi)", frame ? "pointer-events-auto" : "", PORT_AT[s],
+      className={cn("absolute size-2 rounded-full border-[1.5px] border-(--line-strong) bg-(--card) after:absolute after:-inset-2 after:content-[''] data-near:border-(--mark) data-near:bg-(--mark)", frame ? "pointer-events-auto" : "", PORT_AT[s],
         used?.has(s) ? "border-(--soft) bg-(--soft)" : frame ? "hidden group-data-selected/frame:block group-data-drop/frame:block" : "hidden group-hover/card:block group-data-selected/card:block group-data-drop/card:block")} />
   ));
 }
@@ -60,7 +60,7 @@ const Card = memo(function Card({ b, status, ctx, used, selected, renaming, onRe
     <div
       data-block={b.id} data-type={b.type} data-status={step ? status : undefined} data-selected={selected || undefined} role="group"
       aria-label={`${TYPE_LABEL[b.type]}: ${b.title}${step ? `, ${STATUS_LABEL[status]}` : ""}`}
-      className={cn("group/card absolute overflow-visible rounded-lg border bg-(--card) shadow-(--sh-sm) data-selected:outline-2 data-selected:outline-offset-1 data-selected:outline-(--koi)", note ? "border-(--line) bg-(--plain)" : "border-(--line-strong)")}
+      className={cn("group/card absolute overflow-visible rounded-lg border bg-(--card) shadow-(--sh-sm) data-selected:outline-2 data-selected:outline-offset-1 data-selected:outline-(--mark)", note ? "border-(--line) bg-(--plain)" : "border-(--line-strong)")}
       style={{ left: b.x, top: b.y, width: b.w, height: b.h }}
     >
       {note ? (

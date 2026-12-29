@@ -210,7 +210,7 @@ await check("1.18 a resting mouse lights no second row while the keys are used; 
   await p.mouse.move(b.x + 500, b.y + 20); await still(); const out = [await colour(r)];
   await p.keyboard.press("ArrowDown"); await wait(50); await still(); out.push(await colour(r), await colour(rows(p).first()), (await lit(p)).length);
   await p.mouse.move(b.x + 505, b.y + 22); await wait(50); await still(); out.push(await colour(r), (await lit(p)).length);
-  return same(out, ["rgb(238, 241, 241)", "rgba(0, 0, 0, 0)", "rgb(228, 233, 234)", 1, "rgb(238, 241, 241)", 0]);
+  return same(out, ["rgb(238, 241, 243)", "rgba(0, 0, 0, 0)", "rgb(221, 227, 230)", 1, "rgb(238, 241, 243)", 0]);
 });
 await check("1.19 the arrows do nothing here while a question, a menu or ⌘K is open", async () => {
   const p = await five(), out = [], press = async () => { for (const k of ["ArrowDown", "ArrowDown"]) await p.keyboard.press(k); await wait(80); out.push((await lit(p)).length); };

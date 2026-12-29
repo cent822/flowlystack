@@ -102,7 +102,7 @@ await check("1.17 1.24 day and night: the button names what a press switches to,
   out.push(await day.count()); await day.click(); out.push(await night.count(), await p.evaluate(() => [document.documentElement.classList.contains("dark"), localStorage.getItem("flowlystack-theme")]));
   await p.goto(URL_ + "login"); await heading(p, "Log in").waitFor(); out.push(await p.evaluate(() => document.documentElement.classList.contains("dark")));
   await night.click(); out.push(await p.evaluate(() => [document.documentElement.classList.contains("dark"), localStorage.getItem("flowlystack-theme")]));
-  return same(out, [[true, "rgb(25, 27, 28)"], 1, 1, [false, "light"], false, [true, "dark"]]);
+  return same(out, [[true, "rgb(18, 20, 31)"], 1, 1, [false, "light"], false, [true, "dark"]]);
 });
 await check("1.18 narrow and short windows: the card fits at 400 wide and 1180 x 560, the page never scrolls sideways, the points show only on a wide window", async () => {
   const out = [];

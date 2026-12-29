@@ -26,7 +26,7 @@ export function SourcesButton({ cid }: { cid: string }) {
 }
 
 const where = (p: store.Passage, cid: string) => (p.source === "library" ? `#/prompts/${encodeURIComponent(p.ref)}` : p.source === "studio" ? `#/studio/${encodeURIComponent(p.ref)}` : `#/collections/${encodeURIComponent(p.collections?.[0] || cid)}/documents`);
-const chip = "inline-grid h-5 min-w-5 shrink-0 place-items-center rounded-full bg-[color-mix(in_srgb,var(--koi)_22%,transparent)] px-1 font-medium text-(--text) text-[11px] leading-none";
+const chip = "inline-grid h-5 min-w-5 shrink-0 place-items-center rounded-full bg-[color-mix(in_srgb,var(--mark)_22%,transparent)] px-1 font-medium text-(--text) text-[11px] leading-none";
 
 function Card({ p, cid, flash }: { p: store.Passage; cid: string; flash: boolean }) {
   const ref = useRef<HTMLElement>(null);
@@ -34,7 +34,7 @@ function Card({ p, cid, flash }: { p: store.Passage; cid: string; flash: boolean
   const meta = [p.source === "document" ? "document" : p.source, p.locator].filter(Boolean).join(" · ") + (p.cite ? "" : p.below ? " · below your relevance cutoff" : " · not sent (no room)");
   return (
     <article ref={ref} data-source="" data-cite={p.cite || ""} data-flash={flash ? "" : undefined} data-unused={p.cite ? undefined : ""}
-      className={`grid scroll-m-2 gap-1 rounded-lg border p-2.5 data-flash:border-(--koi) data-flash:shadow-[0_0_12px_color-mix(in_srgb,var(--koi)_28%,transparent)] data-unused:opacity-60`}>
+      className={`grid scroll-m-2 gap-1 rounded-lg border p-2.5 data-flash:border-(--mark) data-flash:shadow-[0_0_12px_color-mix(in_srgb,var(--mark)_28%,transparent)] data-unused:opacity-60`}>
       <header className="flex min-w-0 items-center gap-2">
         <span className={`${chip} ${p.cite ? "" : "bg-(--sunken) text-(--soft)"}`}>{p.cite || "–"}</span>
         <strong title={p.name} className="min-w-0 flex-1 truncate font-medium text-sm">{p.name}</strong>

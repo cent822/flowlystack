@@ -41,7 +41,7 @@ export function Sidebar({ page, pinned, unpin, signOut, search, close }: Props) 
         >
           <div className="flex h-13 shrink-0 items-center gap-2 overflow-hidden pl-[5px]">
             <svg viewBox="0 0 64 64" className="size-7 shrink-0" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" dangerouslySetInnerHTML={{ __html: LOGO }} />
-            <svg viewBox="1.4 -23.4 171.5 30.2" className="h-5 w-28 shrink-0" fill="currentColor" role="img" aria-label="FlowlyStack"><path d={LOGO_NAME} /></svg>
+            <svg viewBox="1.4 -23.4 171.5 30.2" className="h-5 w-28 shrink-0" role="img" aria-label="FlowlyStack"><path d={LOGO_NAME} style={{ fill: "var(--logo-ink)" }} /></svg>
           </div>
 
           <button type="button" className={cn(row, "cursor-pointer hover:bg-(--hover) hover:text-(--text)")} aria-label="Search" aria-haspopup="dialog" aria-keyshortcuts="Meta+K Control+K" title={tip(`Go to a page or run an action (${keyLabel("mod+k")})`)} onClick={search}>
@@ -58,7 +58,7 @@ export function Sidebar({ page, pinned, unpin, signOut, search, close }: Props) 
                   const on = id === page, count = id === "trash" ? trash : 0;
                   return (
                     <a key={id} href={`#/${id}`} title={tip(PAGES[id])} aria-current={on ? "page" : undefined} aria-label={count ? PAGES[id] : undefined} aria-describedby={count ? "trash-count" : undefined} className={cn(row, on ? "bg-(--selected) font-medium text-(--text)" : "hover:bg-(--hover) hover:text-(--text)")}>
-                      <svg viewBox="0 0 24 24" className={cn("size-4.5 shrink-0", on && "text-(--koi)")} fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" dangerouslySetInnerHTML={{ __html: icon }} />
+                      <svg viewBox="0 0 24 24" className={cn("size-4.5 shrink-0", on && "text-(--mark)")} fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" dangerouslySetInnerHTML={{ __html: icon }} />
                       <span className={label}>{PAGES[id]}</span>
                       {count > 0 && <>
                         {/* a number at the end of the row, or on the corner of the icon while only the icons are shown */}

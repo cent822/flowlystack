@@ -76,7 +76,7 @@ export function Login() {
       {mode && (
         <div className="absolute top-4 left-4 flex items-center gap-2.5 text-(--text) sm:left-6">
           <svg viewBox="0 0 64 64" className="size-9 shrink-0" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" dangerouslySetInnerHTML={{ __html: LOGO }} />
-          <svg viewBox="1.4 -23.4 171.5 30.2" className="h-5 w-28 shrink-0" fill="currentColor" role="img" aria-label="FlowlyStack"><path d={LOGO_NAME} /></svg>
+          <svg viewBox="1.4 -23.4 171.5 30.2" className="h-5 w-28 shrink-0" role="img" aria-label="FlowlyStack"><path d={LOGO_NAME} style={{ fill: "var(--logo-ink)" }} /></svg>
         </div>
       )}
       {mode && (

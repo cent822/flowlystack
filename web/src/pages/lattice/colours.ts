@@ -19,7 +19,7 @@ export const EDITABLE = ["prompt", "studio", "document", "collection", "tag", "p
 export type EditableType = (typeof EDITABLE)[number];
 export const PAIRS: Record<EditableType, [string, string]> = {
   prompt: ["#007E9C", "#1698B0"], studio: ["#8A5A9E", "#A374B8"], document: ["#4A6FB5", "#6288D0"], collection: ["#BF8014", "#C08A2A"],
-  tag: ["#4F8A4C", "#5E9E5A"], project: ["#E8571F", "#E8622E"], reference: ["#5A6D79", "#9BA7AD"], linkshell: ["#243840", "#F1F3F3"],
+  tag: ["#4F8A4C", "#5E9E5A"], project: ["#E8571F", "#E8622E"], reference: ["#4F4F4F", "#A3A9BD"], linkshell: ["#00203F", "#F9FAFB"],
 };
 
 /** The user's own colours (kgraph/colours.json on the server): only the changes, a light and/or dark colour per type and per collection. A small store outside React (like store.ts). */

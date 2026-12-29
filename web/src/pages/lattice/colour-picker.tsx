@@ -13,8 +13,8 @@ import type { Shape } from "./colours";
 
 /** Twelve starting points per mode (Theme 02's chart colours and four neutrals and signals); the user is never limited to them. */
 export const SWATCH = {
-  light: ["#007E9C", "#E8571F", "#4A6FB5", "#BF8014", "#8A5A9E", "#4F8A4C", "#8E2C5A", "#6B4F2A", "#243840", "#5A6D79", "#BF2E21", "#1F7A4D"],
-  dark: ["#1698B0", "#E8622E", "#6288D0", "#C08A2A", "#A374B8", "#5E9E5A", "#F291A5", "#B08A5A", "#F1F3F3", "#9BA7AD", "#F0786C", "#6CC995"],
+  light: ["#007E9C", "#E8571F", "#4A6FB5", "#BF8014", "#8A5A9E", "#4F8A4C", "#8E2C5A", "#6B4F2A", "#00203F", "#4F4F4F", "#BF2E21", "#1F7A4D"],
+  dark: ["#1698B0", "#E8622E", "#6288D0", "#C08A2A", "#A374B8", "#5E9E5A", "#F291A5", "#B08A5A", "#F9FAFB", "#A3A9BD", "#F0786C", "#6CC995"],
 };
 
 const ring = "pointer-events-none absolute size-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-(--card) shadow-[0_0_0_1.5px_var(--text)]";

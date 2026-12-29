@@ -50,7 +50,7 @@ function GroupMenu({ group, page }: { group: Group; page: PageId }) {
       </MenuTrigger>
       <MenuPopup align="start" sideOffset={6} aria-label={`Pages in ${group.title}`} className="w-55">
         {group.items.map(({ id, icon }) => (
-          <MenuLinkItem key={id} href={`#/${id}`} aria-current={id === page ? "page" : undefined} className={cn("cursor-pointer gap-2.5 px-2.5 [&>svg]:mx-0", id === page ? "font-semibold! [&>svg]:text-(--koi)" : "[&>svg]:text-(--soft)")}>
+          <MenuLinkItem key={id} href={`#/${id}`} aria-current={id === page ? "page" : undefined} className={cn("cursor-pointer gap-2.5 px-2.5 [&>svg]:mx-0", id === page ? "font-semibold! [&>svg]:text-(--mark)" : "[&>svg]:text-(--soft)")}>
             {icon}{PAGES[id]}
           </MenuLinkItem>
         ))}

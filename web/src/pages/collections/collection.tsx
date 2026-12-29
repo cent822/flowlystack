@@ -90,7 +90,7 @@ function One({ id, tab: asked, document: open }: { id: string; tab?: string; doc
         <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-1">
           <nav aria-label="Collection" className="flex gap-5">
             {(["chat", "documents"] as const).map((t) => (
-              <a key={t} href={`${hrefOf(id)}/${t}`} aria-current={t === tab ? "page" : undefined} className={`inline-flex h-9 items-center border-b-2 font-medium text-sm focus-visible:outline-2 focus-visible:-outline-offset-2 pointer-coarse:h-11 ${t === tab ? "border-(--koi) text-(--text)" : "border-transparent text-(--soft) hover:text-(--text)"}`}>
+              <a key={t} href={`${hrefOf(id)}/${t}`} aria-current={t === tab ? "page" : undefined} className={`inline-flex h-9 items-center border-b-2 font-medium text-sm focus-visible:outline-2 focus-visible:-outline-offset-2 pointer-coarse:h-11 ${t === tab ? "border-(--mark) text-(--text)" : "border-transparent text-(--soft) hover:text-(--text)"}`}>
                 {t === "chat" ? "Chat" : "Documents"}
               </a>
             ))}

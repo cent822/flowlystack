@@ -345,7 +345,7 @@ export function createGraph(host: HTMLElement, cb: Callbacks, opts: Options) {
   }
 
   function paint(t: number, on: boolean, layered: boolean) {
-    const bg = css("--card"), txt = css("--text"), muted = css("--soft"), accent = css("--koi"), font = css("--font-sans") || "sans-serif";
+    const bg = css("--card"), txt = css("--text"), muted = css("--soft"), accent = css("--mark"), font = css("--font-sans") || "sans-serif";
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, W, H);
     ctx.setTransform(dpr * tf.k, 0, 0, dpr * tf.k, dpr * tf.x, dpr * tf.y);

@@ -161,7 +161,7 @@ export async function linkshellCanvasChecks({ APP, server }) {
     const [fx, fy] = await world(p, 600, 60); await p.mouse.click(fx, fy); out.push(await p.locator("[data-frame][data-selected]").count(), await live());
     const [ox, oy] = await world(p, 900, 450); await p.mouse.click(ox, oy); out.push(await p.locator("[data-frame][data-selected]").count(), await live());
     await key(p, "Enter"); await key(p, "Delete"); await key(p, "ArrowRight"); out.push(await p.locator("[data-block]").count(), p.writes);
-    return same(out, [["Brief"], "Chosen: Brief", ["2px", "1px", "solid", "rgb(242, 95, 41)"], ["Brief", "House style"], "Chosen: 2 blocks", ["House style"], ["Layout ideas"], [], "", 6, "Chosen: 6 blocks", 1, "Chosen: frame Phase 1 · Plan", 0, "", 6, []]);
+    return same(out, [["Brief"], "Chosen: Brief", ["2px", "1px", "solid", "rgb(11, 122, 140)"], ["Brief", "House style"], "Chosen: 2 blocks", ["House style"], ["Layout ideas"], [], "", 6, "Chosen: 6 blocks", 1, "Chosen: frame Phase 1 · Plan", 0, "", 6, []]);
   });
   await check("2.10 a box with Shift chooses the cards it touches; a click on the box's end chooses nothing more", async () => {
     const p = await open("Recipe app"), out = [], a = await card(p, "Layout ideas").boundingBox(), b = await card(p, "House style").boundingBox();

@@ -15,7 +15,7 @@ const Shapes = memo(function Shapes({ store }: { store: Store }) {
       {plan.frames.map((f) => <rect key={f.id} x={f.x} y={f.y} width={f.w} height={frameHeight(f)} rx={12} vectorEffect="non-scaling-stroke" className="fill-none stroke-(--line-strong)" strokeWidth={1} />)}
       {plan.blocks.filter((b) => !hiddenIn(d.ix, b)).map((b) => {
         const on = selection.blocks.has(b.id);
-        return <rect key={b.id} x={b.x} y={b.y} width={b.w} height={b.h} rx={8} data-status={d.status.get(b.id)} data-selected={on || undefined} className={on ? "fill-(--koi)" : FILL[d.status.get(b.id) ?? "todo"]} />;
+        return <rect key={b.id} x={b.x} y={b.y} width={b.w} height={b.h} rx={8} data-status={d.status.get(b.id)} data-selected={on || undefined} className={on ? "fill-(--mark)" : FILL[d.status.get(b.id) ?? "todo"]} />;
       })}
     </>
   );

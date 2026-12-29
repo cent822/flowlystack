@@ -62,7 +62,7 @@ export function ReferencePanel({ store, b }: { store: Store; b: Block }) {
               <span className="min-w-0 flex-1 truncate font-medium text-sm [overflow-wrap:anywhere]" title={assetName(a)}>{assetName(a)}</span>
               <span className="flex shrink-0 items-center">
                 <Button size="icon-xs" variant="ghost" data-rename={a} disabled={locked} aria-label={`Rename ${assetName(a)}`} title="Rename (a shorter name makes a shorter path)" onClick={() => setRename(a)}><PencilIcon /></Button>
-                <Button size="icon-xs" variant="ghost" data-note={a} disabled={locked} aria-label={`Note for ${assetName(a)}`} title={notes[a] ? "Edit the note for this file" : "Write a note or spec for this file"} className={notes[a] ? "text-(--koi)" : ""} onClick={() => setNoteFor(a)}><StickyNoteIcon /></Button>
+                <Button size="icon-xs" variant="ghost" data-note={a} disabled={locked} aria-label={`Note for ${assetName(a)}`} title={notes[a] ? "Edit the note for this file" : "Write a note or spec for this file"} className={notes[a] ? "text-(--mark)" : ""} onClick={() => setNoteFor(a)}><StickyNoteIcon /></Button>
                 <Button size="icon-xs" variant="ghost" aria-label={`Open ${assetName(a)} in a new tab`} title="Open in a new tab" render={<a href={fileUrl(pid, a)} target="_blank" rel="noopener" />}><ExternalLinkIcon /></Button>
                 <Button size="icon-xs" variant="ghost" data-remove={a} disabled={locked} aria-label={`Remove ${assetName(a)}`} title="Remove" onClick={() => { store.edit((p) => removeFile(p, b.id, a), "File removed"); say("File removed"); }}><XIcon /></Button>
               </span>

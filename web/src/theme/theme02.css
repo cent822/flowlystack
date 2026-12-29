@@ -1,29 +1,29 @@
-/* Theme 02 "Koi pond" for CossUI: the only place with colours and sizes. CossUI's own files in components/ui are never edited. */
+/* Theme 02 for CossUI (colours: mint and navy by day, laguna and cold blue on navy by night): the only place with colours and sizes. CossUI's own files in components/ui are never edited. */
 :root{
  color-scheme:light;
  --font-sans:Figtree,"Helvetica Neue","PingFang TC","Microsoft JhengHei",sans-serif;--font-mono:"JetBrains Mono",ui-monospace,monospace;
  --text-xs:13px;--text-sm:14px;
  --radius:8px;--radius-sm:6px;--radius-md:6px;--radius-lg:8px;--radius-xl:12px;--radius-2xl:16px;
- --page:#F6F7F7;--card:#FFFFFF;--sunken:#ECEFF0;--hover:#EEF1F1;--selected:#E4E9EA;--line:#DFE3E4;--line-strong:#C3CBCE;
- --text:#1C2B31;--soft:#3A4C58;--placeholder:#5A6D79;--link:#B93E10;--link-bg:#FDEBE4;--ink:#243840;--ink-hover:#314A54;--on-ink:#FFFFFF;--koi:#F25F29;--star:#E08A2E;
- --ok:#1F7A4D;--ok-bg:#E4F2EA;--warn:#8A5A00;--warn-bg:#FBF0DC;--inf:#2F6690;--inf-bg:#E5EEF5;--bad:#BF2E21;--bad-bg:#FBE9E7;--focus:#243840;
- --plain:var(--sunken);--sh-sm:0 1px 2px rgba(28,43,49,.05);--sh-md:0 4px 14px rgba(28,43,49,.10);--sh-lg:0 16px 40px rgba(28,43,49,.18);--scrim:rgba(28,43,49,.36);--scrim-soft:rgba(28,43,49,.16);
+ --page:#F9FAFB;--card:#FFFFFF;--sunken:#E6E9EC;--hover:#EEF1F3;--selected:#DDE3E6;--line:#D9D9D9;--line-strong:#C3C3C3;
+ --text:#2F2F2F;--soft:#3F3F3F;--placeholder:#4F4F4F;--link:#00203F;--link-bg:#DFF8F6;--ink:#00203F;--ink-hover:#0A3558;--on-ink:#FFFFFF;--btn:#36ECDE;--btn-hover:#7DE2DF;--on-btn:#2F2F2F;--ctl:#0B7A8C;--on-ctl:#FFFFFF;--mark:#0B7A8C;--logo-a:#0891B2;--logo-b:#059669;--logo-ink:#2F2F2F;--star:#E08A2E;
+ --ok:#1F7A4D;--ok-bg:#E4F2EA;--warn:#8A5A00;--warn-bg:#FBF0DC;--inf:#2F6690;--inf-bg:#E5EEF5;--bad:#BF2E21;--bad-bg:#FBE9E7;--focus:#00203F;
+ --plain:var(--sunken);--sh-sm:0 1px 2px rgba(0,32,63,.06);--sh-md:0 4px 14px rgba(0,32,63,.10);--sh-lg:0 16px 40px rgba(0,32,63,.18);--scrim:rgba(0,32,63,.36);--scrim-soft:rgba(0,32,63,.16);
  --ease:cubic-bezier(0.2,0,0,1);
  --chart-1:#007E9C;--chart-2:#E8571F;--chart-3:#4A6FB5;--chart-4:#BF8014;--chart-5:#8A5A9E;--chart-6:#4F8A4C;--chart-7:#8E2C5A;--chart-8:#6B4F2A;/* keep the order (DESIGN-theme-02.md); 7 and 8 are for the Gallery's eight topic groups, to be approved by eye */
  /* CossUI names */
  --background:var(--card);--foreground:var(--text);--card-foreground:var(--text);--popover:var(--card);--popover-foreground:var(--text);
- --primary:var(--ink);--primary-foreground:var(--on-ink);--secondary:var(--plain);--secondary-foreground:var(--soft);--muted:var(--sunken);--muted-foreground:var(--soft);
+ --primary:var(--btn);--primary-foreground:var(--on-btn);--secondary:var(--plain);--secondary-foreground:var(--soft);--muted:var(--sunken);--muted-foreground:var(--soft);
  --accent:var(--hover);--accent-foreground:var(--text);--border:var(--line);--input:var(--line-strong);--ring:var(--focus);
  --destructive:#BF2E21;--destructive-foreground:var(--bad);--success:var(--ok);--success-foreground:var(--ok);--warning:var(--warn);--warning-foreground:var(--warn);--info:var(--inf);--info-foreground:var(--inf)}
 :root.dark{
  color-scheme:dark;
- --page:#191B1C;--card:#222526;--sunken:#151718;--hover:#2A2E30;--selected:#313638;--line:#363A3C;--line-strong:#4B5154;
- --text:#F1F3F3;--soft:#BEC7CC;--placeholder:#9BA7AD;--link:#F29C50;--link-bg:#41271C;--ink:#F1F3F3;--ink-hover:#D9DEDF;--on-ink:#1C2B31;--star:#F29C50;
- --ok:#6CC995;--ok-bg:#1F3529;--warn:#F2C063;--warn-bg:#3A2F1A;--inf:#8DB9D9;--inf-bg:#21313D;--bad:#F0786C;--bad-bg:#40231F;--focus:#F1F3F3;
+ --page:#12141F;--card:#1A1D2E;--sunken:#0E1019;--hover:#22263A;--selected:#2B3050;--line:#2A2D3C;--line-strong:#3A3D4E;
+ --text:#F9FAFB;--soft:#BCC1D3;--placeholder:#A3A9BD;--link:#7DE2DF;--link-bg:#17323A;--ink:#F9FAFB;--ink-hover:#E0E4EE;--on-ink:#1A1D2E;--btn:#35ACBE;--btn-hover:#7DE2DF;--on-btn:#1A1D2E;--ctl:#35ACBE;--on-ctl:#1A1D2E;--mark:#7DE2DF;--logo-a:#22D3EE;--logo-b:#34D399;--logo-ink:#FFFFFF;--star:#F29C50;
+ --ok:#6CC995;--ok-bg:#1F3529;--warn:#F2C063;--warn-bg:#3A2F1A;--inf:#8DB9D9;--inf-bg:#21313D;--bad:#F0786C;--bad-bg:#40231F;--focus:#7DE2DF;
  --chart-1:#1698B0;--chart-2:#E8622E;--chart-3:#6288D0;--chart-4:#C08A2A;--chart-5:#A374B8;--chart-6:#5E9E5A;--chart-7:#F291A5;--chart-8:#B08A5A;
- --plain:var(--selected);--sh-sm:0 1px 2px rgba(0,0,0,.25);--sh-md:0 4px 14px rgba(0,0,0,.35);--sh-lg:0 16px 40px rgba(0,0,0,.5);--scrim:rgba(0,0,0,.55);--scrim-soft:rgba(0,0,0,.34);
+ --plain:var(--selected);--sh-sm:0 1px 2px rgba(6,8,16,.30);--sh-md:0 4px 14px rgba(6,8,16,.40);--sh-lg:0 16px 40px rgba(6,8,16,.55);--scrim:rgba(6,8,16,.60);--scrim-soft:rgba(6,8,16,.36);
  --background:var(--card);--foreground:var(--text);--card-foreground:var(--text);--popover:var(--card);--popover-foreground:var(--text);
- --primary:var(--ink);--primary-foreground:var(--on-ink);--secondary:var(--plain);--secondary-foreground:var(--soft);--muted:var(--sunken);--muted-foreground:var(--soft);
+ --primary:var(--btn);--primary-foreground:var(--on-btn);--secondary:var(--plain);--secondary-foreground:var(--soft);--muted:var(--sunken);--muted-foreground:var(--soft);
  --accent:var(--hover);--accent-foreground:var(--text);--border:var(--line);--input:var(--line-strong);--ring:var(--focus);
  --destructive:#BF2E21;--destructive-foreground:var(--bad);--success:var(--ok);--success-foreground:var(--ok);--warning:var(--warn);--warning-foreground:var(--warn);--info:var(--inf);--info-foreground:var(--inf)}
 body{margin:0;background:var(--page);color:var(--text);font:400 15px/1.5 var(--font-sans);-webkit-font-smoothing:auto}
@@ -32,7 +32,7 @@ body{margin:0;background:var(--page);color:var(--text);font:400 15px/1.5 var(--f
 /* flatten CossUI's small highlights */
 [data-slot=button],[data-slot=input-control],[data-slot=input-group],[data-slot=textarea-control],[data-slot=select-trigger]{box-shadow:none!important}
 [data-slot]::before{box-shadow:none!important}
-[data-slot=button]:hover:not(:disabled).bg-primary{background:var(--ink-hover);border-color:var(--ink-hover)}
+[data-slot=button]:hover:not(:disabled).bg-primary{background:var(--btn-hover);border-color:var(--btn-hover)}
 [data-slot=button]:focus-visible,[data-slot=select-trigger]:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 [data-slot=input-control],[data-slot=input-group],[data-slot=textarea-control],[data-slot=select-trigger]{background:var(--card)!important}
 [data-slot=input-control]:not(.contents):has(:focus-visible),[data-slot=input-group]:has(input:focus-visible,textarea:focus-visible),[data-slot=textarea-control]:has(:focus-visible){outline:2px solid var(--focus);outline-offset:-1px}
@@ -66,16 +66,16 @@ code,pre{font-variant-ligatures:none}/* "--" and "://" are shown as they are typ
 :is([data-row=lit],[data-row=hover]:hover) [data-slot=badge][data-tone=plain]{background:var(--card)}
 /* A field in a form has 15px text; below 640px CossUI's 16px stays, so phones do not zoom in */
 @media (min-width:640px){[data-slot=input-control][data-size=lg]{font-size:15px}}
-/* Switch: 34 x 20 with a 16px knob; off in the grey of quiet text, on in ink */
-[data-slot=switch]{--thumb-size:16px;width:34px;height:20px;padding:2px;cursor:pointer}[data-slot=switch][data-unchecked]{background:var(--soft)}[data-slot=switch][data-checked]{background:var(--ink)}
+/* Switch: 34 x 20 with a 16px knob; off in the grey of quiet text, on in the control colour (deeper teal by day) */
+[data-slot=switch]{--thumb-size:16px;width:34px;height:20px;padding:2px;cursor:pointer}[data-slot=switch][data-unchecked]{background:var(--soft)}[data-slot=switch][data-checked]{background:var(--ctl)}
 [data-slot=switch]:focus-visible{outline:2px solid var(--focus);outline-offset:2px;box-shadow:none}[data-slot=switch][data-disabled]{opacity:1;background:var(--sunken);outline:1px solid var(--line);outline-offset:-1px}
 [data-slot=switch-thumb]{background:var(--card)}[data-slot=switch-thumb][data-checked]{--tw-translate-x:14px}[data-slot=switch][data-disabled] [data-slot=switch-thumb]{background:var(--line-strong)}
 [data-slot=tooltip-popup]{border-radius:8px;font-size:13px;font-weight:500;box-shadow:var(--sh-md)}[data-slot=tooltip-viewport]{--viewport-inline-padding:10px;padding-block:8px}
-/* Checkbox: 18px, 5px corners, a 1.5px edge in the grey of quiet text; chosen: ink */
-[data-slot=checkbox]{width:18px;height:18px;border-radius:5px;border:1.5px solid var(--soft);background:var(--card);box-shadow:none;cursor:pointer}[data-slot=checkbox][data-checked]{border-color:var(--ink)}
+/* Checkbox: 18px, 5px corners, a 1.5px edge in the grey of quiet text; chosen: the control colour */
+[data-slot=checkbox]{width:18px;height:18px;border-radius:5px;border:1.5px solid var(--soft);background:var(--card);box-shadow:none;cursor:pointer}[data-slot=checkbox][data-checked]{border-color:var(--ctl)}[data-slot=checkbox-indicator]{color:var(--on-ctl)}[data-slot=checkbox-indicator][data-checked]{background:var(--ctl)}
 [data-slot=checkbox-indicator]{inset:-1.5px;border-radius:5px}[data-slot=checkbox]:focus-visible{outline:2px solid var(--focus);outline-offset:2px;box-shadow:none}
-/* Slider (CossUI, as installed): the track is a quiet line, the filled part and the knob are ink, the knob is a card-coloured disc with an ink edge */
-[data-slot=slider-track]::before{background:var(--line-strong)}[data-slot=slider-indicator]{background:var(--ink)}[data-slot=slider-thumb]{background:var(--card);border:2px solid var(--ink)}
+/* Slider (CossUI, as installed): the track is a quiet line, the filled part and the knob edge are the control colour, the knob is a card-coloured disc */
+[data-slot=slider-track]::before{background:var(--line-strong)}[data-slot=slider-indicator]{background:var(--ctl)}[data-slot=slider-thumb]{background:var(--card);border:2px solid var(--ctl)}
 /* A field that can't be changed, and one whose value was refused */
 :is([data-slot=input-control],[data-slot=textarea-control]):has(:disabled){opacity:1;background:var(--sunken)!important;border-color:var(--line)}:is([data-slot=input],[data-slot=textarea]):disabled{color:var(--soft);-webkit-text-fill-color:var(--soft);cursor:not-allowed}
 :is([data-slot=input-control],[data-slot=textarea-control]):has([aria-invalid=true]){border-color:var(--bad)!important}
@@ -100,3 +100,5 @@ code,pre{font-variant-ligatures:none}/* "--" and "://" are shown as they are typ
 [data-slot=sheet-backdrop]:has(+ [data-slot=sheet-viewport] [data-side-sheet]){display:none}
 [data-slot=sheet-viewport]:has([data-side-sheet]){pointer-events:none}
 [data-side-sheet]{pointer-events:auto}
+/* The line under the selected tab (CossUI underline tabs) is the small-mark colour */
+[data-slot=tab-indicator].bg-primary{background:var(--mark)}

@@ -16,7 +16,7 @@ import { plural } from "../data";
 import * as store from "./store";
 
 const CITE = /\[(\d{1,2})\]/;
-const chip = "mx-px inline-grid h-5 min-w-5 cursor-pointer place-items-center rounded-full border bg-[color-mix(in_srgb,var(--koi)_14%,transparent)] px-1 align-baseline font-medium text-(--link) text-[11px] leading-none pointer-coarse:h-7 pointer-coarse:min-w-7 hover:border-(--line-strong) focus-visible:outline-2";
+const chip = "mx-px inline-grid h-5 min-w-5 cursor-pointer place-items-center rounded-full border bg-[color-mix(in_srgb,var(--mark)_14%,transparent)] px-1 align-baseline font-medium text-(--link) text-[11px] leading-none pointer-coarse:h-7 pointer-coarse:min-w-7 hover:border-(--line-strong) focus-visible:outline-2";
 
 /** The words of an answer. While it is being written, as they come (the block of a proposal only as "Writing a proposed edit…"); once it is
  *  written, a number the search sent is a button that shows that passage, and any other stays as it was written. */

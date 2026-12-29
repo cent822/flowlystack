@@ -3,7 +3,7 @@ import { URL_, aMade, aStudioPrompt, browser, check, noMade, press, same, signed
 
 const open = (query = "", options) => signedIn(query + "#/settings", options);
 const pageColour = (p) => p.evaluate(() => getComputedStyle(document.body).backgroundColor);
-const DAY = "rgb(246, 247, 247)", NIGHT = "rgb(25, 27, 28)";
+const DAY = "rgb(249, 250, 251)", NIGHT = "rgb(18, 20, 31)";
 
 await check("day and night follow the computer, also while open", async () => {
   const p = await open();

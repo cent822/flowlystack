@@ -249,7 +249,7 @@ export async function linkshellFollowChecks({ APP }) {
         return { above: rail.bottom <= main.top + 1, side: rail.right <= main.left + 1, share: rail.height / page.height, foot: foot.bottom <= innerHeight + 1, copy: btn("[data-follow-copy]"), done: btn("[data-follow-done]"), skip: btn("[data-follow-skip]"), show: btn("[data-follow-show]"), wide: document.documentElement.scrollWidth <= innerWidth, small,
           bg: getComputedStyle(document.querySelector("[data-follow-main]")).backgroundColor };
       });
-      out.push([width, scheme, width < 768 ? r.above : r.side, width < 768 ? r.share <= 0.401 : true, r.foot, r.copy, r.done, r.skip, r.show, r.wide, r.small, r.bg !== (scheme === "light" ? "rgb(25, 27, 28)" : "rgb(246, 247, 247)")]);
+      out.push([width, scheme, width < 768 ? r.above : r.side, width < 768 ? r.share <= 0.401 : true, r.foot, r.copy, r.done, r.skip, r.show, r.wide, r.small, r.bg !== (scheme === "light" ? "rgb(18, 20, 31)" : "rgb(249, 250, 251)")]);
     }
     return same(out, [[1180, "light", true, true, true, true, true, true, true, true, 0, true], [1180, "dark", true, true, true, true, true, true, true, true, 0, true], [400, "light", true, true, true, true, true, true, true, true, 0, true], [400, "dark", true, true, true, true, true, true, true, true, 0, true]]);
   });

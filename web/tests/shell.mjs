@@ -77,7 +77,7 @@ await check("hover opens it over the page: nothing moves, the page is dimmed a l
   const before = await place();
   await openByHover(p);
   const after = await place(), dim = await p.locator("[data-dim]").evaluate((e) => [getComputedStyle(e).opacity, getComputedStyle(e).backgroundColor]);
-  return same([after, dim, (await box(side(p))).width], [before, ["1", "rgba(28, 43, 49, 0.16)"], 232]);
+  return same([after, dim, (await box(side(p))).width], [before, ["1", "rgba(0, 32, 63, 0.16)"], 232]);
 });
 await check("timing: opens after about 120 ms, closes about 140 ms after leaving; a sweep and a short slip change nothing", async () => {
   const p = await signedIn(), got = [];
@@ -293,7 +293,7 @@ await check("hover changes the colour only; no text under 12px; sizes of rows an
   const h = async (x) => (await box(x)).height, rest = await look();
   await l.hover(); await settled(p); const hover = await look();
   const small = await p.evaluate(() => [...document.querySelectorAll("aside *, header *")].filter((e) => [...e.childNodes].some((n) => n.nodeType === 3 && n.data.trim()) && parseFloat(getComputedStyle(e).fontSize) < 12).length);
-  return same([rest, hover, small, await h(l), await h(p.locator("header button").first()), await h(p.locator("header"))], [["rgba(0, 0, 0, 0)", "none", "none"], ["rgb(238, 241, 241)", "none", "none"], 0, 34, 26, 52]);
+  return same([rest, hover, small, await h(l), await h(p.locator("header button").first()), await h(p.locator("header"))], [["rgba(0, 0, 0, 0)", "none", "none"], ["rgb(238, 241, 243)", "none", "none"], 0, 34, 26, 52]);
 });
 await check("a slow font holds the page back, for 1.2 seconds at most; the first thing drawn is the strip", async () => {
   const p = await signedIn();

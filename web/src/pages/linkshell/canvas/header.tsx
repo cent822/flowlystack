@@ -33,7 +33,7 @@ export function Header({ store, project, plan, view, save }: { store: Store; pro
       <nav aria-label="View" className="flex items-center gap-5 max-sm:order-last max-sm:w-full max-sm:gap-6">
         {TABS.map(([v, label, tail]) => (
           <a key={v} href={canvas + tail} aria-current={view === v ? "page" : undefined}
-            className={cn("relative inline-flex h-9 items-center rounded-sm font-medium text-[14px] text-(--soft) after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:rounded-full hover:text-(--text) aria-[current=page]:text-(--text) aria-[current=page]:after:bg-(--koi)")}>{label}</a>
+            className={cn("relative inline-flex h-9 items-center rounded-sm font-medium text-[14px] text-(--soft) after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:rounded-full hover:text-(--text) aria-[current=page]:text-(--text) aria-[current=page]:after:bg-(--mark)")}>{label}</a>
         ))}
       </nav>
       <Button variant="outline" className="h-8" data-project-settings="" aria-label="Project settings" title="Project settings" onClick={() => setSettings(true)}><SettingsIcon /><span className="max-sm:sr-only">Project settings</span></Button>

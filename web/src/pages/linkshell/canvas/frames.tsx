@@ -12,7 +12,7 @@ const OneFrame = memo(function OneFrame({ f, count, used, selected, renaming, on
   return (
     <div
       data-frame={f.id} data-collapsed={f.collapsed || undefined} data-selected={selected || undefined} role="group" aria-label={`Frame: ${f.title}, ${count} done${f.collapsed ? ", collapsed" : ""}`}
-      className="group/frame pointer-events-none absolute rounded-xl border border-(--line) bg-(--sunken) data-selected:outline-2 data-selected:outline-offset-1 data-selected:outline-(--koi)"
+      className="group/frame pointer-events-none absolute rounded-xl border border-(--line) bg-(--sunken) data-selected:outline-2 data-selected:outline-offset-1 data-selected:outline-(--mark)"
       style={{ left: f.x, top: f.y, width: f.w, height: frameHeight(f) }}
     >
       <div className="flex h-8.5 items-center gap-1.5 px-3 text-(--soft)">

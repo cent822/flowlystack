@@ -170,7 +170,7 @@ function NavLink({ s, on }: { s: Section; on: boolean }) {
       href={`#/settings/${s.id}`} aria-current={on ? "page" : undefined}
       className={cn("flex h-8.5 items-center gap-2.5 rounded-lg px-2.5 text-[15px] transition-colors duration-120 ease-(--ease) focus-visible:outline-2 focus-visible:outline-offset-2", on ? "bg-(--selected) font-medium" : "font-[450] hover:bg-(--hover)")}
     >
-      {icon(s.icon, on ? "text-(--koi)" : "text-(--soft)")}{s.label}
+      {icon(s.icon, on ? "text-(--mark)" : "text-(--soft)")}{s.label}
     </a>
   );
 }

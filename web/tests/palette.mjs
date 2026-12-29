@@ -141,7 +141,7 @@ await check("7.13 T4 every entry has an icon, a name, its place and Page or Acti
     }));
   }
   const text = [39, ["Prompt Library", "Workspace", "Page"], "↑ ↓ move ↵ open esc close"];
-  return same(out, [...text, [576, 38, 32, "rgb(228, 233, 234)", "none", "rgba(28, 43, 49, 0.36)", "none", 0, "relative"], ...text, [576, 38, 32, "rgb(49, 54, 56)", "none", "rgba(0, 0, 0, 0.55)", "none", 0, "relative"]]);
+  return same(out, [...text, [576, 38, 32, "rgb(221, 227, 230)", "none", "rgba(0, 32, 63, 0.36)", "none", 0, "relative"], ...text, [576, 38, 32, "rgb(43, 48, 80)", "none", "rgba(6, 8, 16, 0.6)", "none", 0, "relative"]]);
 });
 await check("7.14 at 400 wide there is 16px free at both sides and nothing scrolls sideways; on touch each entry is 44px", async () => {
   const p = await signedIn("", { hasTouch: true, isMobile: true, viewport: { width: 400, height: 850 } }); await search(p).tap(); await cp(p).waitFor(); await settled(p);
