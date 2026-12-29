@@ -97,13 +97,13 @@ What changed in each version is in [CHANGELOG.md](CHANGELOG.md). It is also show
 
 ## For developers
 
-FlowlyStack is a FastAPI backend (Python 3.12) with a SQLite cache, plain JavaScript modules and D3 for charts. There is no build step and no framework. Meilisearch runs beside the app for typo-tolerant search and the app falls back to plain matching without it.
+FlowlyStack is a FastAPI backend (Python 3.12) with a SQLite cache and a React app (TypeScript, built with Vite) in `web/`, with D3 for charts. `./run.sh` builds the web app when Node.js 22.12 or later is installed, and the Docker image already holds it. Meilisearch runs beside the app for typo-tolerant search and the app falls back to plain matching without it.
 
 ```bash
 ./run.sh                 # http://127.0.0.1:8372   (PORT=9000 ./run.sh to change)
 ```
 
-- The design rules (colours, type, buttons) are in [DESIGN.md](DESIGN.md).
+- The look of the app (colours, type, components) is described in [DESIGN.md](DESIGN.md).
 - Checks are plain-assert scripts in `scripts/`; the ones that call a server need a throwaway server with `FLOWLYSTACK_AUTH=off` and temporary prompts and settings folders.
 - Contributions and bug reports are welcome; see CONTRIBUTING.md.
 

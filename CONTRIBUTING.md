@@ -2,7 +2,7 @@
 
 **You are warmly welcome here.** Whether you found a typo, hit a bug, have an idea, or want to write code, we are glad you came. Every contribution helps, big or small, and you do not need to be an expert to take part.
 
-FlowlyStack is a private workspace on your own computer: it keeps your AI prompts, shows how they connect, and lets you plan a project as a canvas of prompts. Please keep that in mind when you suggest changes. It stays **local** (no cloud, no tracking), it stays **simple** (plain files, no build step, no framework), and it never sends your text to a model unless you press Send.
+FlowlyStack is a private workspace on your own computer: it keeps your AI prompts, shows how they connect, and lets you plan a project as a canvas of prompts. Please keep that in mind when you suggest changes. It stays **local** (no cloud, no tracking), it stays **simple** (plain files, few packages), and it never sends your text to a model unless you press Send.
 
 ## Report a bug or suggest an idea
 
@@ -28,7 +28,7 @@ The app reads and writes your real prompts folder. When you are trying changes, 
 - **Frontend:** React and TypeScript in `web/`, built with Vite. The components in `web/src/components/ui/` are CossUI exactly as installed and are never edited. Packages are pinned to exact versions, and a new one needs a good reason. Fonts are self-hosted (no requests to outside servers; please keep it that way).
 - **Backend:** Python with FastAPI. Several modules are deliberately standard-library only; if a file has no third-party imports today, do not add one.
 - **Day and night mode:** every screen must work in both. Colours come from the role names in `web/src/theme/theme02.css`; components use those names and never hex values.
-- **Look and feel:** reuse what exists. New buttons use the Glow button style, Copy buttons use the shared copy helper, and dialogs must fit the window at any zoom. `DESIGN.md` describes each pattern.
+- **Look and feel:** reuse what exists. New buttons use the CossUI button, Copy buttons use the shared copy helper, and dialogs must fit the window at any zoom. `DESIGN.md` describes each pattern.
 - **Privacy:** nothing is sent anywhere or to any model unless the user presses a button that says so and the app shows what goes. Do not read other tools' credentials. Do not add analytics or tracking of any kind.
 - **Keep changes small and focused.** One topic per change is much easier to review.
 

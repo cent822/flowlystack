@@ -16,14 +16,14 @@ The Library holds prompts only from your AI tools, never made-up ones. There are
 | **Codex** | The same kind of hook, plus an **Import** button and a **Live sync** switch. |
 | **Open WebUI** (your Ollama chats) | The **Import** button and the **Live sync** switch. |
 
-The setup for all three is on the Library page under **Capture setup**, and is explained step by step in [Connect Claude Code and Codex](connect-agents.md). Every prompt carries a label (`claude`, `codex` or `ollama`). Once more than one tool has prompts, a **Source** filter appears.
+The setup for all three is on the Library page under **Capture setup**, and is explained step by step in [Connect Claude Code and Codex](connect-agents.md). Every prompt carries a label (`claude`, `codex` or `ollama`). Once more than one tool has prompts, an **Agent** filter appears.
 
 > **Why capture early?** Claude Code deletes old session history after a while. A prompt that is in your Library is yours to keep, even when the original is gone.
 
 ## Finding a prompt
 
 - **Search** at the top. Type a few words and the list narrows as you type. With the search service running, which is the case in the Docker install, it forgives typos ("deploymnt" still finds "deployment") and highlights what matched. Without it, search matches plain pieces of text, and everything still works.
-- **Filters:** by tag, by project and by source. You can combine tags: a prompt must carry all of the chosen tags.
+- **Filters:** by tag, by project and by agent. You can combine tags: a prompt must carry all of the chosen tags.
 - **Sort and pages:** by last change, title and other columns; while you search, the best match comes first until you pick a column. Long lists are split into pages.
 - **Keyboard:** the arrow keys move through the list, and Enter opens a prompt. **Esc** leaves the search box. ⌘K (Ctrl+K on Windows and Linux) opens the command palette, which can jump to any page.
 

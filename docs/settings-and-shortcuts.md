@@ -23,7 +23,7 @@ Open **Settings** from the account button at the bottom of the left sidebar, or 
 | **Connections** | The address of your **Ollama**, a **Check connection** button, and **Other runtimes**: LM Studio, llama.cpp, vLLM, Jan, LocalAI or any service that speaks the OpenAI style of API (one you host, Hugging Face, OpenAI and others). You type the address and, if needed, a key. A key is stored only on your computer and is never shown again, exported or put into a chat. Opening a page that lists models asks each connection for its model names, using the key but never your text. |
 | **MCP** | Let AI agents use FlowlyStack: the on and off switch, the address, tokens, ready-made connect commands and a list of what agents saved, with Undo. A step-by-step guide is in [Connect an AI agent (MCP)](mcp-setup.md). |
 
-### Knowledge, Assistant and Prompt Studio
+### Studio
 
 | Page | What is on it |
 |---|---|

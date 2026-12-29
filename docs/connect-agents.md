@@ -105,7 +105,7 @@ Open **Prompt Library** in the sidebar, then **Capture setup**. It shows the exa
 
 ### Import the prompts you already sent
 
-Claude Code deletes old session history after a while. **Capture setup** has an **Import** button that reads your existing history and saves those prompts too. Press it as often as you like; anything already imported is skipped. A prompt you trash or delete is not imported again.
+Claude Code deletes old session history after a while. **Capture setup** has an **Import past prompts from transcripts** button for Claude Code (and an **Import** button for Codex and Open WebUI) that reads your existing history and saves those prompts too. Press it as often as you like; anything already imported is skipped. A prompt you trash or delete is not imported again.
 
 ### Codex
 
