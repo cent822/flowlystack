@@ -6,7 +6,7 @@ What changed in each release, newest first. The app shows this page under **What
 FlowlyStack has a new look. Update with the steps in [Updating and backup](docs/updating-and-backup.md).
 
 ### Heads up
-- **A new look for everyone.** The colours, the type and the buttons are new, in day and night as before. **Your data is not touched**: your prompts, settings, login, projects and documents are read as they are, and the shortcuts and settings are where they were. **Back up your prompts folder first**, as before any update. If you want to go back, stop FlowlyStack and start the last 0.2.x image with the same data folder ([how](docs/updating-and-backup.md#updating-to-030)). <!-- to confirm in step 5: the way-back test on a copy of the data -->
+- **A new look for everyone.** The colours, the type and the buttons are new, in day and night as before. **Your data is not touched**: your prompts, settings, login, projects and documents are read as they are, and the shortcuts and settings are where they were. **Back up your prompts folder first**, as before any update. If you want to go back, stop FlowlyStack and start the last 0.2.x image with the same data folder ([how](docs/updating-and-backup.md#updating-to-030)).
 - **Running from source needs Node.js.** `./run.sh` now builds the web app when Node.js 22.12 or later is installed. Without it the server starts but the page says the web app is not built. The Docker image needs nothing extra.
 
 ### Improved

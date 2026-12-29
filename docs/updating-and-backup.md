@@ -66,8 +66,6 @@ If you run from source, 0.3.0 needs [Node.js](https://nodejs.org/) 22.12 or late
 
 **If you want to go back to 0.2.3** (the last version with the old look), stop the app, set the image in your `.env` file to `FLOWLYSTACK_IMAGE=ghcr.io/cent822/flowlystack:0.2.3`, then run `docker compose pull` and `docker compose up -d` in your `flowlystack` folder. It starts on the same data. From source, run `git checkout v0.2.3` and `./run.sh`.
 
-*To confirm in step 5: this way back is written but not yet tested on a copy of the data. Do not publish this section before it is.*
-
 ## Back up
 
 ### The easy part: your prompts folder
