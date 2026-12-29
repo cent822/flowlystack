@@ -113,7 +113,7 @@ MIT licence, see LICENSE. The letters of the FlowlyStack logo are outlines of In
 
 Bundled third-party pieces keep their own licences, with a copy next to each:
 
-All the copies are in `web/licenses/`, and the Docker image carries them in `/app/licenses`.
+All the copies are in `web/licenses/`, and the Docker image carries them in `/app/licenses`. `THIRD-PARTY-NOTICES.txt` there holds the licence text of every npm package the web app is built from.
 
 - Fonts: Figtree and JetBrains Mono, SIL Open Font License 1.1 (`Figtree-OFL.txt`, `JetBrainsMono-OFL.txt`).
 - Components: CossUI, MIT (`CossUI-MIT.txt`).

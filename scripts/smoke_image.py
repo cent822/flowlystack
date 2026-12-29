@@ -7,7 +7,7 @@ and checks what a first visitor would meet. Stdlib only; needs the docker comman
 Checks: the app answers within 120 s; the first-visit state says no account exists yet; the front page is served; the app
 process (PID 1) does not run as root; the prompts folder is empty; the data folder holds no login file. The built web app:
 /login is the built page and every file it loads answers 200 with the right type, `/`, `/index.html` and a built file the login
-page does not load are closed (302 to /login); inside the image /app/web/dist/index.html and the seven licence texts exist, and
+page does not load are closed (302 to /login); inside the image /app/web/dist/index.html and the eight licence texts exist, and
 /app/frontend, /app/web/src and node do not. The container gets a random host port
 on 127.0.0.1 and a throwaway name, and is removed (with its volumes) at the end, pass or fail. Exit code 0 = all good."""
 import json
@@ -20,8 +20,8 @@ import urllib.parse
 import urllib.request
 import uuid
 
-# The licence and notice texts the image carries (web/licenses/, copied to /app/licenses): the fonts and components the app ships, and the libraries bundled into it.
-LICENCES = ["CossUI-MIT.txt", "Figtree-OFL.txt", "Inter-LICENSE.txt", "JetBrainsMono-OFL.txt", "d3.NOTICE.txt", "dagre.NOTICE.txt", "qrcode.NOTICE.txt"]
+# The licence and notice texts the image carries (web/licenses/, copied to /app/licenses): the fonts and components the app ships, and the libraries bundled into it, with THIRD-PARTY-NOTICES.txt (made by web/scripts/third-party-notices.mjs) for every npm package in the build.
+LICENCES = ["CossUI-MIT.txt", "Figtree-OFL.txt", "Inter-LICENSE.txt", "JetBrainsMono-OFL.txt", "THIRD-PARTY-NOTICES.txt", "d3.NOTICE.txt", "dagre.NOTICE.txt", "qrcode.NOTICE.txt"]
 
 
 def docker(*args, check=True):
