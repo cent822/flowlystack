@@ -183,7 +183,7 @@ await check("8.23 U5 at the bottom centre, 360px wide, 12px corner, 14px text, a
       await gone(p);
     }
   }
-  const row = (card, colour, icon, button = 0) => [800, 360, 32, "12px", card, "14px", colour, icon, button], day = "255 255 255", night = "34 37 38";
+  const row = (card, colour, icon, button = 0) => [800, 360, 32, "12px", card, "14px", colour, icon, button], day = "255 255 255", night = "26 29 46";
   return same(out, [row(day, "rgb(31, 122, 77)", "circle-check", 26), row(day, "rgb(191, 46, 33)", "circle-exclamation-point"), row(night, "rgb(108, 201, 149)", "circle-check", 26), row(night, "rgb(240, 120, 108)", "circle-exclamation-point")]);
 });
 await check("8.23 one at a time: a new one takes the place of the old one, which does not come back", async () => {
