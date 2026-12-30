@@ -155,6 +155,8 @@ export function createGraph(host: HTMLElement, cb: Callbacks, opts: Options) {
         return;
       }
     }
+    // Organic places are kept as the picture changes, not only when it settles: a node that is unticked and ticked again comes back to its place, and a big picture is not laid out again
+    if (curKind === "organic" && !focusOn) for (const n of nodes) if (!Number.isNaN(n.x)) pos.set(n.id, { x: n.x, y: n.y });
     focusOn = !!o.focus;
     cancelAnimationFrame(tweenId); tweenId = 0;
     const prev = new Map(nodes.map((n) => [n.id, { x: n.x, y: n.y }]));   // where everything is now, so a layout change glides instead of jumping
