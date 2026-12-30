@@ -141,7 +141,7 @@ export function TextEditor({ b, ed }: { b: Block; ed: Ed }) {
       {!shown && <Button size="icon-sm" variant="ghost" className="ms-auto" aria-label="Write in a bigger window" title="Write in a bigger window" onClick={() => ed.setWide(ed.value)}><Maximize2Icon /></Button>}
     </>;
   return (
-    <section className="flex min-h-48 flex-1 flex-col gap-2" data-editor="" aria-label={`${LABEL[b.type]} text`}>
+    <section className="flex min-h-60 shrink-0 flex-1 flex-col gap-2" data-editor="" aria-label={`${LABEL[b.type]} text`}>
       <div className="flex min-h-8 items-center gap-2">{bar}</div>
       {shown?.compare ? (
         <div data-compare="" className="max-h-96 min-h-24 flex-1 overflow-auto rounded-lg border bg-(--sunken) py-1">
@@ -156,7 +156,7 @@ export function TextEditor({ b, ed }: { b: Block; ed: Ed }) {
         </>
       ) : (
         <>
-          <Textarea ref={ed.field} data-text="" aria-label={`${LABEL[b.type]} text`} spellCheck={false} placeholder={HOLD[b.type]} value={ed.value} onChange={(e) => ed.type(e.target.value)} className="min-h-0 flex-1 [&>textarea]:min-h-40 [&>textarea]:text-sm [&>textarea]:leading-[1.55]" />
+          <Textarea ref={ed.field} data-text="" aria-label={`${LABEL[b.type]} text`} spellCheck={false} placeholder={HOLD[b.type]} value={ed.value} onChange={(e) => ed.type(e.target.value)} className="min-h-40 flex-1 [&>textarea]:min-h-40 [&>textarea]:text-sm [&>textarea]:leading-[1.55]" />
           <p data-count="" className="hint num">{countLine(ed.value, ed.dirty)}</p>
         </>
       )}

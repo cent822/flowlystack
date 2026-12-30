@@ -93,6 +93,20 @@ export async function linkshellPanelChecks({ APP }) {
     await p.getByRole("button", { name: "Undo" }).click(); await wait(150); out.push(await panel(p).count());
     return same(out, [true, true, true, true, 0]);
   });
+  await check("4.2 a short window: the text box never reaches over the count line below it, with a long text at every height; the panel scrolls instead", async () => {
+    const long = Array.from({ length: 120 }, (_, i) => `Line ${i} of a long made-up prompt about a paper boat.`).join("\n"), out = [];
+    for (const height of [900, 674, 560, 450, 360]) {
+      const p = await open({ blocks: [P("p1")], texts: { p1: long } }, { viewport: { width: 1166, height } });
+      await show(p, "p1"); await wait(200);
+      const m = await panel(p).evaluate((e) => {
+        const box = e.querySelector("[data-editor] [data-slot=textarea-control]").getBoundingClientRect(), inner = e.querySelector("[data-editor] textarea").getBoundingClientRect(), count = e.querySelector("[data-count]").getBoundingClientRect();
+        return [inner.bottom <= box.bottom + 0.5, box.bottom <= count.top + 0.5, box.height >= 159];
+      });
+      out.push(...m);
+      await p.context().close();
+    }
+    return same([...new Set(out)], [true]);
+  });
   await check("4.3 L9-R10 header: the tile, the title, \"Prompt · <frame> · v2\", ⋯ with Duplicate and Delete; the Brief has no ⋯ (no Duplicate that does nothing)", async () => {
     const p = await open({ ...two(), frames: [{ id: "f1", title: "Phase 1", x: 220, y: 20, w: 700, h: 200 }], blocks: [P("p1", 260, 60, { frame: "f1" }), P("p2", 560, 60, { frame: "f1" }), blk("s1", "spec", 260, 260), blk("r1", "reference", 560, 260), blk("n1", "note", 40, 260)] }), out = [];
     await show(p, "p2");
