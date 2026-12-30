@@ -71,6 +71,22 @@ await check("2.2 the filled cells are the mark colour (teal), by day and by nigh
   }
   return same(out, [true, true]);
 });
+await check("2.6 how it grew: the line, the area under it and the dots are the mark colour (teal) by day and night; the area fades", async () => {
+  const out = [];
+  for (const theme of ["light", "dark"]) {
+    const p = await open(`?static&theme=${theme}`);
+    const g = await chart(p).evaluate((e) => {
+      const probe = Object.assign(document.createElement("i"), { style: "color:var(--mark)" }); document.body.append(probe);
+      const mark = getComputedStyle(probe).color; probe.remove();
+      const svg = e.querySelector("svg"), stops = [...svg.querySelectorAll("linearGradient stop")].map((x) => [getComputedStyle(x).stopColor, +x.getAttribute("stop-opacity")]);
+      const area = svg.querySelector("[data-area]");
+      return [getComputedStyle(svg.querySelector("[data-line]")).stroke === mark, getComputedStyle(svg.querySelector("[data-end]")).fill === mark, getComputedStyle(svg.querySelector("[data-dot]")).stroke === mark,
+        stops.length === 2 && stops.every((x) => x[0] === mark) && stops[0][1] > stops[1][1] && stops[1][1] < 0.1, getComputedStyle(area).fill.startsWith("url("), mark !== "rgb(249, 250, 251)" && mark !== "rgb(0, 32, 63)"];
+    });
+    out.push(...g);
+  }
+  return same([...new Set(out)], [true]);
+});
 await check("2.3 click, the arrows, Home and End choose; one Tab stop", async () => {
   const p = await open(), all = await ids(p), out = [await state(p)];
   await rows(p).nth(2).click(); out.push(await state(p));

@@ -2,7 +2,7 @@
 // drawChart in ../frontend/js/charts/contextcard.js), at the element's real width, so text stays 12px. One Tab stop: the arrow keys move
 // from reply to reply; the mouse and a tap show the same tooltip.
 import { area, bisector, line, max, scaleLinear, select } from "d3";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { compact, count } from "@/lib/format";
 import { hideTip, showTip, tipOf } from "@/shared/chart-tip";
 import { when } from "./when";
@@ -24,7 +24,7 @@ type Held = { kind: "key" } | { kind: "mouse"; x: number; y: number } | { kind: 
 export function Growth({ series, compactions }: { series: Point[]; compactions: Compaction[] }) {
   const box = useRef<HTMLDivElement>(null), art = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0), [said, setSaid] = useState("");
-  const me = useRef({}).current;
+  const me = useRef({}).current, gid = useId().replace(/\W/g, "");
   const held = useRef<Held | null>(null), chosen = useRef<number | null>(null);   // the reply of the keyboard point; null: the last one
   const move = useRef<(how: Held) => void>(() => {});
 
@@ -49,15 +49,18 @@ export function Growth({ series, compactions }: { series: Point[]; compactions: 
       svg.append("line").attr("data-grid", "").attr("x1", L).attr("x2", width - R).attr("y1", y(v)).attr("y2", y(v)).style("stroke", "var(--line)");
       label(L - 8, y(v) + 4, v ? compact(v) : "0").attr("text-anchor", "end");
     }
-    svg.append("path").attr("d", area<Point>().x((p) => x(p[0])).y0(y(0)).y1((p) => y(p[2]))(series)).style("fill", "var(--ink)").style("opacity", 0.08);
+    // strong under the line, almost gone at the foot
+    const grad = svg.append("defs").append("linearGradient").attr("id", gid).attr("x1", 0).attr("x2", 0).attr("y1", 0).attr("y2", 1);
+    for (const [offset, opacity] of [[0, 0.4], [1, 0.03]]) grad.append("stop").attr("offset", offset).style("stop-color", "var(--mark)").attr("stop-opacity", opacity);
+    svg.append("path").attr("data-area", "").attr("d", area<Point>().x((p) => x(p[0])).y0(y(0)).y1((p) => y(p[2]))(series)).style("fill", `url(#${gid})`);
     svg.append("path").attr("data-line", "").attr("d", line<Point>().x((p) => x(p[0])).y((p) => y(p[2]))(series)).attr("fill", "none")
-      .style("stroke", "var(--ink)").attr("stroke-width", 2).attr("stroke-linejoin", "round");
+      .style("stroke", "var(--mark)").attr("stroke-width", 2).attr("stroke-linejoin", "round");
     const end = series[series.length - 1];
-    svg.append("circle").attr("cx", x(end[0])).attr("cy", y(end[2])).attr("r", 4).style("fill", "var(--ink)");
+    svg.append("circle").attr("data-end", "").attr("cx", x(end[0])).attr("cy", y(end[2])).attr("r", 4).style("fill", "var(--mark)");
     label(L, H - 5, `reply ${first}`);
     if (last > first) label(width - R, H - 5, `reply ${count(last)}`).attr("text-anchor", "end");
 
-    const dot = svg.append("circle").attr("data-dot", "").attr("r", 4.5).style("fill", "var(--card)").style("stroke", "var(--ink)").attr("stroke-width", 2).style("display", "none").style("pointer-events", "none");
+    const dot = svg.append("circle").attr("data-dot", "").attr("r", 4.5).style("fill", "var(--card)").style("stroke", "var(--mark)").attr("stroke-width", 2).style("display", "none").style("pointer-events", "none");
     const mark = (p: Point | null) => dot.style("display", p ? "inline" : "none").attr("cx", p ? x(p[0]) : 0).attr("cy", p ? y(p[2]) : 0);
     const near = bisector((p: Point) => p[0]).center;
     const cutX = (c: Compaction) => Math.max(L, Math.min(width - R, x(c.after + 0.5)));   // between the last reply before it and the first one after
