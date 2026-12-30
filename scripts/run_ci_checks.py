@@ -24,27 +24,18 @@ SERVER_CHECKS = {
     "check_gallery_docs_api.py", "check_kgraph_api.py", "check_linkshell_api.py", "check_mcp_api.py",
     "check_runtimes_api.py", "check_samples_api.py", "check_settings_api.py", "check_studio_api.py",
 }
-# Need Node instead of Python.
-NODE_CHECKS = {"check_lattice_layouts.mjs", "check_backhome.mjs", "check_crumbs.mjs"}
-
 TIMEOUT = 300
 
 
 def main(argv):
     only = argv[1] if len(argv) > 2 and argv[0] == "-k" else None
-    present = {p.name for p in SCRIPTS.glob("check_*.py")} | {p.name for p in SCRIPTS.glob("check_*.mjs")}
-    stale = (SERVER_CHECKS | NODE_CHECKS) - present
+    present = {p.name for p in SCRIPTS.glob("check_*.py")}
+    stale = SERVER_CHECKS - present
     if stale:
         print("Listed but missing: %s. Update run_ci_checks.py." % ", ".join(sorted(stale)))
         return 1
     plain = sorted(n for n in present if n.endswith(".py") and n not in SERVER_CHECKS)
     jobs = [(n, [sys.executable, str(SCRIPTS / n)]) for n in plain]
-    node = shutil.which("node")
-    for n in sorted(NODE_CHECKS):
-        if node:
-            jobs.append((n, [node, str(SCRIPTS / n)]))
-        else:
-            print("SKIP  %s (Node not found)" % n)
     if only:
         jobs = [j for j in jobs if only in j[0]]
 

@@ -34,14 +34,14 @@ To connect your history folders, see [Connect Claude Code and Codex](connect-age
 **Below it:**
 
 - **Context windows**: how full each recent session's context is. Pick a session to see how it grew, where it was compacted and, when there is a context report, what fills it. See [the Context windows card](context-windows.md).
-- **Tokens per day**: stacked by model, for 14, 30 or 90 days, with a **Table** switch if you prefer numbers. Cache reads are left out on purpose.
+- **Tokens per day**: a stacked area chart by model, for 14, 30 or 90 days, with a **Table** switch if you prefer numbers. Cache reads are left out on purpose.
 - **Activity calendar**: API calls per day for the last 26 weeks.
 - **When you work**: calls by weekday and hour, so you can see your own rhythm.
 - **Projects**: tokens used per project folder.
 - **Tools Claude reaches for**: how often each tool (Bash, Read, Edit, a browser and so on) was called.
 - **Sessions**: your ten most recent sessions with model, start time, prompts, calls, tokens, cost and context.
 
-![Tokens per day by model, with the 14, 30 and 90 day switch and the Table button](images/dashboard-tokens-per-day.png)
+![Tokens per day by model as a stacked area chart, with the 14, 30 and 90 day switch and the Table button](images/dashboard-tokens-per-day.png)
 
 ![The Sessions table: the ten most recent sessions with model, prompts, calls, tokens, cost and context](images/dashboard-sessions.png)
 

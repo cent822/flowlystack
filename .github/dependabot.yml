@@ -32,8 +32,26 @@ updates:
     commit-message:
       prefix: "Deps"
 
-  # The Python base image in the Dockerfile. The app is built and tested on Python 3.12 (run.sh, CI and the image agree), so a newer
-  # Python is a decision, not an automatic update.
+  # The packages of the React app in web/package.json (exact versions on purpose, as for Python). Minor and patch updates come together;
+  # a major update comes alone. @types/node majors are ignored: they follow the Node version of the Dockerfile and CI, which is a decision.
+  - package-ecosystem: npm
+    directory: "/web"
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      npm-minor-and-patch:
+        update-types: ["minor", "patch"]
+    ignore:
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
+    labels: ["dependencies"]
+    commit-message:
+      prefix: "Deps"
+
+  # The base images in the Dockerfile. The app is built and tested on Python 3.12 (run.sh, CI and the image agree) and its web files are
+  # built on Node 24 (the image and the CI web job), so a newer Python or Node is a decision, not an automatic update.
   - package-ecosystem: docker
     directory: "/"
     schedule:
@@ -43,6 +61,8 @@ updates:
     ignore:
       - dependency-name: python
         versions: [">=3.13"]
+      - dependency-name: node
+        versions: [">=25"]
     labels: ["dependencies"]
     commit-message:
       prefix: "Docker"

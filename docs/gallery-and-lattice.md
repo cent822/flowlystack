@@ -20,7 +20,7 @@ Below that is a short slideshow. Use the arrow buttons or the **← and → keys
 
 | Slide | What it shows |
 |---|---|
-| **Pulse** | **Days you prompted** (a calendar: each square is a day; the more it stands out, the more prompts) and **Topics over time** (a streamgraph; each colour is a group of similar prompts). Drag across either to pick a time range. |
+| **Pulse** | **Days you prompted** (a calendar: each square is a day; the more it stands out, the more prompts) and **Topics over time** (a streamgraph; each colour is a group of similar prompts). Drag across either to pick a time range. **Time of day, per agent** shows one ridge for each agent: higher means more prompts at that hour, and a click on a ridge filters by that agent. |
 | **Vocabulary** | **Your words** (bigger means in more prompts), **Words that go together** (a line joins words that often share a prompt) and **Phrases you repeat** (an arc joins two words you keep writing side by side). |
 | **Structure** | **Map of your prompts** (each dot is a prompt; close dots say similar things), **Topics and their words**, and **Which topics are close**. Drag a box on the map to select. |
 | **Repeats** | **The same idea, written again**: each arc joins two similar prompts, and a long arc means you came back to it months later. Each group shows how many times you wrote it. |
@@ -62,16 +62,16 @@ The **Lattice** is a **map of your knowledge**. Every prompt, Studio prompt, doc
 
 ### Reading the map
 
-- **Dots:** *Studio prompt*, *Document*, *Collection* and *Tag* each have their own shape and colour, listed in the key above the map. Library prompts and Linkshell projects appear when you have them. You can change the colours with **Edit colours**.
-- **Solid lines are facts.** Two things are joined because they really are: in the same collection, sharing a tag or project, one derived from another, the next prompt in the same session, identical text, or the same file, link or ticket number mentioned.
-- **Dashed lines are guesses.** "Similar in meaning (estimate)" lines come from how close two texts are, and they are always labelled that way. Treat them as hints, not facts.
+- **Dots:** *Library prompt*, *Studio prompt*, *Document*, *Collection*, *Tag*, *Project*, *Reference* and *Linkshell project* each have their own shape and colour, listed in the key above the map. You can change the colours with **Edit colours**.
+- **Most lines are facts.** Two things are joined because they really are: in the same collection, sharing a tag or project, one derived from another, the next prompt in the same session, identical text, or the same file, link or ticket number mentioned.
+- **The thinnest, faintest lines are guesses.** "Similar in meaning (estimated)" lines come from how close two texts are, and they are always labelled that way. Treat them as hints, not facts.
 
 ### Using it
 
 - **Click a dot**, or search for an item with the search box, to see what it connects to. The side panel lists the same information as text, so everything on the map can also be read as a list.
 - **Drag** a dot to move it, drag the background to pan, and scroll to zoom. The buttons give zoom, fit and pause for the motion.
 - **Layout:** *Organic* is the live, floating layout. *Clusters*, *Fans*, *Tree* and *Concentric* arrange the same dots in tidy shapes.
-- **Filters:** choose which kinds of dots to show (Studio prompts, Documents, Collections, Tags), which collections to draw, and which kinds of connection to include.
+- **Filters:** choose which kinds of dots to show (Library prompts, Studio prompts, Documents, Collections, Tags, Projects, References, Linkshell projects), which collections to draw, and which kinds of connection to include.
 - **Similar lines:** set how many similar neighbours each dot gets and the minimum score, and hide dots with no connection.
 - **Refresh** rebuilds the picture after you add things. It also rebuilds in the background by itself.
 

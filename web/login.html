@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <title>FlowlyStack: log in</title>
+  <script>
+    // Day or night before the first paint, so nothing flashes. The same rule as src/lib/theme.ts.
+    (function () {
+      var m = null;
+      try { m = new URLSearchParams(location.search).get("theme") || localStorage.getItem("flowlystack-theme"); } catch (e) {}
+      if (m === "light" || m === "dark") document.documentElement.dataset.theme = m;
+      document.documentElement.classList.toggle("dark", m === "dark" || (m !== "light" && matchMedia("(prefers-color-scheme: dark)").matches));
+    })();
+  </script>
+</head>
+<body>
+  <div id="root"></div>
+  <script type="module" src="/src/login/main.tsx"></script>
+</body>
+</html>

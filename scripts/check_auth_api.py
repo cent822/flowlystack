@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Checks for the login routes and the gate (/api/auth, backend/auth_api.py). Plain asserts, standard library only.
 
+Needs a BUILT web/dist (cd web && npm ci && npm run build): the server serves it, and the files the login page loads are worked out from the served login.html.
 Needs up to three THROWAWAY servers (the two-step flow runs on the trusted-proxy one, so give it BASE_TRUSTED), each with its own empty settings folder (the check signs up an owner there), never your real one:
 
     A=$(mktemp -d); B=$(mktemp -d); C=$(mktemp -d); P=$(mktemp -d)
@@ -76,10 +77,40 @@ _, h = call("GET", "/", expect=302)
 assert h["Location"] == "/login", h["Location"]
 _, h = call("GET", "/index.html", expect=302)
 assert h["Location"].startswith("/login?next="), h["Location"]
-_, h = call("GET", "/js/main.js", expect=302)
 call("GET", "/login", expect=200)
-call("GET", "/css/tokens.css", expect=200)
-step("signed out: /api and the live stream answer 401, pages redirect to /login, the login page and its css are open")
+call("GET", "/login.html", expect=200)
+call("GET", "/favicon.svg", expect=200)
+# The public files, found the way a browser finds them: the page, the CSS it links (fonts), the JS it imports. (An independent reading of the page, not the server's own code.)
+FILE_TYPES = {".js": "javascript", ".css": "text/css", ".woff2": "font/woff2", ".svg": "image/svg+xml"}
+LOGIN_HTML = urllib.request.urlopen(BASE + "/login").read().decode()
+wanted, queue = [], [m for m in re.findall(r'(?:src|href)="([^"]+)"', LOGIN_HTML) if m.startswith("/") and not m.startswith("//")]
+while queue:
+    f = queue.pop(0)
+    if f in wanted or f == "/favicon.svg":
+        continue
+    wanted.append(f)
+    body = urllib.request.urlopen(BASE + f).read().decode("latin-1") if f.endswith((".js", ".css")) else ""
+    if f.endswith(".css"):
+        queue += [u for u in re.findall(r"url\(([^)]+)\)", body) if u.startswith("/assets/")]
+    elif f.endswith(".js"):
+        queue += ["/assets/" + u[2:] for u in re.findall(r'(?:from|import)"(\./[^"]+)"', body)]
+assert len(wanted) >= 6 and any(f.endswith(".woff2") for f in wanted) and any(f.endswith(".css") for f in wanted), wanted
+for f in wanted:
+    _, h = call("GET", f, expect=200)
+    assert FILE_TYPES[os.path.splitext(f)[1]] in h["Content-Type"], (f, h["Content-Type"])
+    assert h["Cache-Control"] == "no-cache"
+# Everything else stays closed: the app page, and every other file of assets/ (the dashboard and all the other pages' chunks)
+WEB = Path(__file__).resolve().parent.parent / "web" / "dist"
+assert (WEB / "index.html").is_file(), "build the web files first: cd web && npm ci && npm run build"
+closed = sorted("/assets/" + p.name for p in (WEB / "assets").iterdir() if "/assets/" + p.name not in wanted)
+assert len(closed) >= 20, closed
+for f in closed:
+    _, h = call("GET", f, expect=302)
+    assert h["Location"].startswith("/login?next="), (f, h["Location"])
+for old in ("/js/main.js", "/js/login.js", "/js/theme.js", "/css/tokens.css", "/favicon.ico", "/index.html"):
+    _, h = call("GET", old, expect=302)
+    assert h["Location"].startswith("/login"), (old, h["Location"])
+step(f"signed out: /api and the live stream answer 401, pages redirect to /login, the login page and its {len(wanted)} files are open with the right type, the other {len(closed)} files of assets/ and the old names are closed")
 
 # --- sign-up
 call("POST", "/api/auth/signup", {"username": "alice", "password": "correct horse"}, expect=403,
@@ -104,7 +135,11 @@ d, _ = call("GET", "/api/auth/state", cookie=cookie)
 assert d["signed_in"] and d["username"] == "alice" and not d["needs_setup"]
 call("GET", "/api/settings", cookie=cookie)
 call("GET", "/api/overview", cookie=cookie)
-call("GET", "/", cookie=cookie)
+_, h = call("GET", "/", cookie=cookie)
+assert "text/html" in h["Content-Type"]
+call("GET", "/index.html", cookie=cookie)
+for f in closed[:5]:   # signed in: the app's own files are open
+    call("GET", f, cookie=cookie)
 call("GET", "/api/settings", cookie=CNAME + "=forged", expect=401)
 call("GET", "/api/settings", cookie="flowlystack_session=" + cookie.split("=", 1)[1], expect=401)   # the old fixed name is not read any more
 step("a cookie of another install (or the old fixed name) is not a session")
@@ -296,6 +331,8 @@ if OB:
     assert d == {"enabled": False, "needs_setup": False, "signed_in": True, "username": ""}, d
     call("GET", "/api/settings", base=OB)
     call("GET", "/", base=OB)
+    call("GET", "/login", base=OB)
+    call("GET", closed[0], base=OB)   # gate off: every file of the build is open
     call("POST", "/api/auth/login", {"username": "a", "password": "b"}, expect=404, base=OB)
     call("POST", "/api/auth/signup", {"username": "abc", "password": "longenough"}, expect=404, base=OB)
     call("GET", "/api/auth/twostep", expect=404, base=OB)

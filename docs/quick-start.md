@@ -75,7 +75,7 @@ The first start downloads the app, which takes a minute or two.
 
 ### Option D: From the source code (for developers)
 
-You need Git and [uv](https://docs.astral.sh/uv/).
+You need Git, [uv](https://docs.astral.sh/uv/) and, to build the web app, [Node.js](https://nodejs.org/) 22.12 or later.
 
 ```bash
 git clone https://github.com/cent822/flowlystack.git
@@ -83,7 +83,7 @@ cd flowlystack
 ./run.sh
 ```
 
-`run.sh` sets up a Python environment the first time and starts the app on the same address as below. Use `PORT=9000 ./run.sh` to change the port.
+`run.sh` sets up a Python environment the first time, builds the web app when Node.js is installed (the first start downloads its packages, which takes a few minutes), and starts the app on the same address as below. Without Node.js the server still starts, but the page tells you the web app is not built: install Node.js, or use Docker. Use `PORT=9000 ./run.sh` to change the port.
 
 ## Step 2: Open it and create your account
 
