@@ -2,7 +2,7 @@
 // here, so they can be tested without a page: `place(kind, { nodes, links })` returns Map(id -> {x, y}). A layout only moves nodes: it never changes what is shown, selected, filtered
 // or stored. They are deterministic and use only the lines that are drawn: the project and collection lines decide the groups, the "similar" estimates are ignored.
 // Only d3 is imported, so a node-only check can load this file (web/tests/lattice-layouts.mjs).
-import { forceCollide, forceSimulation, forceX, forceY, hierarchy, packSiblings, tree as d3tree } from "d3";
+import { forceSimulation, forceX, forceY, hierarchy, packSiblings, quadtree, tree as d3tree } from "d3";
 
 export type LNode = { id: string; t: string; d: number; r?: number; lx?: number; ly?: number };
 export type LLink = { s: string; t: string; k: string };
@@ -103,12 +103,41 @@ function placeFloaters(floaters: LNode[], links: LLink[], out: Placed, nodes: LN
   });
   for (const f of free) { f.x = f.tx; f.y = f.ty; }
   if (nodes.length <= 6000) {   // a short relaxation: floaters collide with everything, are drawn a little to their middle, the rest stays put
-    type Sim = { id: string; x: number; y: number; fx?: number; fy?: number; r: number; tx?: number; ty?: number };
-    const fixed: Sim[] = [...out].map(([id, p]) => ({ id, x: p.x, y: p.y, fx: p.x, fy: p.y, r: radius.get(id) || 4 }));
-    const sim = forceSimulation<Sim>([...fixed, ...free]).stop()
-      .force("collide", forceCollide<Sim>((d) => d.r + 2.5).iterations(2))
-      .force("x", forceX<Sim>((d) => (d.tx === undefined ? d.x : d.tx)).strength((d) => (d.tx === undefined ? 0 : 0.18)))
-      .force("y", forceY<Sim>((d) => (d.ty === undefined ? d.y : d.ty)).strength((d) => (d.ty === undefined ? 0 : 0.18)));
+    // Only the floaters are simulated. The placed nodes never move, so their tree is made once and the floaters are pushed off them, with the same weights as d3's forceCollide
+    // (the lighter one moves more). Making a tree of every placed node at every step made a big picture take seconds.
+    type Ball = { x: number; y: number; r: number };
+    type Mover = Free & { vx: number; vy: number; index: number };
+    const PAD = 2.5;
+    const balls: Ball[] = [...out].map(([id, p]) => ({ x: p.x, y: p.y, r: (radius.get(id) || 4) + PAD }));
+    const still = quadtree<Ball>().x((d) => d.x).y((d) => d.y).addAll(balls);
+    const movers: Mover[] = free.map((f, index) => Object.assign(f, { vx: 0, vy: 0, index }));
+    const reach = Math.max(0, ...balls.map((b) => b.r), ...movers.map((m) => m.r + PAD));
+    const leaves = <T,>(q: { length?: number }, each: (d: T) => void) => { if (q.length) return; for (let n = q as { data?: T; next?: unknown } | undefined; n; n = n.next as typeof n) if (n.data) each(n.data); };
+    const collide = () => {
+      for (let pass = 0; pass < 2; pass++) {
+        const near = quadtree<Mover>().x((d) => d.x + d.vx).y((d) => d.y + d.vy).addAll(movers);
+        for (const f of movers) {
+          const ri = f.r + PAD, xi = f.x + f.vx, yi = f.y + f.vy, far = ri + reach;
+          const push = (xj: number, yj: number, rj: number, other?: Mover) => {
+            let x = xi - xj, y = yi - yj, l = x * x + y * y;
+            const r = ri + rj;
+            if (l >= r * r) return;
+            if (x === 0) { x = 1e-6; l += x * x; }
+            if (y === 0) { y = 1e-6; l += y * y; }
+            l = (r - Math.sqrt(l)) / Math.sqrt(l);
+            const w = (rj * rj) / (ri * ri + rj * rj);
+            f.vx += x * l * w; f.vy += y * l * w;
+            if (other) { other.vx -= x * l * (1 - w); other.vy -= y * l * (1 - w); }
+          };
+          still.visit((q, x0, y0, x1, y1) => { leaves<Ball>(q, (d) => push(d.x, d.y, d.r)); return x0 > xi + far || x1 < xi - far || y0 > yi + far || y1 < yi - far; });
+          near.visit((q, x0, y0, x1, y1) => { leaves<Mover>(q, (d) => { if (d.index > f.index) push(d.x + d.vx, d.y + d.vy, d.r + PAD, d); }); return x0 > xi + far || x1 < xi - far || y0 > yi + far || y1 < yi - far; });
+        }
+      }
+    };
+    const sim = forceSimulation<Mover>(movers).stop()
+      .force("collide", collide)
+      .force("x", forceX<Mover>((d) => d.tx).strength(0.18))
+      .force("y", forceY<Mover>((d) => d.ty).strength(0.18));
     for (let i = 0; i < 70; i++) sim.tick();
   }
   for (const f of free) out.set(f.id, { x: f.x, y: f.y });
