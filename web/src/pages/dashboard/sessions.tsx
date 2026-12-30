@@ -66,7 +66,7 @@ export function SessionTable({ sessions }: { sessions: Session[] }) {
                   <div className="flex items-center justify-end gap-3">
                     <span>{pct(s.ctx_pct ?? 0)}</span>
                     <span className="h-2 w-16 shrink-0 overflow-hidden rounded-sm bg-(--plain)" aria-hidden="true">
-                      <span className="block h-full bg-(--ink)" style={{ width: `${Math.min(100, Math.max(2, (s.ctx_pct ?? 0) * 100))}%` }} />
+                      <span data-ctx-bar="" className="block h-full bg-(--mark)" style={{ width: `${Math.min(100, Math.max(2, (s.ctx_pct ?? 0) * 100))}%` }} />
                     </span>
                     <Trend values={s.ctx_series} dot className="h-6 w-21 shrink-0" />
                   </div>

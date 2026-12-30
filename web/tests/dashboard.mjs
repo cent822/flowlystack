@@ -189,6 +189,18 @@ for (const agent of AGENTS) await check(`1.13 1.15 1.16 ${agent}: the most recen
   const extra = await rows(p).first().evaluate((r) => [!!r.cells[7].querySelector("svg"), r.cells[2].title.length > 8]);
   return same([got, await p.getByText(`${ten.length} most recent`, { exact: true }).count(), await p.locator("thead th").allInnerTexts(), extra], [want, 1, Object.keys(KEYS), [agent !== "ollama", true]]);
 });
+await check("1.13 the usage bar in the table is the mark colour (teal), by day and night, never the white or navy ink", async () => {
+  const out = [];
+  for (const theme of ["light", "dark"]) {
+    const p = await open(`?static&theme=${theme}`); await rows(p).first().waitFor();
+    out.push(await p.locator("[data-ctx-bar]").evaluateAll((l) => {
+      const probe = Object.assign(document.createElement("i"), { style: "color:var(--mark)" }); document.body.append(probe);
+      const mark = getComputedStyle(probe).color; probe.remove();
+      return l.length > 0 && l.every((e) => getComputedStyle(e).backgroundColor === mark) && mark !== "rgb(249, 250, 251)" && mark !== "rgb(0, 32, 63)";
+    }));
+  }
+  return same(out, [true, true]);
+});
 for (const agent of AGENTS) await check(`1.14 D3 ${agent}: every column sorts downwards, then upwards, by mouse, Enter and Space; the focus stays`, async () => {
   const p = await open(`?static&source=${agent}`); await rows(p).first().waitFor();
   const ten = (await data(p, "sessions?limit=60", agent)).slice(0, 10), bad = [];
