@@ -17,7 +17,8 @@ const card = (p, title) => p.locator("main section").filter({ has: p.getByRole("
 const daily = (p) => card(p, "Tokens per day");
 const plot = (p) => daily(p).locator("[data-daily]");
 const legend = (p) => daily(p).locator("[data-legend] li").evaluateAll((l) => l.map((e) => [e.textContent, getComputedStyle(e.firstChild).backgroundColor]));
-const bars = (p) => plot(p).locator("[data-bar]").evaluateAll((l) => l.map((e) => [e.dataset.bar, e.dataset.part, getComputedStyle(e).fill]));
+// one line per model with use in the range: its name, the days it has use, its colour
+const bars = (p) => plot(p).locator("[data-line]").evaluateAll((l) => l.map((e) => [e.dataset.days, e.dataset.line, getComputedStyle(e).stroke]));
 const lines = (p) => p.locator("[data-chart-tip] p").allInnerTexts();
 const tips = (p) => p.locator("[data-chart-tip]").count();
 const range = (p, days) => daily(p).getByRole("button", { name: `${days}d`, exact: true }).click();
@@ -50,8 +51,8 @@ for (const agent of AGENTS) await check(`3.1 3.4 D5 ${agent}: each range has the
   for (const days of [14, 30, 90]) {
     await range(p, days);
     const from = key(back(days - 1)), want = [...new Set(d.rows.filter((r) => r.d >= from && r.t > 0).map((r) => r.d))].sort(), got = await bars(p);
-    out.push(same([...new Set(got.map((g) => g[0]))], want));
-    for (const [, part, fill] of got) if ((colour[part] ??= fill) !== fill) out.push(["colour moved", part]);
+    out.push(same([...new Set(got.flatMap((g) => g[0].split(" ")))].sort(), want));
+    for (const [, part, stroke] of got) if ((colour[part] ??= stroke) !== stroke) out.push(["colour moved", part]);
   }
   return same([...new Set(out)], [true]);
 });
@@ -146,6 +147,29 @@ await check("C4 D9 Tokens per day: one Tab stop; left, right, Home, End; the mou
   await p.mouse.move(2, 2); out.push(await tips(p) === 0);
   return same([...new Set(out)], [true]);
 });
+await check("3.1 the look: smooth stacked areas, a solid crosshair with a dot per model on the marked day, the newest day at the right edge, no glow, nothing dashed", async () => {
+  const p = await open("?static"), out = [];
+  for (const days of [14, 30, 90]) {
+    await range(p, days); await wait(150);
+    const s = await plot(p).evaluate((e) => {
+      const svg = e.querySelector("svg"), lines = [...svg.querySelectorAll("[data-line]")], areas = svg.querySelectorAll("[data-area]");
+      const top = (path) => Math.min(...path.getAttribute("d").match(/[-\d.]+(?=[,\s]|$)/g).filter((_, i) => i % 2).map(Number));
+      return { same: lines.length === areas.length && lines.length > 0, glow: [...svg.querySelectorAll("*")].some((n) => n.getAttribute("filter") || getComputedStyle(n).filter !== "none"),
+        dashed: [...svg.querySelectorAll("*")].some((n) => getComputedStyle(n).strokeDasharray !== "none"), curved: lines.every((l) => /C/.test(l.getAttribute("d"))), top: top(lines.at(-1)) };
+    });
+    out.push(s.same, !s.glow, !s.dashed, s.curved);
+  }
+  await range(p, 30); await plot(p).scrollIntoViewIfNeeded(); await wait(150);
+  const box = await plot(p).locator("svg").boundingBox(); await p.mouse.move(box.x + box.width - 8, box.y + 100); await wait(200);
+  const m = await plot(p).evaluate((e) => {
+    const svg = e.querySelector("svg"), mark = svg.querySelector("[data-mark]"), r = svg.getBoundingClientRect(), x = +mark.getAttribute("x1");
+    return { shown: getComputedStyle(mark).display !== "none", edge: Math.abs(x - (r.width - 10)) < 1.5, dots: svg.querySelectorAll("[data-dots] circle").length, solid: getComputedStyle(mark).strokeDasharray === "none" };
+  });
+  out.push(m.shown, m.edge, m.solid, m.dots >= 1);
+  await p.mouse.move(2, 2); await wait(200);
+  out.push(await plot(p).locator("[data-dots] circle").count() === 0);
+  return same([...new Set(out)], [true]);
+});
 await check("C4 D9 the calendar, the hours and both lists: one Tab stop each, the arrows of each", async () => {
   const p = await open(), d = await data(p, "heatmap"), projects = await data(p, "projects"), out = [], head = async () => (await lines(p))[0];
   const chart = (title) => card(p, title).locator("[role=group]");
@@ -187,7 +211,7 @@ await check("D7 new usage asks for daily, heatmap, projects and tools once; the 
   out.push(seen.filter(chart).sort());
   return same(out, [[], true, 0, ["daily", "heatmap", "projects", "tools"]]);
 });
-await check("3.10 D6 day and night, 1600 x 900, 1180 x 560 and 400 wide: drawn at the real width, no text under 12px, nothing past a card or the page, bars at most 24px", async () => {
+await check("3.10 D6 day and night, 1600 x 900, 1180 x 560 and 400 wide: drawn at the real width, no text under 12px, nothing past a card or the page", async () => {
   const out = [];
   for (const colorScheme of ["light", "dark"]) for (const [width, height] of [[1600, 900], [1180, 560], [400, 850]]) for (const agent of AGENTS) {
     const p = await open(`?static&source=${agent}`, { colorScheme, viewport: { width, height } });
@@ -198,7 +222,7 @@ await check("3.10 D6 day and night, 1600 x 900, 1180 x 560 and 400 wide: drawn a
         if (main.scrollWidth > main.clientWidth) bad.push("page scrolls sideways");
         for (const s of main.querySelectorAll("section")) {
           const r = s.getBoundingClientRect();
-          for (const e of s.querySelectorAll("svg text, [data-cell], [data-bar], [data-value], [data-col-label], [data-legend] li")) {
+          for (const e of s.querySelectorAll("svg text, [data-cell], [data-line], [data-area], [data-value], [data-col-label], [data-legend] li")) {
             if (e.closest("table")) continue;
             const b = e.getBoundingClientRect();
             if (b.width && (b.left < r.left - 0.5 || b.right > r.right + 0.5)) bad.push(["outside", e.textContent || e.getAttribute("data-cell"), Math.round(b.right - r.right)]);
@@ -207,7 +231,6 @@ await check("3.10 D6 day and night, 1600 x 900, 1180 x 560 and 400 wide: drawn a
         }
         const plot = document.querySelector("[data-daily]"), svg = plot.querySelector("svg");
         if (Math.abs(svg.getBoundingClientRect().width - plot.clientWidth) > 1) bad.push(["width", svg.getBoundingClientRect().width, plot.clientWidth]);
-        for (const e of plot.querySelectorAll("[data-bar]")) if (e.getBBox().width > 24.01) bad.push("wide bar");
         const dates = [...plot.querySelectorAll("[data-date]")].map((e) => e.getBoundingClientRect()).sort((a, b) => a.left - b.left);
         if (dates.some((d, i) => i && d.left < dates[i - 1].right)) bad.push("dates touch");
         const months = [...document.querySelectorAll("[data-col-label]")].map((e) => { const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect(); });
