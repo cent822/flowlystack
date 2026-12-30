@@ -255,4 +255,30 @@ export async function pickerChecks({ APP, open, ready, real, text, fake, G, view
     console.log("     big picture (4,200 nodes): " + seen.join("; "));
     return out.every((x) => x.slice(1).every(Boolean)) || out;
   });
+  await check("4.13 a tick on the 4,200-node picture: the box shows its new state in the very next frame (under 150 ms), unticking and ticking again, in Fans and in Organic", async () => {
+    const p = await open("#/lattice", {}, ""); await ready(p);
+    await p.route(/\/api\/kgraph$/, (r) => r.fulfill({ json: big }));
+    await p.evaluate(() => { location.hash = "#/trash"; }); await p.getByRole("heading", { level: 1, name: "Trash" }).waitFor();
+    await p.evaluate(() => {
+      document.addEventListener("click", () => { const t0 = performance.now(); requestAnimationFrame(() => { window.__first = [Math.round(performance.now() - t0), document.querySelector("[data-lattice-controls] [data-type=prompt]").getAttribute("aria-checked")]; }); }, true);
+      location.hash = "#/lattice";
+    });
+    await p.locator(view + " canvas").waitFor();
+    const ids = snapBig.nodes.filter((_, i) => i % 11 === 0).map((n) => n.id), row = p.locator("[data-lattice-controls] [data-type=prompt]").first(), out = [], seen = [];
+    const calm = () => p.evaluate(async (ids) => {   // the picture has stopped moving
+      const g = document.querySelector("[data-lattice-view]").__graph, snap = () => ids.map((id) => { const n = g.nodeAt(id); return n ? n.x + n.y : 0; });
+      let prev = snap(), still = 0; const start = performance.now();
+      while (performance.now() - start < 60000 && still < 20) { await new Promise((r) => setTimeout(r, 100)); const now = snap(); still = now.every((v, i) => Math.abs(v - prev[i]) < 0.05) ? still + 1 : 0; prev = now; }
+    }, ids);
+    const click = async () => { await p.evaluate(() => { window.__first = null; }); await row.click(); await p.waitForFunction(() => window.__first !== null); return p.evaluate(() => window.__first); };
+    for (const n of ["fans", "organic"]) {
+      await p.locator(B).click(); await p.locator(D).waitFor(); await wait(200); await p.locator(opt(n)).click(); await calm();
+      const off = await click(); await calm();
+      const on = await click(); await calm();
+      seen.push(`${n}: untick ${off[0]} ms, tick ${on[0]} ms`);
+      out.push([n, off[0] < 150, off[1] === "false", on[0] < 150, on[1] === "true"]);
+    }
+    console.log("     first frame after a click: " + seen.join("; "));
+    return out.every((x) => x.slice(1).every(Boolean)) || out;
+  });
 }

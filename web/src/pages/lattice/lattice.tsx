@@ -2,7 +2,7 @@
 // outside request (ids, titles and numbers, never text); this page only reads it. Step 1: the frame and the canvas; step 2: the controls and filters; step 3: the panel, Focus, search and
 // the actions; step 4: the layouts; step 5a: the entities (read fresh on every look and joined to the snapshot in entities.ts). step 5b: Edit colours, Edit kinds, the picker and Build with a local model (the user's colours, kinds and the run are read in colours-data.ts, entities.ts and local-model.tsx).
 // Words are today's (../frontend/js/lattice/home.js).
-import { useEffect, useMemo, useRef } from "react";
+import { useDeferredValue, useEffect, useMemo, useRef } from "react";
 import { replaceAddress, useAddress } from "@/lib/route";
 import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
@@ -24,7 +24,8 @@ export default function Lattice() {
   const retry = async () => { await rebuildKgraph().catch(() => {}); await Promise.all([q.refetch(), layer.refetch(), kinds.refetch()]); };
   const settled = !layer.isPending && !kinds.isPending && !colours.isPending;   // the entity layer, the kinds and the colours have answered (or failed: then the picture has no entities and the table's colours), so it is drawn once
   const ready = !!base && base.n_items >= MIN_ITEMS && !!answer && settled, built = answer?.status.built_at ?? 0;
-  const filters = useFilters(), focus = useFocus();
+  // A tick or a choice is shown at once (the checkbox, the buttons); the picture is cut and redrawn a moment later, so a big graph never holds the click back
+  const filters = useDeferredValue(useFilters()), focus = useDeferredValue(useFocus());
   useEffect(() => () => setSearch(""), []);   // what was typed in the Search box is not kept across a visit
   const snap = useMemo(() => (base && ready ? mergeEntities(base, layer.data, kinds.data?.kinds) : base), [built, ready, layer.data, kinds.data]);   // the base picture with the entities joined
   const sub = useMemo(() => (snap && ready ? subset(snap, filters, focus) : null), [snap, ready, filters, focus]);   // a new picture when the server built a new one, the entities changed or a filter changed; the nodes that stay keep their places
