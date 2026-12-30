@@ -58,6 +58,19 @@ await check("2.2 the cells: none for 0, one for a tiny share, warn from 75%, dan
   const got = await rows(p).evaluateAll((l) => l.map((e) => { const on = [...e.querySelectorAll("[data-cell]")].filter((c) => c.dataset.cell !== "off"); return [on.length, [...new Set(on.map((c) => c.dataset.cell))].join()]; }));
   return same(got, [[0, ""], [1, "on"], [22, "on"], [23, "warn"], [27, "danger"], [30, "danger"]]);
 });
+await check("2.2 the filled cells are the mark colour (teal), by day and by night, never the white or navy ink", async () => {
+  const out = [];
+  for (const theme of ["light", "dark"]) {
+    const p = await open(`?static&theme=${theme}`);
+    out.push(await rows(p).first().evaluate((row) => {
+      const probe = Object.assign(document.createElement("i"), { style: "color:var(--mark)" }); document.body.append(probe);
+      const mark = getComputedStyle(probe).color; probe.remove();
+      const on = [...row.querySelectorAll("[data-cell=on]")].map((c) => getComputedStyle(c).backgroundColor);
+      return on.length > 0 && on.every((c) => c === mark) && mark !== "rgb(249, 250, 251)" && mark !== "rgb(0, 32, 63)";
+    }));
+  }
+  return same(out, [true, true]);
+});
 await check("2.3 click, the arrows, Home and End choose; one Tab stop", async () => {
   const p = await open(), all = await ids(p), out = [await state(p)];
   await rows(p).nth(2).click(); out.push(await state(p));

@@ -23,7 +23,7 @@ export const listed = (sessions: Session[]) => [...sessions].sort((a, b) => Numb
 /** A session using 0.4% of 1M still shows a sliver: any use fills one cell. */
 export const filled = (s: Session) => (s.ctx > 0 ? Math.max(1, Math.round((s.ctx_pct ?? 0) * CELLS)) : 0);
 const level = (share: number) => (share >= 0.9 ? "danger" : share >= 0.75 ? "warn" : "on");
-const FILL = { on: "bg-(--ink)", warn: "bg-(--warn)", danger: "bg-(--bad)" };
+const FILL = { on: "bg-(--mark)", warn: "bg-(--warn)", danger: "bg-(--bad)" };
 const plural = (n: number, word: string, many = word + "s") => `${count(n)} ${n === 1 ? word : many}`;
 
 type Q = { data: Session[] | Na | undefined; errorUpdateCount: number; refetch: () => Promise<{ isError: boolean }> };
