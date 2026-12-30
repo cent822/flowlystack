@@ -11,6 +11,7 @@ FlowlyStack has a new look. Update with the steps in [Updating and backup](docs/
 
 ### Improved
 - **Solid lines everywhere.** The Lattice and the Context windows chart no longer draw dashed lines: lines are solid and told apart by weight and colour.
+- **Tokens per day is now a stacked area chart** by model, drawn as smooth lines with a soft fill, instead of bars. The **Table** switch still shows the exact numbers.
 
 ## [0.2.3] - 2026-12-16
 The path at the top of every page is now clickable, and the app asks before it drops unsaved edits. Update with the steps in [Updating and backup](docs/updating-and-backup.md).

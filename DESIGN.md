@@ -438,6 +438,7 @@ Every control in one toolbar row is 32px high. Search filters as the user types.
 
 ### **Charts**
 - Bars at most 24px wide, 4px rounded top, flat base, 2px gap between stacked parts. Lines 2px.
+- **Area chart (Tokens per day):** one 2px line and one fading fill per series, in the chart colours, on a smooth curve (`monotoneX`). Hover shows a solid 1px crosshair with a dot on each line. A dot marks the newest day. No glow. The single-series line charts (How it grew, the usage trend) use `mark`.
 - Grid lines are 1px solid `line`. Axis text is 12px, weight 500, `muted`.
 - Two or more series always have a legend. Hover or keyboard focus shows a tooltip. A "Show as table" option holds the exact values.
 - One vertical scale per chart.
