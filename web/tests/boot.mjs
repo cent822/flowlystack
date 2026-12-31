@@ -29,3 +29,25 @@ for (const [name, scheme, colour] of [["day", "light", DAY], ["night", "dark", N
     const { seen, after } = await refresh(scheme);
     return same([seen.map((s) => s.bg), seen.map((s) => s.root), seen.map((s) => s.ready), after], [[colour, colour, colour], ["0", "0", "0"], ["", "", ""], { root: "1", ready: "1" }]);
   });
+
+// The page's own data is held back for 1.5 seconds (the Prompts list): the page is drawn at once but hidden, so no empty boxes show; the app appears when the data is in.
+async function slowData() {
+  const c = await window_({ colorScheme: "light" }), r = await c.request.post(URL_ + "api/auth/login", { data: { username: USER, password: PASSWORD } });
+  if (!r.ok()) throw new Error("sign in failed: " + r.status());
+  await c.addInitScript(() => { if (location.protocol === "http:") sessionStorage.setItem("flowlystack-tab", "1"); });
+  const p = await c.newPage();
+  await p.route(/\/api\/prompts(\?|$)/, async (route) => { await wait(1500); await route.continue(); });
+  const t0 = Date.now();
+  await p.goto(URL_ + "#/prompts", { waitUntil: "commit" });
+  await wait(900);
+  const early = await p.evaluate(() => ({ root: getComputedStyle(document.getElementById("root")).opacity, ready: document.documentElement.dataset.ready ?? "" }));
+  await p.waitForFunction(() => document.documentElement.dataset.ready === "1");
+  const took = Date.now() - t0;
+  const after = await p.evaluate(() => ({ root: getComputedStyle(document.getElementById("root")).opacity, rows: document.querySelectorAll("main a, main tr, main li").length > 0 }));
+  await c.close();
+  return { early, took, after };
+}
+await check("refresh with slow data: the page stays hidden until its data is in, then appears finished", async () => {
+  const { early, took, after } = await slowData();
+  return same([early, took >= 1500 && took < 2900, after.root], [{ root: "0", ready: "" }, true, "1"]);
+});

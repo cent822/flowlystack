@@ -1,3 +1,4 @@
+import { type QueryClient, useQueryClient } from "@tanstack/react-query";
 import { Component, type ComponentType, type ReactNode, useEffect, useLayoutEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { PAGES, type PageId, useAddress } from "@/lib/route";
@@ -6,8 +7,19 @@ import { Failed, PageHead } from "@/shared/page";
 import { NotRebuilt } from "./pages/not-rebuilt";
 import { Shell } from "./shell/shell";
 
-/** The first page is drawn (or the app has said why it cannot be): the shell shows itself. Until then a refresh shows only the page colour (index.css, data-boot). */
+/** The first page is drawn with its data (or the app has said why it cannot be): the shell shows itself. Until then a refresh shows only the page colour (index.css, data-boot). */
 const markReady = () => { document.documentElement.dataset.ready = "1"; };
+
+/** Calls `done` once the page has asked for its data and every answer is in (or has failed), and nothing new was asked for 0.2 seconds. Returns the way to stop waiting. */
+function whenQuiet(client: QueryClient, done: () => void) {
+  let timer = 0;
+  const look = () => { clearTimeout(timer); if (client.isFetching() === 0) timer = window.setTimeout(finish, 200); };
+  const finish = () => { stop(); done(); };
+  const unsubscribe = client.getQueryCache().subscribe(look);
+  const stop = () => { clearTimeout(timer); unsubscribe(); };
+  look();
+  return stop;
+}
 
 /** A page is a file of its own, loaded when it is opened for the first time. Not React's lazy(): that holds back every first opening by 0.3 seconds. */
 function page(load: () => Promise<{ default: ComponentType }>) {
@@ -15,7 +27,8 @@ function page(load: () => Promise<{ default: ComponentType }>) {
   function Opened() {
     const [, draw] = useState(false), [error, setError] = useState<unknown>();
     useEffect(() => { if (!Ready) load().then((m) => { Ready = m.default; draw(true); }, setError); }, []);
-    useLayoutEffect(() => { if (Ready) markReady(); });   // before the paint that shows this page: the shell and the page appear together
+    const client = useQueryClient(), shown = !!Ready;
+    useEffect(() => (shown && !document.documentElement.dataset.ready ? whenQuiet(client, markReady) : undefined), [shown, client]);   // the first page is drawn (hidden) and has its data: then the shell and the page appear together; the 3-second safety in index.css covers a slow server
     if (error) throw error;   // Broken, below, says so
     return Ready ? <Ready /> : null;
   }

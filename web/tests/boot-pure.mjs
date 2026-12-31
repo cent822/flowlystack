@@ -29,7 +29,7 @@ step("the CSS hides the app until data-ready, and shows it after 3 seconds anywa
 
 const app = read("../src/App.tsx");
 assert.match(app, /dataset\.ready = "1"/, "App.tsx must set data-ready");
-for (const where of ["useLayoutEffect(() => { if (Ready) markReady(); })", "useLayoutEffect(() => { if (session.isError) markReady(); }", "if (!loadsItself) markReady()", "componentDidUpdate() { if (this.state.broken) markReady(); }"])
+for (const where of ["whenQuiet(client, markReady)", "useLayoutEffect(() => { if (session.isError) markReady(); }", "if (!loadsItself) markReady()", "componentDidUpdate() { if (this.state.broken) markReady(); }"])
   assert.ok(app.includes(where), "App.tsx lost: " + where);
-step("App.tsx reveals the app when a page is drawn, when the server is unreachable, for a page that is not loaded on demand and for a broken page");
+step("App.tsx reveals the app when the first page is drawn and has its data, when the server is unreachable, for a page that is not loaded on demand and for a broken page");
 console.log("all ok");
