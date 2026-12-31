@@ -47,9 +47,9 @@ await check("sizes: button 32px, field 38px with 15px text, chip 22px; no text u
   const small = await p.evaluate(() => [...document.querySelectorAll("body *")].filter((e) => e.childNodes.length && [...e.childNodes].some((n) => n.nodeType === 3 && n.data.trim()) && parseFloat(getComputedStyle(e).fontSize) < 12).length);
   const smoothing = await p.evaluate(() => getComputedStyle(document.body).webkitFontSmoothing);
   const button = await h(p.getByRole("button", { name: "Starred", exact: true })), chip = await h(p.locator("[data-slot=badge]").first());
-  await p.goto(URL_ + await aStudioPrompt(p)); await p.getByRole("button", { name: /^Notes & pictures/ }).click();   // the notes dialog holds form fields (size lg)
+  await p.goto(URL_ + await aStudioPrompt(p)); await p.getByRole("button", { name: /^Notes & pictures/ }).click();   // the notes dialog holds form fields (size lg); the field is measured by offsetHeight: the dialog opens with a scale that getBoundingClientRect would still include
   const field = p.locator("#notes-link"); await field.waitFor(); await p.waitForFunction(() => document.getAnimations().every((a) => a.playState !== "running"));
-  return same([button, await h(field.locator("xpath=ancestor::*[@data-slot='input-control'][1]")), await field.evaluate((e) => getComputedStyle(e).fontSize), chip, small, smoothing], [32, 38, "15px", 22, 0, "auto"]);
+  return same([button, await field.locator("xpath=ancestor::*[@data-slot='input-control'][1]").evaluate((e) => e.offsetHeight), await field.evaluate((e) => getComputedStyle(e).fontSize), chip, small, smoothing], [32, 38, "15px", 22, 0, "auto"]);
 });
 await check("keyboard: Tab moves to the next choice with a visible ring, Space picks it", async () => {
   const p = await open();
