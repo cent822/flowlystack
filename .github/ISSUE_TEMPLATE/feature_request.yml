@@ -7,7 +7,7 @@ body:
       value: |
         Thank you for sharing an idea. Please search the existing issues first.
 
-        FlowlyStack stays local (no cloud, no tracking) and simple (plain files, no build step). Ideas that fit that are the easiest to say yes to.
+        FlowlyStack stays local (no cloud, no tracking) and simple (plain files). Ideas that fit that are the easiest to say yes to.
   - type: textarea
     id: problem
     attributes:

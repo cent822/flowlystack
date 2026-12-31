@@ -1,4 +1,16 @@
 # FlowlyStack: one image for linux/amd64 and linux/arm64 (Mac Intel and Apple Silicon, Linux, Windows, Raspberry Pi on a 64-bit OS).
+# The web app is built once on the build computer's own processor (the output is plain files, the same for both): Node never runs
+# under emulation and the final image holds no Node. `vite build` only: `npm run build` also type-checks web/tests, which stays out
+# of the image (the type check is the CI web job's).
+FROM --platform=$BUILDPLATFORM node:24-slim AS web
+WORKDIR /web
+COPY web/package.json web/package-lock.json ./
+RUN npm ci
+COPY web/index.html web/login.html web/vite.config.ts web/tsconfig.json ./
+COPY web/public ./public
+COPY web/src ./src
+RUN npx vite build
+
 FROM python:3.12-slim
 
 # One dependency list, like run.sh: pyproject.toml. Copied first so a code change does not reinstall everything.
@@ -8,7 +20,9 @@ COPY pyproject.toml ./
 RUN uv pip install --system --no-cache -r pyproject.toml
 
 COPY backend ./backend
-COPY frontend ./frontend
+COPY --from=web /web/dist ./web/dist
+# The font and CossUI licence texts travel with the built fonts (the OFL asks for it).
+COPY web/licenses ./licenses
 COPY hooks ./hooks
 COPY CHANGELOG.md ./
 COPY docker/entrypoint.sh /usr/local/bin/entrypoint.sh

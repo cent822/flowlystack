@@ -17,7 +17,7 @@ On the right:
 | Part | What it shows |
 |---|---|
 | **In context** and **free** | The size of the context at the model's latest reply, and the room left |
-| **How it grew** | The context size reply by reply. A dashed line marks each compaction, with the size just before it. Hover to read any point |
+| **How it grew** | The context size reply by reply. A line marks each compaction, with the size just before it. Hover to read any point |
 | **What fills it** | The context split into system prompt, tools, memory files, skills, messages and so on |
 
 ## Where the numbers come from

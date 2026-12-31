@@ -1,0 +1,39 @@
+{
+  "name": "flowlystack-web",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "build:test": "vite build --config tests/app/vite.config.ts",
+    "check": "npm run build && npm run build:test && node tests/browser.mjs"
+  },
+  "dependencies": {
+    "@base-ui/react": "1.9.0",
+    "@dagrejs/dagre": "3.1.5",
+    "@tanstack/react-query": "5.108.7",
+    "class-variance-authority": "0.7.1",
+    "clsx": "2.1.1",
+    "d3": "7.9.0",
+    "lucide-react": "1.89.0",
+    "qrcode-generator": "1.4.4",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "tailwind-merge": "3.7.3"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "4.3.5",
+    "@types/d3": "7.4.3",
+    "@types/node": "24.19.5",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.1",
+    "playwright-core": "1.65.2",
+    "tailwindcss": "4.3.5",
+    "typescript": "7.0.2",
+    "vite": "8.4.2"
+  }
+}

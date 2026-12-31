@@ -12,16 +12,18 @@ or not, so nobody can claim a freshly exposed server: create the account on the 
 from __future__ import annotations
 
 import os
-from urllib.parse import quote, urlparse
+import re
+from html.parser import HTMLParser
+from pathlib import Path
+from urllib.parse import quote, unquote, urlparse
 
 from fastapi import APIRouter, Body, HTTPException, Request
 from fastapi.responses import JSONResponse, RedirectResponse, Response
 
-from . import auth, profilestore, whatsnew
+from . import auth, config, profilestore, whatsnew
 
 router = APIRouter(prefix="/api/auth")
-PUBLIC_PREFIXES = ("/css/", "/fonts/")                      # what the login page is drawn with
-PUBLIC_FILES = {"/login", "/login.html", "/js/login.js", "/js/theme.js", "/favicon.ico"}
+PUBLIC_FILES = {"/login", "/login.html", "/favicon.svg"}   # the built login page's own files are added by login_files()
 PROXY_HEADERS = ("x-forwarded-for", "forwarded", "x-real-ip", "x-forwarded-host", "x-forwarded-proto")
 UNSAFE = {"POST", "PUT", "PATCH", "DELETE"}
 
@@ -65,8 +67,86 @@ def cross_site(request: Request) -> bool:
         return True
 
 
+MAX_LOGIN_FILES = 200
+_STATIC_IMPORT = re.compile(r"""(?:\bfrom|\bimport)\s*["']([^"']+)["']""")   # from"./x.js", import"./x.js"; NOT import("./x.js"), the lazy kind
+_CSS_URL = re.compile(r"""url\(\s*(["']?)([^)"']*?)\1\s*\)""", re.I)
+
+
+class _Links(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.found: list[str] = []
+
+    def handle_starttag(self, tag, attrs):
+        self.found += [v for k, v in attrs if k in ("src", "href") and v]
+
+
+def _ref(ref: str, here: Path, root: Path) -> Path | None:
+    """The file inside `root` that `ref` (written in the file `here`) names, or None: another site, data:, a path with .., a missing file, a file that resolves outside root."""
+    u = urlparse(ref.strip())
+    if u.scheme or u.netloc or not u.path or ".." in unquote(u.path).replace("\\", "/").split("/"):
+        return None
+    p = unquote(u.path)
+    try:
+        f = ((root / p.lstrip("/")) if p.startswith("/") else (here.parent / p)).resolve()
+        f.relative_to(root)
+    except (OSError, ValueError):
+        return None
+    return f if f.is_file() else None
+
+
+def derive_login_files(web: Path) -> frozenset[str]:
+    """The URL paths of the files the built login page loads, worked out from `web`/login.html: the files it links, the files the
+    CSS among them names with url() (the fonts), and the files the JS among them imports statically, and again for those.
+    Not followed: dynamic import(), outside addresses, data: URLs, paths with .., files that are missing or outside `web`; 200 files at most."""
+    try:
+        root, page = web.resolve(), (web / "login.html").resolve()
+        page.relative_to(root)
+        if not page.is_file():
+            return frozenset()
+        links = _Links()
+        links.feed(page.read_text("utf8", "replace"))
+    except (OSError, ValueError):
+        return frozenset()
+    found: dict[Path, None] = {}
+    todo = [(r, page) for r in links.found]
+    while todo and len(found) < MAX_LOGIN_FILES:
+        ref, here = todo.pop(0)
+        f = _ref(ref, here, root)
+        if f is None or f == page or f in found:
+            continue
+        found[f] = None
+        kind = f.suffix.lower()
+        if kind not in (".css", ".js", ".mjs"):
+            continue
+        try:
+            text = f.read_text("utf8", "replace")
+        except OSError:
+            continue
+        pattern = _CSS_URL if kind == ".css" else _STATIC_IMPORT
+        todo += [(m.group(2) if kind == ".css" else m.group(1), f) for m in pattern.finditer(text)]
+    return frozenset("/" + f.relative_to(root).as_posix() for f in found)
+
+
+_login_cache: tuple = (None, frozenset())
+
+
+def login_files() -> frozenset[str]:
+    """derive_login_files for the served folder, worked out again only when login.html changes (its time and size): a rebuild with new hashes is picked up while the server runs."""
+    global _login_cache
+    web = config.FRONTEND_DIR
+    try:
+        s = (web / "login.html").stat()
+        key = (str(web), s.st_mtime_ns, s.st_size)
+    except OSError:
+        key = (str(web), None, None)
+    if _login_cache[0] != key:
+        _login_cache = (key, derive_login_files(web))
+    return _login_cache[1]
+
+
 def _public(path: str) -> bool:
-    return path in PUBLIC_FILES or path.startswith(PUBLIC_PREFIXES) or path.startswith("/api/auth/")
+    return path in PUBLIC_FILES or path.startswith("/api/auth/") or path in login_files()
 
 
 async def gate(request: Request, call_next):

@@ -13,7 +13,7 @@ OLLAMA_DB_PATH = Path(os.environ.get("FLOWLYSTACK_OLLAMA_DB") or ROOT / "data" /
 CODEX_DB_PATH = Path(os.environ.get("FLOWLYSTACK_CODEX_DB") or ROOT / "data" / "codex.db")
 # Settings saved from the Settings page, and the API keys typed there (test folder via FLOWLYSTACK_SETTINGS_DIR). Both gitignored.
 SETTINGS_DIR = Path(os.environ.get("FLOWLYSTACK_SETTINGS_DIR") or ROOT / "data")
-FRONTEND_DIR = ROOT / "frontend"
+FRONTEND_DIR = Path(os.environ.get("FLOWLYSTACK_WEB_DIR") or ROOT / "web" / "dist")   # the built React app; the variable points a check at another folder
 
 DEFAULTS = {
     # Context window per model prefix. A session that ever exceeds 200k is treated as 1M.

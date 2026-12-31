@@ -60,9 +60,6 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version: "22"
       # The same install the Dockerfile does: the one dependency list in pyproject.toml, exact versions.
       - name: Install the dependencies
         run: |
@@ -70,6 +67,36 @@ jobs:
           uv pip install --system -r pyproject.toml
       - name: Run every check that needs no server
         run: python scripts/run_ci_checks.py
+
+  web:
+    name: Web app (build and node tests)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # The React app in web/: the same build the Docker image does (plus the type check), and the node-only tests. The browser suite
+    # (npm run check) stays a local rule: it is built for one computer with many ports. check_auth_api.py stays a by-hand release check.
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Install the packages (exact versions from the lock file)
+        working-directory: web
+        run: npm ci
+      - name: Type check and build
+        working-directory: web
+        run: npm run build
+      # login-pure.mjs reads the built login page, so the build comes first.
+      - name: Node-only tests
+        working-directory: web
+        run: |
+          for f in tests/*-pure.mjs; do
+            echo "== $f"
+            node "$f"
+          done
 
   windows-installer:
     name: Windows installer (install.ps1)

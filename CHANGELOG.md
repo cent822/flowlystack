@@ -2,6 +2,31 @@
 
 What changed in each release, newest first. The app shows this page under **What's new**.
 
+## [0.3.0] - 2026-12-30
+FlowlyStack has a new look. Update with the steps in [Updating and backup](docs/updating-and-backup.md).
+
+### Heads up
+- **A new look for everyone.** The type, the spacing and the buttons are new; the colours stay mint and navy, in day and night as before. **Your data is not touched**: your prompts, settings, login, projects and documents are read as they are, and the shortcuts and settings are where they were. **Back up your prompts folder first**, as before any update. If you want to go back, stop FlowlyStack and start the last 0.2.x image with the same data folder ([how](docs/updating-and-backup.md#updating-to-030)).
+- **Running from source needs Node.js.** `./run.sh` now builds the web app when Node.js 22.12 or later is installed. Without it the server starts but the page says the web app is not built. The Docker image needs nothing extra.
+
+### Improved
+- **Solid lines everywhere.** The Lattice and the Context windows chart no longer draw dashed lines: lines are solid and told apart by weight and colour.
+- **Tokens per day is now a stacked area chart** by model, drawn as smooth lines with a soft fill, instead of bars. The **Table** switch still shows the exact numbers.
+
+## [0.2.3] - 2026-12-16
+The path at the top of every page is now clickable, and the app asks before it drops unsaved edits. Update with the steps in [Updating and backup](docs/updating-and-backup.md).
+
+### New
+- **Clickable path (breadcrumb).** In a path such as **Workspace / Prompt Studio / My prompt**, the first part opens a menu of its pages, and the feature's name takes you to its main page with your last filters. A collection or Linkshell project in the middle of the path opens it. **⌘ + click** opens a page in a new tab. See [Settings and keyboard shortcuts](docs/settings-and-shortcuts.md).
+
+### Improved
+- **The path names what you have open** in Collections, Linkshell, the Gallery and Settings too, not only in the Library and Studio.
+
+### Fixed
+- **Unsaved edits are no longer lost without a question.** If you edited a prompt or a setting and then clicked the sidebar or chose a page with ⌘K, the edit was dropped. The app now asks first. The browser's own Back button still can't ask, so save before you use it.
+- **Back on a prompt always goes to the list.** If you had visited another feature in between, it could return you there instead.
+- **Linkshell:** after you chose to discard a block's text, the browser could still warn about unsaved changes when you closed the tab.
+
 ## [0.2.2] - 2026-12-03
 A Studio prompt's note, pictures and link now open in one window, and a new key takes you back to a feature's main page. Update with the steps in [Updating and backup](docs/updating-and-backup.md).
 

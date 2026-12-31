@@ -23,7 +23,7 @@ Open **Settings** from the account button at the bottom of the left sidebar, or 
 | **Connections** | The address of your **Ollama**, a **Check connection** button, and **Other runtimes**: LM Studio, llama.cpp, vLLM, Jan, LocalAI or any service that speaks the OpenAI style of API (one you host, Hugging Face, OpenAI and others). You type the address and, if needed, a key. A key is stored only on your computer and is never shown again, exported or put into a chat. Opening a page that lists models asks each connection for its model names, using the key but never your text. |
 | **MCP** | Let AI agents use FlowlyStack: the on and off switch, the address, tokens, ready-made connect commands and a list of what agents saved, with Undo. A step-by-step guide is in [Connect an AI agent (MCP)](mcp-setup.md). |
 
-### Knowledge, Assistant and Prompt Studio
+### Studio
 
 | Page | What is on it |
 |---|---|
@@ -93,6 +93,17 @@ Open **Settings > Keyboard**, press the button that shows a shortcut, then press
 - **Arrow keys and Enter** move through lists (the Library, Studio and Linkshell lists) and open the highlighted item.
 - **← and →** move between the Gallery slides.
 - **Linkshell canvas keys** (such as Delete for a selected block or link, and Enter to open a block's panel) are fixed and can't be changed.
+
+## The path at the top of the page
+
+The path in the top bar (for example **Workspace / Prompt Studio / My prompt**) is clickable:
+
+- The **first part** (Workspace, Knowledge, Account) opens a menu of its pages.
+- The **feature's name** goes to its main page, like ⌘⇧B.
+- A **collection** or **Linkshell project** in the middle of the path opens it.
+- **⌘ + click** opens the page in a new tab.
+
+If you have unsaved edits, FlowlyStack asks before a link, the sidebar or the command palette takes you away. The browser's own Back button can't ask, so save first when you use it. Text you typed in a Linkshell block is kept while you visit other features, so FlowlyStack asks only when you leave for the project list or another project.
 
 ## The command palette
 
