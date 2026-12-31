@@ -12,13 +12,13 @@
     "check": "npm run build && npm run build:test && node tests/browser.mjs"
   },
   "dependencies": {
-    "@base-ui/react": "1.9.0",
+    "@base-ui/react": "1.10.0",
     "@dagrejs/dagre": "3.1.5",
-    "@tanstack/react-query": "5.108.7",
+    "@tanstack/react-query": "5.108.9",
     "class-variance-authority": "0.7.1",
     "clsx": "2.1.1",
-    "d3": "7.9.0",
-    "lucide-react": "1.89.0",
+    "d3": "7.9.2",
+    "lucide-react": "1.96.0",
     "qrcode-generator": "1.4.4",
     "react": "19.3.1",
     "react-dom": "19.3.1",
@@ -28,12 +28,12 @@
     "@tailwindcss/vite": "4.3.5",
     "@types/d3": "7.4.3",
     "@types/node": "24.19.5",
-    "@types/react": "19.3.3",
+    "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
-    "@vitejs/plugin-react": "6.3.1",
-    "playwright-core": "1.65.2",
+    "@vitejs/plugin-react": "6.4.0",
+    "playwright-core": "1.66.1",
     "tailwindcss": "4.3.5",
-    "typescript": "7.0.2",
-    "vite": "8.4.2"
+    "typescript": "7.1.2",
+    "vite": "8.4.5"
   }
 }
