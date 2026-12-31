@@ -1,5 +1,5 @@
 # **FlowlyStack DESIGN.md**
-**Version:** 3.1
+**Version:** 3.2
 **Name:** FlowlyStack Theme 02
 **Description:** A calm, modern look for FlowlyStack. Light grey and white surfaces by day, navy by night, mint buttons and a deeper teal for small marks and controls, a logo in colour, and Figtree for all interface text. Day and night are both required. The app is built with React and CossUI; this file is the look, and it is the single source of truth for colours, type, spacing, components and the rules that apply to every screen.
 
@@ -7,6 +7,7 @@
 
 - **One theme.** Every value here is in the app today. The earlier look (0.2.x and before) is in git history and in the tag `v0.2.3`. Its palette lives on here (mint and navy); do not copy any other value from it.
 - **The values live in one place in the code:** `web/src/theme/theme02.css` applies them to CossUI without changing CossUI's own component files (`web/src/components/ui/`, never edited). Components use role names and never a hex value. The table "Role names in the code" says which variable is which role.
+- **Build with the CossUI components first.** Use the CossUI components from `web/src/components/ui/` before writing your own; never edit them, and style them only through `theme02.css`.
 - **Rules that apply to every screen** are in their own sections: lines are solid, dialogs fit the window at any zoom, responsive and mobile, and the Linkshell canvas.
 - **Parts marked "Rule to start from"** are written down but have no long history yet. They follow the same rules; look at them by eye when you first build on them.
 - Change this file only when the project owner asks for it. A changed colour is checked again for contrast; a changed chart colour also for colour blindness.
@@ -605,3 +606,4 @@ Don’t:
 ## History
 - **3.0** (0.3.0): the Theme 02 look replaces the earlier look. The earlier file is in git history and in the tag `v0.2.3`.
 - **3.1** (0.3.0): the colours are the earlier app's palette (mint and navy by day, laguna and cold blue on navy by night) with a deeper teal for controls and small marks; the orange accent and the flat logo are gone, the logo is in colour; new roles `button`, `control`, `mark`, `logo-*`; `ink` stays the colour of lines and meters. Everything else of 3.0 (type, spacing, corners, components) is unchanged.
+- **3.2** (after 0.3.0): one line added to "How to use this document": use the CossUI components first, never edit them, style them only through `theme02.css`. No value changed.
