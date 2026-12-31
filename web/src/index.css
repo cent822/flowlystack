@@ -152,6 +152,8 @@
     --secondary-foreground: var(--color-neutral-100);
 }
 
-/* A refresh shows only the page colour until the first page is drawn (src/App.tsx sets data-ready on <html>). If that never happens, the app shows itself after 3 seconds anyway. Only the app's root has data-boot, not the login page's. */
-html:not([data-ready]) #root[data-boot] { opacity: 0; animation: boot-reveal 0.01s 3s forwards; }
-@keyframes boot-reveal { to { opacity: 1; } }
+/* A refresh shows only the page colour until the first page is drawn (src/App.tsx sets data-shown on <html>). If that never happens, the app shows itself after 3 seconds anyway. Only the app's root has data-boot, not the login page's.
+   visibility as well as opacity: a scroll bar of hidden content is still painted at opacity 0, not when it is hidden; and the page itself does not scroll meanwhile. */
+html:not([data-shown]) #root[data-boot] { opacity: 0; visibility: hidden; animation: boot-reveal 0.01s 3s forwards; }
+html:not([data-shown]):has(#root[data-boot]) { overflow: hidden; }
+@keyframes boot-reveal { to { opacity: 1; visibility: visible; } }
