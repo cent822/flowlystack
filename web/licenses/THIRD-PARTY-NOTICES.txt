@@ -57,7 +57,7 @@ delaunator 5.1.0  (ISC)
 iconv-lite 0.6.3  (MIT)
 internmap 2.0.3  (ISC)
 lucide-react 1.96.0  (ISC)
-qrcode-generator 1.4.4  (MIT)
+qrcode-generator 2.0.4  (MIT)
 react 19.3.1  (MIT)
 react-dom 19.3.1  (MIT)
 reselect 5.4.0  (MIT)
@@ -1065,4 +1065,4 @@ SOFTWARE.
 Packages that ship no licence file
 ================================================================================
 
-qrcode-generator 1.4.4 (MIT, https://github.com/kazuhikoarase/qrcode-generator): its licence text is in qrcode.NOTICE.txt, next to this file.
+qrcode-generator 2.0.4 (MIT, https://github.com/kazuhikoarase/qrcode-generator): its licence text is in qrcode.NOTICE.txt, next to this file.
