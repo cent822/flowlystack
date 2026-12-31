@@ -83,7 +83,7 @@ function New() {
       <section aria-label="Prompt" className="panel flex min-w-0 flex-col gap-3 p-4">
         <div className="relative min-h-36 flex-1">
           <Textarea
-            ref={text} aria-label="Prompt text" placeholder="Write the prompt. Use {{name}} for a part that changes each time." spellCheck={false} value={draft.text} onChange={(e) => edit({ text: e.target.value })}
+            ref={text} aria-label="Prompt text" placeholder="Write the prompt." spellCheck={false} value={draft.text} onChange={(e) => edit({ text: e.target.value })}
             className="absolute inset-0 grid text-base sm:text-base [&>textarea]:field-sizing-fixed [&>textarea]:h-full [&>textarea]:min-h-0 [&>textarea]:resize-none [&>textarea]:leading-[1.55]"
           />
         </div>
