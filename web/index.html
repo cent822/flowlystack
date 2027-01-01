@@ -14,9 +14,14 @@
       document.documentElement.classList.toggle("dark", m === "dark" || (m !== "light" && matchMedia("(prefers-color-scheme: dark)").matches));
     })();
   </script>
+  <style>
+    /* The page colour of day and night (--page in src/theme/theme02.css; tests/boot-pure.mjs keeps them equal): a refresh shows this and nothing else until the first page is drawn. */
+    html { background: #F9FAFB; }
+    html.dark { background: #12141F; }
+  </style>
 </head>
 <body>
-  <div id="root"></div>
+  <div id="root" data-boot></div>
   <script type="module" src="/src/main.tsx"></script>
 </body>
 </html>

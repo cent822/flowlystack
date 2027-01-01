@@ -1,4 +1,5 @@
-import { Component, type ComponentType, type ReactNode, useEffect, useState } from "react";
+import { type QueryClient, useQueryClient } from "@tanstack/react-query";
+import { Component, type ComponentType, type ReactNode, useEffect, useLayoutEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { PAGES, type PageId, useAddress } from "@/lib/route";
 import { useSession } from "@/lib/session";
@@ -6,15 +7,32 @@ import { Failed, PageHead } from "@/shared/page";
 import { NotRebuilt } from "./pages/not-rebuilt";
 import { Shell } from "./shell/shell";
 
+/** The first page is drawn with its data (or the app has said why it cannot be): the shell shows itself. Until then a refresh shows only the page colour (index.css, data-boot). */
+const markReady = () => { document.documentElement.dataset.shown = "1"; };
+
+/** Calls `done` once the page has asked for its data and every answer is in (or has failed), and nothing new was asked for 0.06 seconds (the time one answer needs to start the next request that depends on it). Returns the way to stop waiting. */
+function whenQuiet(client: QueryClient, done: () => void) {
+  let timer = 0;
+  const look = () => { clearTimeout(timer); if (client.isFetching() === 0) timer = window.setTimeout(finish, 60); };
+  const finish = () => { stop(); done(); };
+  const unsubscribe = client.getQueryCache().subscribe(look);
+  const stop = () => { clearTimeout(timer); unsubscribe(); };
+  look();
+  return stop;
+}
+
 /** A page is a file of its own, loaded when it is opened for the first time. Not React's lazy(): that holds back every first opening by 0.3 seconds. */
 function page(load: () => Promise<{ default: ComponentType }>) {
   let Ready: ComponentType | undefined;
-  return function Opened() {
+  function Opened() {
     const [, draw] = useState(false), [error, setError] = useState<unknown>();
     useEffect(() => { if (!Ready) load().then((m) => { Ready = m.default; draw(true); }, setError); }, []);
+    const client = useQueryClient(), shown = !!Ready;
+    useEffect(() => (shown && !document.documentElement.dataset.shown ? whenQuiet(client, markReady) : undefined), [shown, client]);   // the first page is drawn (hidden) and has its data: then the shell and the page appear together; the 3-second safety in index.css covers a slow server
     if (error) throw error;   // Broken, below, says so
     return Ready ? <Ready /> : null;
-  };
+  }
+  return Object.assign(Opened, { loadsItself: true });
 }
 const Prompt = page(() => import("./pages/library/prompt"));
 const Project = page(() => import("./pages/linkshell/project"));
@@ -39,6 +57,7 @@ const fonts = Promise.race([document.fonts.load("500 15px Figtree").catch(() => 
 export function App() {
   const session = useSession(), [ready, setReady] = useState(false);
   useEffect(() => { fonts.then(() => setReady(true)); }, []);
+  useLayoutEffect(() => { if (session.isError) markReady(); }, [session.isError]);   // the "cannot reach the server" page is shown at once
   if (session.isError) return <Unreachable busy={session.isFetching} retry={() => session.refetch()} />;
   return session.data && ready ? <Shell><Page /></Shell> : null;   // empty until the server has said who this is
 }
@@ -47,6 +66,8 @@ function Page() {
   const { page, parts } = useAddress();
   const one = !parts.length ? undefined : page === "prompts" ? Prompt : page === "studio" ? (parts[0] === "new" ? StudioNew : StudioPrompt) : page === "collections" ? OneCollection : page === "linkshell" ? Project : undefined;
   const Built = one ?? BUILT[page] ?? NotRebuilt;
+  const loadsItself = !!(Built as { loadsItself?: boolean }).loadsItself;
+  useLayoutEffect(() => { if (!loadsItself) markReady(); }, [loadsItself]);   // a page that is not loaded on demand (the "not rebuilt" one) is there at once
   return <Broken key={page} title={PAGES[page]}><Built /></Broken>;
 }
 
@@ -54,6 +75,8 @@ function Page() {
 class Broken extends Component<{ title: string; children: ReactNode }, { broken: boolean }> {
   state = { broken: false };
   static getDerivedStateFromError() { return { broken: true }; }
+  componentDidMount() { if (this.state.broken) markReady(); }
+  componentDidUpdate() { if (this.state.broken) markReady(); }   // the message below is the first page drawn
   render() {
     if (!this.state.broken) return this.props.children;
     return (
