@@ -2,6 +2,20 @@
 
 What changed in each release, newest first. The app shows this page under **What's new**.
 
+## [0.3.1] - 2027-01-01
+A calmer refresh, a tidier note in Prompt Studio, and updated libraries. Update with the steps in [Updating and backup](docs/updating-and-backup.md).
+
+### Heads up
+- **A Studio note now goes under the prompt in an export.** It is no longer a line in the Markdown header and no longer listed in **Properties**. A Markdown or plain text export ends with a `---` line and your note, when the prompt has one; the JSON export keeps its `note` field. Nothing stored changes: your notes are where they were, in **Notes & pictures**.
+
+### Improved
+- **A refresh shows a plain page first.** When you reload the browser (⌘R), the app no longer flashes its empty layout. You see the page colour, light or dark, for about half a second, and then the finished page appears, with no scroll bar on the way.
+- **Properties is only for properties.** The window no longer lists your note, the button's count leaves it out, and `note` is refused as a property name: the note has its own window.
+- **Libraries updated.** Collections now reads PDFs with pypdf 7 (the text came out the same on the PDFs we compared). Also updated: FastAPI, Uvicorn and LanceDB, the QR code library for the two-step setup (qrcode-generator 2.0.4), and nine web app libraries.
+
+### Fixed
+- **The new prompt editor no longer suggests `{{name}}`.** FlowlyStack does not fill those in, so the hint said "Write the prompt. Use {{name}} for a part that changes each time." Now it says "Write the prompt."
+
 ## [0.3.0] - 2026-12-30
 FlowlyStack has a new look. Update with the steps in [Updating and backup](docs/updating-and-backup.md).
 
