@@ -174,7 +174,7 @@ await check("3.9 Save keeps the note and the link only: unsaved text, title, tag
   await opener(p).click(); await note(p).fill("Name the season."); await url(p).fill("https://example.com/pond"); await note(p).focus(); await p.keyboard.press("Meta+Enter"); await gone(box(p)); await toast(p, "Saved.");
   const d = await saved(p);
   out.push(d.meta.note, d.meta.link.url, d.title, d.text, d.meta.tags, d.meta.status, seen.slice(), await title(p).inputValue(), await text(p).inputValue(), await p.locator("input[data-tags]").inputValue());
-  out.push(await main(p).getByRole("button", { name: /^Properties \(2\)/ }).count());
+  out.push(await main(p).getByRole("button", { name: /^Properties \(1\)/ }).count());   // the note is a property too, but not counted in Properties
   await opener(p).click(); await note(p).fill(""); await inBox(p, "Save").click(); await gone(box(p)); out.push((await saved(p)).meta.properties);
   return same(out, ["Name the season.", "https://example.com/pond", "Pond colour namer", WORDS, ["writing"], "draft", ["PATCH"], "Typed", "typed words", "typed", 1, [{ key: "purpose", value: "Colours." }]]);
 });
@@ -205,13 +205,13 @@ await check("S5-R7 3.3 a picture dropped anywhere in the dialog, or pasted, is a
   await inBox(p, "Cancel").click(); await gone(box(p)); await give(text(p), "paste", "closed"); await wait(400); out.push((await saved(p)).meta.images.length);
   return same(out, [true, true, true, false, false, ["onnote.png", "ontitle.png", "pasted.png"], 4]);
 });
-await check("3.11 the export carries the note, and no picture or link", async () => {
+await check("3.11 the export carries the note under the text after ---, not in the header, and no picture or link", async () => {
   const p = await open({ pictures: 1, dialog: false });
   await p.evaluate(() => { window.saved = ""; window.showSaveFilePicker = async () => ({ createWritable: async () => ({ write: async (b) => { window.saved += b; }, close: async () => {} }) }); });
   await opener(p).click(); await note(p).fill("In the file."); await url(p).fill("https://example.com/not-in-file"); await inBox(p, "Save").click(); await gone(box(p));
   await button(p, "More actions").click(); await p.getByRole("menuitem", { name: "Markdown (.md)" }).click(); await wait(200);
   const out = await p.evaluate(() => window.saved);
-  return same([out.includes('note: "In the file."'), /example\.com|images|p0\.png/.test(out)], [true, false]);
+  return same([out.includes("\n---\n\nIn the file.\n"), out.includes("note:"), /example\.com|images|p0\.png/.test(out)], [true, false, false]);
 });
 await check("3.12 ⌘K Notes & pictures opens the dialog on a prompt, also over an older version; elsewhere it opens the list", async () => {
   const p = await open({ dialog: false }), out = [], run = async (words) => { await p.keyboard.press("Meta+k"); await p.getByRole("dialog").getByRole("combobox").fill(words); await p.keyboard.press("Enter"); };
