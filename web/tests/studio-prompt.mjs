@@ -45,7 +45,7 @@ async function fresh(options) {
 await check("2.1 a new prompt: the words, the cursor in the title, the count, the breadcrumb; no star, versions or Properties", async () => {
   const p = await fresh(), out = [await title(p).evaluate((e) => e === document.activeElement), await title(p).getAttribute("placeholder"), await p.locator("[data-sub] > span").allInnerTexts(), await text(p).getAttribute("placeholder"), await crumb(p), await p.locator("[data-count-line]").innerText()];
   await text(p).fill("three short words"); out.push(await p.locator("[data-count-line]").innerText(), await main(p).getByRole("button", { name: /^(Star|Properties|More actions|\+ Note|Copy)/ }).count());
-  return same(out, [true, "Title (optional)", ["New prompt", "Not saved yet"], "Write the prompt. Use {{name}} for a part that changes each time.", "New prompt", "0 words · 0 characters", "3 words · 17 characters", 0]);
+  return same(out, [true, "Title (optional)", ["New prompt", "Not saved yet"], "Write the prompt.", "New prompt", "0 words · 0 characters", "3 words · 17 characters", 0]);
 });
 await check("2.2 2.3 no text is refused and nothing is written; ⌘S from the tags saves; the address is replaced, so Back goes to the list", async () => {
   const p = await signedIn("#/studio", {}, APP), out = [], seen = writes(p);
