@@ -11,14 +11,21 @@ export type Format = keyof typeof FORMATS;
 /** What goes into a file: the title, tags, note and text as on screen, saved or not. */
 export type Content = { id: string; title: string; text: string; tags: string[]; note: string; starred: boolean; version: string };
 /** What the page adds: `front` lines at the end of a Markdown header, `json` fields between `starred` and `version`.
- *  `note: false` leaves the note out of the Markdown header (Prompt Studio decides there itself). */
-export type Extra = { front: string[]; json: Record<string, unknown>; note?: boolean };
+ *  `note: false` leaves the note out of the Markdown header (Prompt Studio decides there itself). `after` goes under the text of a
+ *  Markdown or plain text file, after a `---` line (Prompt Studio's note); nothing is added when it is empty. */
+export type Extra = { front: string[]; json: Record<string, unknown>; note?: boolean; after?: string };
+
+/** The text, then `---` and what goes under it. */
+function under(text: string, after: string | undefined) {
+  const more = (after ?? "").replace(/\r\n/g, "\n").replace(/\n+$/, "");
+  return more.trim() ? text + (text.endsWith("\n") ? "" : "\n") + "\n---\n\n" + more + "\n" : text;
+}
 
 export function exportBody(format: Format, c: Content, extra: Extra) {
-  if (format === "txt") return c.text;
+  if (format === "txt") return under(c.text, extra.after);
   if (format === "md") {
     const front = ["---", `title: ${JSON.stringify(c.title)}`, ...(c.tags.length ? [`tags: ${JSON.stringify(c.tags)}`] : []), ...(c.note && extra.note !== false ? [`note: ${JSON.stringify(c.note)}`] : []), ...extra.front, "---", ""];
-    return front.join("\n") + "\n" + c.text + (c.text.endsWith("\n") ? "" : "\n");
+    return front.join("\n") + "\n" + under(c.text + (c.text.endsWith("\n") ? "" : "\n"), extra.after);
   }
   return JSON.stringify({ id: c.id, title: c.title, text: c.text, tags: c.tags, note: c.note, starred: c.starred, ...extra.json, version: c.version }, null, 2) + "\n";
 }
@@ -57,16 +64,18 @@ function yamlField(key: string, value: string) {
 
 type Studio = { status: string; properties: { key: string; value: string }[]; variables: string[]; derived_from: unknown; ts: number };
 
-/** What Prompt Studio adds to a file, all as on screen. Its note is one of the properties. */
+/** What Prompt Studio adds to a file, all as on screen. Its note is one of the properties, but not a line of the header: it goes under the text. */
 export function studioExport({ status, properties, variables, derived_from, ts }: Studio): Extra {
   // The documentation fields are properties with these names
-  const field = (name: string) => properties.find((p) => p.key.trim().toLowerCase().replace(/[\s-]+/g, "_").replace(/^when_to_use(_it)?$/, "use_when") === name)?.value ?? "";
+  const id = (key: string) => key.trim().toLowerCase().replace(/[\s-]+/g, "_").replace(/^when_to_use(_it)?$/, "use_when");
+  const field = (name: string) => properties.find((p) => id(p.key) === name)?.value ?? "", own = properties.filter((p) => id(p.key) !== "note");
   return {
     note: false,
-    front: [`status: ${JSON.stringify(status)}`, ...properties.filter((p) => p.value.trim()).map((p) => yamlField(p.key, p.value))],
+    after: field("note"),
+    front: [`status: ${JSON.stringify(status)}`, ...own.filter((p) => p.value.trim()).map((p) => yamlField(p.key, p.value))],
     json: {
       note: field("note"), status, purpose: field("purpose"), use_when: field("use_when"), target: field("target"), example: field("example"),
-      properties: Object.fromEntries(properties.map((p) => [p.key, p.value])),
+      properties: Object.fromEntries(own.map((p) => [p.key, p.value])),
       variables, derived_from, created: new Date(ts * 1000).toISOString(),
     },
   };

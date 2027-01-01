@@ -28,8 +28,8 @@ Every save is a **version**. You can compare any version with the current text, 
 
 - **Status:** mark each prompt **Draft**, **Refined** or **Final**. It's a quick way to see which prompts you trust.
 - **Tags and star:** tags are free words you choose, and a star keeps your favourites at hand.
-- **Note:** your own remark, for example "Best with Nano Banana, v2 less blurry". It's in the **Notes & pictures** window (below).
-- **Properties** (⌘⇧D): name and value pairs, such as `purpose` (what the prompt is for), `use_when`, `target` (which tool or model it is for), `example` and `note`. You can add any name you like. Every property is written into the header of a Markdown export, and the Assistant reads `purpose`, `use_when` and `target`.
+- **Note:** your own remark, for example "Best with Nano Banana, v2 less blurry". It's in the **Notes & pictures** window (below), not in Properties. In an export it goes under the prompt, after a `---` line.
+- **Properties** (⌘⇧D): name and value pairs, such as `purpose` (what the prompt is for), `use_when`, `target` (which tool or model it is for), and `example`. You can add any name you like, except `note` (it has its own window). Every property is written into the header of a Markdown export, and the Assistant reads `purpose`, `use_when` and `target`.
 
 ## Notes & pictures
 
@@ -56,7 +56,7 @@ Found a good prompt in your Library? Open it, choose **⋯** and then **Save as 
 
 ## Export and Trash
 
-- **Export** a prompt as Markdown (the text plus a header with status, tags and your properties) or as JSON. The export is what is on the screen, even if you haven't saved yet. Pictures are not part of an export; keep them by backing up your `prompts` folder.
+- **Export** a prompt as Markdown (a header with status, tags and your properties, then the text), as plain text (the text only) or as JSON. When the prompt has a note, Markdown and plain text end with a `---` line and the note; JSON has it as its `note` field. The export is what is on the screen, even if you haven't saved yet. Pictures are not part of an export; keep them by backing up your `prompts` folder.
 - Deleted Studio prompts go to the same **Trash** as the Library, marked `studio`, with the same Undo and the same 30-day rule.
 
 ## The Assistant: chat with a model about your prompt

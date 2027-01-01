@@ -8,6 +8,8 @@ const APP = "http://127.0.0.1:5196/", API = APP + "api/", ORIGIN = { Origin: APP
 const json = async (r) => { const a = await r; if (!a.ok()) throw new Error(`${a.url()}: ${a.status()}`); return a.json(); };
 const get = (p, path) => json(p.context().request.get(API + path)), send = (p, method, path, data) => json(p.context().request.fetch(API + path, { method, data, headers: ORIGIN }));
 const saved = (p) => get(p, "studio/" + p.id);
+/** A property of the saved prompt by its key (the note is a property too). */
+const propOf = (d, key) => d.meta.properties.find((x) => x.key === key)?.value;
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const main = (p) => p.locator("main"), title = (p) => p.getByRole("textbox", { name: "Title" }), tags = (p) => p.locator("input[data-tags]"), text = (p) => p.locator('textarea[aria-label="Prompt text"]');
@@ -130,14 +132,15 @@ function yamlField(key, value) {
   if (!v.includes("\n") || /^\s/.test(v)) return `${k}: ${JSON.stringify(v)}`;
   return `${k}: |-\n` + v.split("\n").map((l) => (l ? "  " + l : "")).join("\n");
 }
-/** The three files as the released app wrote them (tag v0.2.3, frontend/js/editor.js `exportBody` with the Studio's `exportFront` and `exportJson`, written out here by hand: the old page can no longer be run). `shown` is what is on the screen: title, tags, text and status, saved or not. */
+/** The three files as the released app wrote them (tag v0.2.3, frontend/js/editor.js `exportBody` with the Studio's `exportFront` and `exportJson`, written out here by hand: the old page can no longer be run), except the note (since 0.3.1): not a line of the Markdown header and not in the JSON `properties`, it goes under the text of the Markdown and plain text files after a `---` line. `shown` is what is on the screen: title, tags, text and status, saved or not. */
 function files(d, shown) {
-  const { title, tags, text, status } = shown, props = d.meta.properties, id = (k) => k.trim().toLowerCase().replace(/[\s-]+/g, "_").replace(/^when_to_use(_it)?$/, "use_when"), field = (k) => props.find((x) => id(x.key) === k)?.value ?? "";
+  const { title, tags, text, status } = shown, all = d.meta.properties, id = (k) => k.trim().toLowerCase().replace(/[\s-]+/g, "_").replace(/^when_to_use(_it)?$/, "use_when"), field = (k) => all.find((x) => id(x.key) === k)?.value ?? "", props = all.filter((x) => id(x.key) !== "note");
+  const note = field("note").replace(/\r\n/g, "\n").replace(/\n+$/, ""), under = (t) => (note.trim() ? t + (t.endsWith("\n") ? "" : "\n") + "\n---\n\n" + note + "\n" : t);
   const slug = d.title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60) || "prompt", version = d.revisions[0]?.short ?? "original";
   const front = ["---", `title: ${JSON.stringify(title)}`, ...(tags.length ? [`tags: ${JSON.stringify(tags)}`] : []), `status: ${JSON.stringify(status)}`, ...props.filter((x) => x.value.trim()).map((x) => yamlField(x.key, x.value)), "---", ""].join("\n");
   const json = JSON.stringify({ id: d.id, title, text, tags, note: d.meta.note, starred: d.meta.starred, status, purpose: field("purpose"), use_when: field("use_when"), target: field("target"), example: field("example"),
     properties: Object.fromEntries(props.map((x) => [x.key, x.value])), variables: d.variables, derived_from: d.derived_from ?? null, created: new Date(d.ts * 1000).toISOString(), version }, null, 2) + "\n";
-  const kinds = [["JSON", { "application/json": [".json"] }, ".json"], ["Plain text", { "text/plain": [".txt"] }, ".txt"], ["Markdown", { "text/markdown": [".md"] }, ".md"]], bodies = [json, text, front + "\n" + text + (text.endsWith("\n") ? "" : "\n")];
+  const kinds = [["JSON", { "application/json": [".json"] }, ".json"], ["Plain text", { "text/plain": [".txt"] }, ".txt"], ["Markdown", { "text/markdown": [".md"] }, ".md"]], bodies = [json, under(text), front + "\n" + under(text + (text.endsWith("\n") ? "" : "\n"))];
   return kinds.map(([label, accept, ext], i) => ({ name: slug + ext, types: [{ description: label, accept }], body: bodies[i] }));
 }
 const onScreen = async (p) => ({ title: (await title(p).inputValue()).trim(), tags: [...new Set((await tags(p).inputValue()).split(",").map((t) => t.trim()).filter(Boolean))], text: await text(p).inputValue(), status: (await chosen(p)).toLowerCase() });
@@ -161,28 +164,28 @@ await check("2.12 2.13 Properties: the count, the key, one empty row when there 
   await button_(p, "Add property"); await done(p); await gone(props(p)); await toast(p, "Properties saved.");
   out.push((await saved(p)).meta.properties, await propsButton(p).innerText().then((t) => t.startsWith("Properties (2)"))); await focusOn(p, "Prompt text");
   await propsButton(p).click(); await props(p).waitFor(); await props(p).getByRole("button", { name: "Remove this property" }).first().click(); await props(p).getByRole("button", { name: "Cancel" }).click(); await gone(props(p)); out.push((await saved(p)).meta.properties.length);
-  return same(out, [true, [["", ""]], ["purpose", "target", "use_when", "example", "note"], 1, [{ key: "target", value: "Claude" }, { key: "season", value: "autumn" }], true, 2]);
+  return same(out, [true, [["", ""]], ["purpose", "target", "use_when", "example"], 1, [{ key: "target", value: "Claude" }, { key: "season", value: "autumn" }], true, 2]);
 });
 await check("2.14 refused with the same words: a value without a name, a name twice, title, tags or status; nothing is written", async () => {
   const p = await open(), out = [], seen = writes(p), why = () => props(p).getByRole("alert").innerText();
   await propsButton(p).click(); await props(p).waitFor();
   await values(p).first().fill("x"); await done(p); out.push(await why());
-  for (const name of ["Tags", "status", "title"]) { await names(p).first().fill(name); await p.keyboard.press("Tab"); await done(p); out.push(await why()); }
+  for (const name of ["Tags", "status", "title", "Note"]) { await names(p).first().fill(name); await p.keyboard.press("Tab"); await done(p); out.push(await why()); }
   await names(p).first().fill("Use when"); await p.keyboard.press("Escape"); await button_(p, "Add property"); await names(p).nth(1).fill("when to use"); await p.keyboard.press("Tab"); await done(p); out.push(await why(), seen.length);
-  return same(out, ["Give each property a name.", "“Tags” is already in every export: title, tags and status are added for you.", "“status” is already in every export: title, tags and status are added for you.", "“title” is already in every export: title, tags and status are added for you.", "“when to use” appears twice.", 0]);
+  return same(out, ["Give each property a name.", "“Tags” is already in every export: title, tags and status are added for you.", "“status” is already in every export: title, tags and status are added for you.", "“title” is already in every export: title, tags and status are added for you.", "“Note” has its own window: use Notes & pictures.", "“when to use” appears twice.", 0]);
 });
 await check("2.15 Done writes only the properties: unsaved text, title, tags and status stay; when it fails Save tries again", async () => {
   const p = await open(), out = [], seen = writes(p);
   await title(p).fill("Typed"); await text(p).fill("typed words"); await tags(p).fill("typed"); await pick(p, "Final");
-  await propsButton(p).click(); await names(p).first().fill("note"); await values(p).first().fill("Worked."); await done(p); await toast(p, "Properties saved.");
-  let d = await saved(p); out.push(d.meta.note, d.title, d.text, d.meta.status, await title(p).inputValue(), await text(p).inputValue(), await tags(p).inputValue(), await chosen(p), seen.splice(0));
-  await save(p).click(); await dialog(p, "Save new version").getByRole("textbox").fill(""); await p.keyboard.press("Enter"); await says(p, /^Saved · version/); d = await saved(p); out.push(d.meta.note, d.meta.properties.length);
+  await propsButton(p).click(); await names(p).first().fill("purpose"); await values(p).first().fill("Worked."); await done(p); await toast(p, "Properties saved.");
+  let d = await saved(p); out.push(propOf(d, "purpose"), d.title, d.text, d.meta.status, await title(p).inputValue(), await text(p).inputValue(), await tags(p).inputValue(), await chosen(p), seen.splice(0));
+  await save(p).click(); await dialog(p, "Save new version").getByRole("textbox").fill(""); await p.keyboard.press("Enter"); await says(p, /^Saved · version/); d = await saved(p); out.push(propOf(d, "purpose"), d.meta.properties.length);
   await noisy(async () => {
     await p.route("**/api/studio/ps-*", (r) => (r.request().method() === "PATCH" ? r.fulfill({ status: 500, json: { detail: "disk full" } }) : r.fallback()));
     await propsButton(p).click(); await values(p).first().fill("Kept."); await done(p); out.push(await says(p, /^Could not save the properties/)); await p.unroute("**/api/studio/ps-*");
   });
-  out.push((await saved(p)).meta.note); await back(p).click(); await question(p).waitFor(); await answer(p, "Cancel");
-  await save(p).click(); await says(p, "Saved"); out.push((await saved(p)).meta.note);
+  out.push(propOf(await saved(p), "purpose")); await back(p).click(); await question(p).waitFor(); await answer(p, "Cancel");
+  await save(p).click(); await says(p, "Saved"); out.push(propOf(await saved(p), "purpose"));
   return same(out, ["Worked.", "Pond colour namer", WORDS, "draft", "Typed", "typed words", "typed", "Final", ["PATCH"], "Worked.", 1, "Could not save the properties (disk full). Press Save to try again.", "Worked.", "Kept."]);
 });
 await check("2.16 Back and ⌘⇧B return to the list, the same place, and the list shows what was changed", async () => {
@@ -198,6 +201,17 @@ await check("2.17 a prompt that is gone, and one that can't be loaded, say so; B
   await p.route("**/api/studio/ps-broken", (r) => r.fulfill({ status: 500, json: {} })); await p.evaluate(() => { location.hash = "#/studio/ps-broken"; }); await p.getByText("Could not load this prompt.").waitFor(); out.push(await text(p).count());
   return same(out, [0]);
 }));
+await check("2.19 the note is not a property of this window: not listed, not counted, kept by Done; in the files it goes under the text after ---, and with no note nothing is added", async () => {
+  const NOTE = "Use in the morning.", p = await open({ properties: [{ key: "purpose", value: "Colours" }, { key: "Note", value: NOTE }] }), out = [await propsButton(p).innerText().then((t) => t.startsWith("Properties (1)"))];
+  await propsButton(p).click(); await props(p).waitFor(); out.push(await pairs(p));
+  await values(p).first().fill("Colours of dawn"); await done(p); await toast(p, "Properties saved.");
+  const d = await saved(p); out.push(d.meta.properties, d.meta.note);
+  await p.evaluate(fakePicker); const [json, txt, md] = await exportAll(p), j = JSON.parse(json.body);
+  out.push(txt.body === WORDS + "\n\n---\n\n" + NOTE + "\n", md.body.endsWith(WORDS + "\n\n---\n\n" + NOTE + "\n"), md.body.includes("note:"), md.body.includes("purpose: \"Colours of dawn\""), j.note, Object.keys(j.properties));
+  const q = await open(); await q.evaluate(fakePicker); const [, plain, marked] = await exportAll(q);
+  out.push(plain.body === WORDS, marked.body.endsWith("\n" + WORDS + "\n"), marked.body.split("\n---\n").length);
+  return same(out, [true, [["purpose", "Colours"]], [{ key: "purpose", value: "Colours of dawn" }, { key: "Note", value: NOTE }], NOTE, true, true, false, true, NOTE, ["purpose"], true, true, 2]);
+});
 await check("2.18 ⌘K Edit prompt properties opens the dialog on a prompt, also over an older version; elsewhere it opens the list", async () => {
   const p = await open(), out = [], run = async () => { await p.keyboard.press("Meta+k"); await p.getByRole("dialog").getByRole("combobox").fill("edit prompt properties"); await p.keyboard.press("Enter"); };
   await run(); await props(p).waitFor(); out.push(hash(p) === "#/studio/" + p.id); await p.keyboard.press("Escape"); await gone(props(p));
@@ -207,7 +221,7 @@ await check("2.18 ⌘K Edit prompt properties opens the dialog on a prompt, also
 
 for (const [width, height] of [[1600, 900], [1180, 560], [400, 850]]) for (const colorScheme of ["light", "dark"]) await check(`the look at ${width} x ${height}, ${colorScheme}: fits the window, Save on screen, nothing under 12px, no sideways scroll`, async () => {
   const out = [];
-  const p = await open({ status: "final", properties: [{ key: "note", value: "a line\n".repeat(30) }] }, { viewport: { width, height }, colorScheme });
+  const p = await open({ status: "final", properties: [{ key: "purpose", value: "a line\n".repeat(30) }] }, { viewport: { width, height }, colorScheme });
   const read = () => p.evaluate(() => { const m = document.querySelector("main"), s = document.querySelector("[data-hotkey=save]").getBoundingClientRect(), t = document.querySelector("textarea[aria-label='Prompt text']");
     const small = [...m.querySelectorAll("*")].filter((e) => [...e.childNodes].some((n) => n.nodeType === 3 && n.data.trim()) && parseFloat(getComputedStyle(e).fontSize) < 12).length;
     return [m.scrollWidth <= m.clientWidth, t.clientHeight >= 100, small, innerWidth === 400 || s.bottom <= innerHeight, s.right <= innerWidth]; });
@@ -223,7 +237,7 @@ for (const [width, height] of [[1600, 900], [1180, 560], [400, 850]]) for (const
 });
 await check("2.2 2.7 2.13 touch: status, Properties, Done and Save answer to a tap", async () => {
   const p = await open(null, { hasTouch: true, isMobile: true, viewport: { width: 400, height: 850 } });
-  await p.getByRole("group", { name: "Status" }).getByRole("button", { name: "Refined" }).tap(); await propsButton(p).tap(); await values(p).first().fill("tapped"); await names(p).first().fill("note"); await p.keyboard.press("Tab"); await props(p).getByRole("button", { name: "Done" }).tap(); await toast(p, "Properties saved.");
+  await p.getByRole("group", { name: "Status" }).getByRole("button", { name: "Refined" }).tap(); await propsButton(p).tap(); await values(p).first().fill("tapped"); await names(p).first().fill("purpose"); await p.keyboard.press("Tab"); await props(p).getByRole("button", { name: "Done" }).tap(); await toast(p, "Properties saved.");
   await save(p).tap(); await says(p, "Saved"); const d = await saved(p);
-  return same([d.meta.status, d.meta.note], ["refined", "tapped"]);
+  return same([d.meta.status, propOf(d, "purpose")], ["refined", "tapped"]);
 });

@@ -18,7 +18,9 @@ type Row = Prop & { n: number };
 export const sameProps = (a: Prop[], b: Prop[]) => JSON.stringify(a.map((p) => [p.key, p.value])) === JSON.stringify(b.map((p) => [p.key, p.value]));
 /** A name as the server compares it (`property_id` in ../backend/promptstore.py). */
 export const propertyId = (key: string) => key.trim().toLowerCase().replace(/[\s-]+/g, "_").replace(/^when_to_use(_it)?$/, "use_when");
-const KNOWN = ["purpose", "target", "use_when", "example", "note"], RESERVED = ["title", "tags", "status"];
+/** The note is a property too (the server keeps it there), but it has its own window, Notes & pictures: this one neither lists nor accepts it. */
+export const isNote = (p: Prop) => propertyId(p.key) === "note";
+const KNOWN = ["purpose", "target", "use_when", "example"], RESERVED = ["title", "tags", "status"];
 
 function refusal(rows: Prop[]) {
   const seen = new Set<string>();
@@ -27,6 +29,7 @@ function refusal(rows: Prop[]) {
     if (!name && !value) continue;   // an empty row is just dropped
     if (!name) return "Give each property a name.";
     const id = propertyId(name);
+    if (id === "note") return `“${name}” has its own window: use Notes & pictures.`;
     if (RESERVED.includes(id)) return `“${name}” is already in every export: title, tags and status are added for you.`;
     if (seen.has(id)) return `“${name}” appears twice.`;
     seen.add(id);
@@ -40,7 +43,8 @@ export function PropertiesButton({ path, hands, list, hold, wrote }: Props) {
   const [open, setOpen] = useState(false), [rows, setRows] = useState<Row[]>([]), [error, setError] = useState("");
   const key = useHotkeyLabel("details"), next = useRef(0), body = useRef<HTMLDivElement>(null), added = useRef(false);
   const row = (p: Prop = { key: "", value: "" }): Row => ({ ...p, n: next.current++ });
-  const show = () => { setRows(list.length ? list.map(row) : [row()]); setError(""); setOpen(true); };
+  const others = list.filter((p) => !isNote(p)), kept = list.filter(isNote);   // the note stays as it is; only the others are edited here
+  const show = () => { setRows(others.length ? others.map(row) : [row()]); setError(""); setOpen(true); };
   const asked = useRef(show);
   asked.current = show;
   useEffect(() => {   // ⌘K "Edit prompt properties"
@@ -60,10 +64,11 @@ export function PropertiesButton({ path, hands, list, hold, wrote }: Props) {
     if (no) { setError(no); return; }
     setOpen(false);
     const written = rows.map((r) => ({ key: r.key.trim(), value: r.value })).filter((r) => r.key);
-    if (sameProps(written, list)) return;
-    hold(written);
+    if (sameProps(written, others)) return;
+    const all = [...written, ...kept];   // the server keeps the whole list, the note with it
+    hold(all);
     try {
-      const meta = await api<{ properties: Prop[]; note: string }>(path, { method: "PATCH", body: { properties: written } });
+      const meta = await api<{ properties: Prop[]; note: string }>(path, { method: "PATCH", body: { properties: all } });
       hold(undefined);
       hands.wrote({ properties: meta.properties, note: meta.note });
       wrote();
@@ -76,11 +81,11 @@ export function PropertiesButton({ path, hands, list, hold, wrote }: Props) {
   return (
     <>
       <Button variant="outline" data-hotkey="details" title={`Properties (${key})`} onClick={show}>
-        {list.length ? `Properties (${list.length})` : "Properties"}<Kbd aria-hidden="true">{key}</Kbd>
+        {others.length ? `Properties (${others.length})` : "Properties"}<Kbd aria-hidden="true">{key}</Kbd>
       </Button>
       <FormDialog
         open={open} title="Properties" confirm="Done" wide error={error}
-        intro="Your own notes about this prompt, as name and value pairs. Each one is added to the header of a Markdown export. Names like purpose, target, use_when, example and note are also read by the Assistant."
+        intro="Your own name and value pairs about this prompt. Each one is added to the header of a Markdown export. Names like purpose, target, use_when and example are also read by the Assistant. The note has its own window, Notes & pictures."
         onCancel={() => setOpen(false)} onGone={hands.toText} submit={() => { done(); }}
       >
         <div ref={body} className="grid gap-2">
